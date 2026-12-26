@@ -11,7 +11,7 @@ void VariableInt::printMethod() const {
     std::cout << "[VALUE=" << this->variableValue << "]" << std::endl;
 }
 
-ExpressionBase* VariableInt::clone() const {
+ExpressionBase<int>* VariableInt::clone() const {
     return new VariableInt(*this);
 }
 
