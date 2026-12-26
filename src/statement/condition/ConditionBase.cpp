@@ -3,7 +3,7 @@
 
 ConditionBase::ConditionBase(const HeterogeneousVector<StatementBase>& body):
     StatementBase() {
-    this->body = body;
+    this->ifBody = body;
 }
 
 StatementType ConditionBase::getStatementType() const {
