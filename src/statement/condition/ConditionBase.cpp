@@ -1,16 +1,9 @@
-#include <stdexcept>
-
 #include "src/statement/condition/ConditionBase.h"
 
 
-ConditionBase::ConditionBase(ExpressionBase<bool>* condition,
-    const HeterogeneousVector<StatementBase>& body):
-        StatementBase() {
-    if (!condition) {
-        throw std::runtime_error("Nullptr detected");
-    }
+ConditionBase::ConditionBase(const HeterogeneousVector<StatementBase>& body):
+    StatementBase() {
     this->body = body;
-    this->condition = condition;
 }
 
 void ConditionBase::executeStatements(HeterogeneousVector<StatementBase>& statements) {
