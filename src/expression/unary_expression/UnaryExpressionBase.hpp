@@ -1,11 +1,11 @@
 #pragma once
 
+#include <string>
 #include <iostream>
 #include <stdexcept>
-#include <string>
 
-#include "src/expression/ExpressionBase.hpp"
 #include "src/expression/ExpressionType.h"
+#include "src/expression/ExpressionBase.hpp"
 #include "src/expression/unary_expression/UnaryExpressionType.h"
 
 
