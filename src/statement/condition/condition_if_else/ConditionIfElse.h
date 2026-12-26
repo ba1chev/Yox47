@@ -12,7 +12,7 @@ public:
         const HeterogeneousVector<StatementBase>& body,
         const HeterogeneousVector<StatementBase>& elseBody);
 
-    void execute() override;
+    StatementResult execute() override;
     StatementBase* clone() const override;
     ConditionType getConditionType() const override;
 };
