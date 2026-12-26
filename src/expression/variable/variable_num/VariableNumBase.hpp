@@ -2,12 +2,12 @@
 
 #include <stdexcept>
 
-#include "src/expression/variable/VariableBase.h"
+#include "src/expression/variable/VariableBase.hpp"
 #include "src/expression/variable/variable_num/VariableNumType.h"
 
 
 template <class T>
-class VariableNumBase: public VariableBase {
+class VariableNumBase: public VariableBase<T> {
 protected:
     T variableValue = T{};
 
@@ -21,12 +21,13 @@ public:
     VariableNumBase& operator /= (const VariableNumBase& other);
     
     const T& getVariableValue() const;
+    T evaluate() const override;
     virtual VariableNumType getVariableNumType() const = 0;
 };
 
 template <class T>
 VariableNumBase<T>::VariableNumBase(const std::string& variableName,
-    const T& variableValue): VariableBase(variableName) {
+    const T& variableValue): VariableBase<T>(variableName) {
     this->variableValue = variableValue;
 }
 
@@ -121,4 +122,9 @@ bool operator != (const VariableNumBase<T>& left, const VariableNumBase<T>& righ
 template <class T>
 bool operator == (const VariableNumBase<T>& left, const VariableNumBase<T>& right) {
     return left.getVariableValue() == right.getVariableValue();
+}
+
+template <class T>
+T VariableNumBase<T>::evaluate() const {
+    return this->variableValue;
 }
