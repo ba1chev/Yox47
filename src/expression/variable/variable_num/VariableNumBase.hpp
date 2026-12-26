@@ -8,9 +8,6 @@
 
 template <class T>
 class VariableNumBase: public VariableBase<T> {
-protected:
-    T variableValue = T{};
-
 public:
     VariableNumBase(const std::string& variableName,
         const T& variableValue);
@@ -20,7 +17,6 @@ public:
     VariableNumBase& operator *= (const VariableNumBase& other);
     VariableNumBase& operator /= (const VariableNumBase& other);
     
-    const T& getVariableValue() const;
     T evaluate() const override;
     virtual VariableNumType getVariableNumType() const = 0;
 };
@@ -56,11 +52,6 @@ VariableNumBase<T>& VariableNumBase<T>::operator /= (const VariableNumBase& othe
     }
     this->variableValue /= other.variableValue;
     return *this;
-}
-
-template <class T>
-const T& VariableNumBase<T>::getVariableValue() const {
-    return this->variableValue;
 }
 
 template <class T>
