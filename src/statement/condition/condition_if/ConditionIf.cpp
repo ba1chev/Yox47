@@ -12,10 +12,11 @@ ConditionIf::ConditionIf(ExpressionBase<bool>* condition,
     this->condition = condition;
 }
 
-void ConditionIf::execute() {
+StatementResult ConditionIf::execute() {
     if (this->condition->evaluate()) {
-        this->executeStatements(this->body);
+        return this->executeStatements(this->body);
     }
+    return StatementResult::Normal;
 }
 
 StatementBase* ConditionIf::clone() const {
