@@ -1,0 +1,42 @@
+#pragma once
+
+#include <stdexcept>
+
+#include "src/expression/binary_expression/BinaryExpressionType.h"
+#include "src/expression/binary_expression/BinaryExpressionBase.hpp"
+
+
+template <class T>
+class BinaryExpressionDivision: public BinaryExpressionBase<T> {
+public:
+    BinaryExpressionDivision(ExpressionBase<T>* left,
+        ExpressionBase<T>* right);
+  
+    T evaluate() const override;
+    ExpressionBase<T>* clone() const override;
+    BinaryExpressionType getBinaryExpressionType() const override;
+};
+
+template <class T>
+BinaryExpressionDivision<T>::BinaryExpressionDivision(ExpressionBase<T>* left,
+    ExpressionBase<T>* right):
+        BinaryExpressionBase<T>(left, "/", right) {}
+
+template <class T>
+T BinaryExpressionDivision<T>::evaluate() const {
+    const T rightValue = this->right->evaluate();
+    if (!rightValue) {
+        throw std::runtime_error("Cannot divide by zero");
+    }
+    return this->left->evaluate() / rightValue;
+}
+
+template <class T>
+ExpressionBase<T>* BinaryExpressionDivision<T>::clone() const {
+    return new BinaryExpressionDivision<T>(*this);
+}
+
+template <class T>
+BinaryExpressionType BinaryExpressionDivision<T>::getBinaryExpressionType() const {
+    return BinaryExpressionType::Division;
+}
