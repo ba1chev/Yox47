@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/statement/assignment/Assignment.hpp"
 #include "src/statement/loop/LoopBase.h"
+#include "src/statement/assignment/Assignment.hpp"
 
 
 template <class T>
