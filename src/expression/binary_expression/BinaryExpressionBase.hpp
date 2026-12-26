@@ -1,10 +1,10 @@
 #pragma once
 
-#include <stdexcept>
 #include <string>
+#include <stdexcept>
 
-#include "src/expression/ExpressionBase.hpp"
 #include "src/expression/ExpressionType.h"
+#include "src/expression/ExpressionBase.hpp"
 #include "src/expression/binary_expression/BinaryExpressionType.h"
 
 
