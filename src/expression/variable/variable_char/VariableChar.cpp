@@ -1,9 +1,9 @@
 #include <iostream>
 
 #include "src/expression/variable/variable_char/VariableChar.h"
+#include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
 #include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
-#include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 
 
 VariableChar::VariableChar(const std::string& variableName,
