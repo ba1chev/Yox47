@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/expression/constant/constant_num/ConstantNumBase.hpp"
 #include "src/expression/constant/constant_num/ConstantNumType.h"
+#include "src/expression/constant/constant_num/ConstantNumBase.hpp"
 
 
 class ConstantFloat: public ConstantNumBase<float> {
