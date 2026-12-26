@@ -1,9 +1,9 @@
 #pragma once
 
-#include "src/statement/condition/ConditionBase.h"
+#include "src/statement/condition/condition_if/ConditionIf.h"
 
 
-class ConditionIfElse: public ConditionBase {
+class ConditionIfElse: public ConditionIf {
 protected:
     HeterogeneousVector<StatementBase> elseBody;
 
