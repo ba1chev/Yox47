@@ -9,7 +9,7 @@ class ConditionBase: public StatementBase {
 protected:
     HeterogeneousVector<StatementBase> body;
 
-    void executeStatements(HeterogeneousVector<StatementBase>& statements);
+    StatementResult executeStatements(HeterogeneousVector<StatementBase>& statements);
 
 public:
     ConditionBase(const HeterogeneousVector<StatementBase>& body);
