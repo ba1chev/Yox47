@@ -6,11 +6,8 @@ ConditionIf::ConditionIf(ExpressionBase<bool>* condition,
         ConditionBase(condition, body) {}
 
 void ConditionIf::execute() {
-    if (!this->condition->evaluate()) {
-        return;
-    }
-    for (size_t i = 0; i < this->body.getSize(); i++) {
-        this->body[i].execute();
+    if (this->condition->evaluate()) {
+        this->executeStatements(this->body);
     }
 }
 
