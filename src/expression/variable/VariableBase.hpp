@@ -17,6 +17,7 @@ public:
 
     const std::string getVariableName() const;
     const T& getVariableValue() const;
+    void setVariableValue(const T& variableValue);
     ExpressionType getExpessionType() const override;
     virtual VariableType getVariableType() const = 0;
 };
@@ -40,4 +41,9 @@ const std::string VariableBase<T>::getVariableName() const {
 template <class T>
 const T& VariableBase<T>::getVariableValue() const {
     return this->variableValue;
+}
+
+template <class T>
+void VariableBase<T>::setVariableValue(const T& variableValue) {
+    this->variableValue = variableValue;
 }
