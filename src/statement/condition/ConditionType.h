@@ -4,6 +4,5 @@
 enum class ConditionType {
     If = 0,
     IfElse = 1,
-    Else = 2,
-    Switch = 3
+    Switch = 2
 };
