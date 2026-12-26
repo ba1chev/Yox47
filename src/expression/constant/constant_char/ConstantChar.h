@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/expression/constant/ConstantBase.hpp"
 #include "src/expression/constant/ConstantType.h"
+#include "src/expression/constant/ConstantBase.hpp"
 
 
 class ConstantChar: public ConstantBase<char> {
