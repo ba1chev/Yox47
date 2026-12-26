@@ -1,0 +1,58 @@
+#pragma once
+
+#include "src/statement/assignment/Assignment.hpp"
+#include "src/statement/loop/LoopBase.h"
+
+
+template <class T>
+class LoopFor: public LoopBase {
+private:
+    Assignment<T> startAssignment;
+    Assignment<T> iterativeAssignment;
+
+public:
+    LoopFor(const Assignment<T>& startAssignment,
+        ExpressionBase<bool>* conditionExpression,
+        const Assignment<T>& iterativeAssignment,
+        const HeterogeneousVector<StatementBase>& loopBody);
+
+    StatementResult execute() override;
+    StatementBase* clone() const override;
+    LoopType getLoopType() const override;
+};
+
+template <class T>
+LoopFor<T>::LoopFor(const Assignment<T>& startAssignment,
+    ExpressionBase<bool>* conditionExpression,
+    const Assignment<T>& iterativeAssignment,
+    const HeterogeneousVector<StatementBase>& loopBody):
+        LoopBase(conditionExpression, loopBody),
+        startAssignment(startAssignment),
+        iterativeAssignment(iterativeAssignment) {}
+
+template <class T>
+StatementResult LoopFor<T>::execute() {
+    // the iterative assignment is executed after a continue as well
+    for (this->startAssignment.execute();
+        this->conditionExpression->evaluate();
+        this->iterativeAssignment.execute()) {
+        const StatementResult result = this->executeStatements(this->loopBody);
+        if (result == StatementResult::Break) {
+            break;
+        }
+        if (result == StatementResult::Return) {
+            return result;
+        }
+    }
+    return StatementResult::Normal;
+}
+
+template <class T>
+StatementBase* LoopFor<T>::clone() const {
+    return new LoopFor<T>(*this);
+}
+
+template <class T>
+LoopType LoopFor<T>::getLoopType() const {
+    return LoopType::For;
+}
