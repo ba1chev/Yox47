@@ -10,11 +10,13 @@ template <class T>
 class VariableBase: public ExpressionBase<T> {
 protected:
     std::string variableName = "";
+    T variableValue = T{};
 
 public:
     VariableBase(const std::string& variableName);
 
     const std::string getVariableName() const;
+    const T& getVariableValue() const;
     ExpressionType getExpessionType() const override;
     virtual VariableType getVariableType() const = 0;
 };
@@ -33,4 +35,9 @@ ExpressionType VariableBase<T>::getExpessionType() const {
 template <class T>
 const std::string VariableBase<T>::getVariableName() const {
     return this->variableName;
+}
+
+template <class T>
+const T& VariableBase<T>::getVariableValue() const {
+    return this->variableValue;
 }
