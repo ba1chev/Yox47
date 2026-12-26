@@ -1,9 +1,16 @@
+#include <stdexcept>
+
 #include "src/statement/condition/condition_if/ConditionIf.h"
 
 
 ConditionIf::ConditionIf(ExpressionBase<bool>* condition,
     const HeterogeneousVector<StatementBase>& body):
-        ConditionBase(condition, body) {}
+        ConditionBase(body) {
+    if (!condition) {
+        throw std::runtime_error("Nullptr detected");
+    }
+    this->condition = condition;
+}
 
 void ConditionIf::execute() {
     if (this->condition->evaluate()) {
