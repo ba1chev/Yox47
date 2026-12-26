@@ -16,5 +16,9 @@ ExpressionBase* VariableInt::clone() const {
 }
 
 VariableType VariableInt::getVariableType() const {
-    return VariableType::Int;
+    return VariableType::Num;
+}
+
+VariableNumType VariableInt::getVariableNumType() const {
+    return VariableNumType::Int;
 }
