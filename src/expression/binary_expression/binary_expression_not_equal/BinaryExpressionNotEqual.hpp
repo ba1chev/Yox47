@@ -1,0 +1,37 @@
+#pragma once
+
+#include "src/expression/binary_expression/BinaryExpressionBase.hpp"
+#include "src/expression/binary_expression/BinaryExpressionType.h"
+
+
+template <class T>
+class BinaryExpressionNotEqual: public BinaryExpressionBase<T, bool> {
+public:
+    BinaryExpressionNotEqual(ExpressionBase<T>* left,
+        ExpressionBase<T>* right);
+
+    bool evaluate() const override;
+    ExpressionBase<bool>* clone() const override;
+    BinaryExpressionType getBinaryExpressionType() const override;
+};
+
+template <class T>
+BinaryExpressionNotEqual<T>::BinaryExpressionNotEqual(ExpressionBase<T>* left,
+    ExpressionBase<T>* right):
+        BinaryExpressionBase<T, bool>(left, "!=", right) {}
+
+template <class T>
+bool BinaryExpressionNotEqual<T>::evaluate() const {
+    return this->left->evaluate() !=
+        this->right->evaluate();
+}
+
+template <class T>
+ExpressionBase<bool>* BinaryExpressionNotEqual<T>::clone() const {
+    return new BinaryExpressionNotEqual<T>(*this);
+}
+
+template <class T>
+BinaryExpressionType BinaryExpressionNotEqual<T>::getBinaryExpressionType() const {
+    return BinaryExpressionType::NotEqual;
+}
