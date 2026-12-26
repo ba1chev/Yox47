@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/expression/binary_expression/BinaryExpressionBase.hpp"
 #include "src/expression/binary_expression/BinaryExpressionType.h"
+#include "src/expression/binary_expression/BinaryExpressionBase.hpp"
 
 
 template <class T>
