@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/statement/StatementResult.h"
 #include "src/statement/StatementType.h"
+#include "src/statement/StatementResult.h"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 
 
