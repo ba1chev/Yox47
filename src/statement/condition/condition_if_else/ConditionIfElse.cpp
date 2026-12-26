@@ -10,7 +10,7 @@ ConditionIfElse::ConditionIfElse(ExpressionBase<bool>* condition,
 
 StatementResult ConditionIfElse::execute() {
     if (this->condition->evaluate()) {
-        return this->executeStatements(this->body);
+        return this->executeStatements(this->ifBody);
     }
     return this->executeStatements(this->elseBody);
 }
