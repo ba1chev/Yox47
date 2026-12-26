@@ -1,6 +1,9 @@
 #include <iostream>
 
+#include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
+#include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
+#include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 
 
 VariableBool::VariableBool(const std::string& variableName,
@@ -21,4 +24,19 @@ VariableType VariableBool::getVariableType() const {
 
 VariableNumType VariableBool::getVariableNumType() const {
     return VariableNumType::Bool;
+}
+
+VariableBool::operator VariableInt() const {
+    return VariableInt(this->variableName,
+        int(this->variableValue));
+}
+
+VariableBool::operator VariableFloat() const {
+    return VariableFloat(this->variableName,
+        float(this->variableValue));
+}
+
+VariableBool::operator VariableChar() const {
+    return VariableChar(this->variableName,
+        char(this->variableValue));
 }
