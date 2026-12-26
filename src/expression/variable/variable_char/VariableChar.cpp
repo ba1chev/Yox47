@@ -1,6 +1,9 @@
 #include <iostream>
 
 #include "src/expression/variable/variable_char/VariableChar.h"
+#include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
+#include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
+#include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 
 
 VariableChar::VariableChar(const std::string& variableName,
@@ -23,4 +26,19 @@ ExpressionBase<char>* VariableChar::clone() const {
 
 VariableType VariableChar::getVariableType() const {
     return VariableType::Char;
+}
+
+VariableChar::operator VariableInt() const {
+    return VariableInt(this->variableName,
+        int(this->variableValue));
+}
+
+VariableChar::operator VariableFloat() const {
+    return VariableFloat(this->variableName,
+        float(this->variableValue));
+}
+
+VariableChar::operator VariableBool() const {
+    return VariableBool(this->variableName,
+        bool(this->variableValue));
 }
