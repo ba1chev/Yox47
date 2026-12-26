@@ -11,6 +11,8 @@ protected:
     ExpressionBase<bool>* condition = nullptr;
     HeterogeneousVector<StatementBase> body;
 
+    void executeStatements(HeterogeneousVector<StatementBase>& statements);
+
 public:
     ConditionBase(ExpressionBase<bool>* condition,
         const HeterogeneousVector<StatementBase>& body);
