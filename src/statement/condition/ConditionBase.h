@@ -7,7 +7,7 @@
 
 class ConditionBase: public StatementBase {
 protected:
-    HeterogeneousVector<StatementBase> body;
+    HeterogeneousVector<StatementBase> ifBody;
 
 public:
     ConditionBase(const HeterogeneousVector<StatementBase>& body);
