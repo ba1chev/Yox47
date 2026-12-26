@@ -1,0 +1,11 @@
+#pragma once
+
+
+enum class StatementType {
+    Condition = 0,
+    Loop = 1,
+    Break = 2,
+    Continue = 3,
+    Return = 4,
+    Block = 5
+};
