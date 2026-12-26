@@ -1,0 +1,37 @@
+#pragma once
+
+#include "src/expression/binary_expression/BinaryExpressionBase.hpp"
+#include "src/expression/binary_expression/BinaryExpressionType.h"
+
+
+template <class T>
+class BinaryExpressionGreater: public BinaryExpressionBase<T, bool> {
+public:
+    BinaryExpressionGreater(ExpressionBase<T>* left,
+        ExpressionBase<T>* right);
+
+    bool evaluate() const override;
+    ExpressionBase<bool>* clone() const override;
+    BinaryExpressionType getBinaryExpressionType() const override;
+};
+
+template <class T>
+BinaryExpressionGreater<T>::BinaryExpressionGreater(ExpressionBase<T>* left,
+    ExpressionBase<T>* right):
+        BinaryExpressionBase<T, bool>(left, ">", right) {}
+
+template <class T>
+bool BinaryExpressionGreater<T>::evaluate() const {
+    return this->left->evaluate() >
+        this->right->evaluate();
+}
+
+template <class T>
+ExpressionBase<bool>* BinaryExpressionGreater<T>::clone() const {
+    return new BinaryExpressionGreater<T>(*this);
+}
+
+template <class T>
+BinaryExpressionType BinaryExpressionGreater<T>::getBinaryExpressionType() const {
+    return BinaryExpressionType::Greater;
+}
