@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/expression/ExpressionBase.hpp"
 #include "src/expression/ExpressionType.h"
+#include "src/expression/ExpressionBase.hpp"
 #include "src/expression/constant/ConstantType.h"
 
 
