@@ -12,7 +12,7 @@ public:
     ConditionIf(ExpressionBase<bool>* condition,
         const HeterogeneousVector<StatementBase>& body);
 
-    void execute() override;
+    StatementResult execute() override;
     StatementBase* clone() const override;
     ConditionType getConditionType() const override;
 };
