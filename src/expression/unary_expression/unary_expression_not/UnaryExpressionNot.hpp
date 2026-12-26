@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/expression/unary_expression/UnaryExpressionBase.hpp"
 #include "src/expression/unary_expression/UnaryExpressionType.h"
+#include "src/expression/unary_expression/UnaryExpressionBase.hpp"
 
 
 template <class T>
