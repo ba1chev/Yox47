@@ -46,7 +46,7 @@ template <class T>
 StatementResult ConditionSwitch<T>::execute() {
     const T value = this->expressionToCompare->evaluate();
     // the default body is executed when no case matches
-    HeterogeneousVector<StatementBase>* selectedBody = &this->body;
+    HeterogeneousVector<StatementBase>* selectedBody = &this->ifBody;
     for (size_t i = 0; i < this->cases.getSize(); i++) {
         if (this->cases[i].getValue() == value) {
             selectedBody = &this->cases[i].getBody();
