@@ -8,12 +8,11 @@ ConditionIfElse::ConditionIfElse(ExpressionBase<bool>* condition,
     this->elseBody = elseBody;
 }
 
-void ConditionIfElse::execute() {
+StatementResult ConditionIfElse::execute() {
     if (this->condition->evaluate()) {
-        this->executeStatements(this->body);
-    } else {
-        this->executeStatements(this->elseBody);
+        return this->executeStatements(this->body);
     }
+    return this->executeStatements(this->elseBody);
 }
 
 StatementBase* ConditionIfElse::clone() const {
