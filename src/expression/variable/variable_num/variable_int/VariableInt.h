@@ -1,7 +1,7 @@
 #pragma once
 
-#include "src/expression/variable/variable_num/VariableNumType.h"
 #include "src/expression/variable/variable_num/VariableNumBase.hpp"
+#include "src/expression/variable/variable_num/VariableNumType.h"
 
 
 class VariableInt: public VariableNumBase<int> {
