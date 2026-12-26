@@ -18,7 +18,7 @@ public:
         const HeterogeneousVector<ConditionSwitchCase<T>>& cases,
         const HeterogeneousVector<StatementBase>& defaultBody);
 
-    void execute() override;
+    StatementResult execute() override;
     StatementBase* clone() const override;
     ConditionType getConditionType() const override;
 };
@@ -43,16 +43,23 @@ ConditionSwitch<T>::ConditionSwitch(ExpressionBase<T>* expressionToCompare,
 }
 
 template <class T>
-void ConditionSwitch<T>::execute() {
+StatementResult ConditionSwitch<T>::execute() {
     const T value = this->expressionToCompare->evaluate();
+    // the default body is executed when no case matches
+    HeterogeneousVector<StatementBase>* selectedBody = &this->body;
     for (size_t i = 0; i < this->cases.getSize(); i++) {
         if (this->cases[i].getValue() == value) {
-            this->executeStatements(this->cases[i].getBody());
-            return;
+            selectedBody = &this->cases[i].getBody();
+            break;
         }
     }
-    // no case matched so the default body is executed
-    this->executeStatements(this->body);
+
+    const StatementResult result = this->executeStatements(*selectedBody);
+    // a break ends only the switch, the other results are for the outer statements
+    if (result == StatementResult::Break) {
+        return StatementResult::Normal;
+    }
+    return result;
 }
 
 template <class T>
