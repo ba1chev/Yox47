@@ -2,9 +2,9 @@
 
 #include <stdexcept>
 
+#include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/variable/VariableBase.hpp"
-#include "src/statement/StatementBase.h"
 
 
 template <class T>
