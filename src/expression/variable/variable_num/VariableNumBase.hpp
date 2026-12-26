@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 #include "src/expression/variable/VariableBase.h"
+#include "src/expression/variable/variable_num/VariableNumType.h"
 
 
 template <class T>
@@ -20,6 +21,7 @@ public:
     VariableNumBase& operator /= (const VariableNumBase& other);
     
     const T& getVariableValue() const;
+    virtual VariableNumType getVariableNumType() const = 0;
 };
 
 template <class T>
