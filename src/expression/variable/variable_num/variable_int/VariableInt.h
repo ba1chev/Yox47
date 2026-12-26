@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/expression/variable/variable_num/VariableNumType.h"
 #include "src/expression/variable/variable_num/VariableNumBase.hpp"
 
 
@@ -11,4 +12,5 @@ public:
     void printMethod() const override;
     ExpressionBase* clone() const override;
     VariableType getVariableType() const override;
+    VariableNumType getVariableNumType() const override;
 };
