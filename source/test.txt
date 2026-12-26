@@ -1,6 +1,0 @@
-function main() int {
-    int number1 = 2222;
-    int number2 = 3;
-    print_int(number1 + number2);
-    return 0;
-}
