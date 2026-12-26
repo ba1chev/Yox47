@@ -4,11 +4,19 @@
 #include "src/expression/variable/variable_num/VariableNumType.h"
 
 
+class VariableBool;
+class VariableChar;
+class VariableInt;
+
 class VariableFloat: public VariableNumBase<float> {
 public:
     VariableFloat(const std::string& variableName,
         const float variableValue);
     
+    operator VariableInt() const;
+    operator VariableBool() const;
+    operator VariableChar() const;
+
     void printMethod() const override;
     ExpressionBase* clone() const override;
     VariableType getVariableType() const override;
