@@ -1,9 +1,13 @@
 #pragma once
 
+#include "src/expression/ExpressionBase.hpp"
 #include "src/statement/condition/ConditionBase.h"
 
 
 class ConditionIf: public ConditionBase {
+protected:
+    ExpressionBase<bool>* condition = nullptr;
+
 public:
     ConditionIf(ExpressionBase<bool>* condition,
         const HeterogeneousVector<StatementBase>& body);
