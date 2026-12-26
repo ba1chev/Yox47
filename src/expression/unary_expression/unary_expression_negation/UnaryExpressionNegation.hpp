@@ -1,0 +1,34 @@
+#pragma once
+
+#include "src/expression/unary_expression/UnaryExpressionBase.hpp"
+#include "src/expression/unary_expression/UnaryExpressionType.h"
+
+
+template <class T>
+class UnaryExpressionNegation: public UnaryExpressionBase<T> {
+public:
+    UnaryExpressionNegation(ExpressionBase<T>* operand);
+
+    T evaluate() const override;
+    ExpressionBase<T>* clone() const override;
+    UnaryExpressionType getUnaryExpressionType() const override;
+};
+
+template <class T>
+UnaryExpressionNegation<T>::UnaryExpressionNegation(ExpressionBase<T>* operand):
+    UnaryExpressionBase<T>("-", operand) {}
+
+template <class T>
+T UnaryExpressionNegation<T>::evaluate() const {
+    return -this->operand->evaluate();
+}
+
+template <class T>
+ExpressionBase<T>* UnaryExpressionNegation<T>::clone() const {
+    return new UnaryExpressionNegation<T>(*this);
+}
+
+template <class T>
+UnaryExpressionType UnaryExpressionNegation<T>::getUnaryExpressionType() const {
+    return UnaryExpressionType::Negation;
+}
