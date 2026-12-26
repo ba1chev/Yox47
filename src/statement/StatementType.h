@@ -7,5 +7,6 @@ enum class StatementType {
     Break = 2,
     Continue = 3,
     Return = 4,
-    Block = 5
+    Block = 5,
+    Assignment = 6
 };
