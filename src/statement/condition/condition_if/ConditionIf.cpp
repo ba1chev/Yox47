@@ -14,7 +14,7 @@ ConditionIf::ConditionIf(ExpressionBase<bool>* condition,
 
 StatementResult ConditionIf::execute() {
     if (this->condition->evaluate()) {
-        return this->executeStatements(this->body);
+        return this->executeStatements(this->ifBody);
     }
     return StatementResult::Normal;
 }
