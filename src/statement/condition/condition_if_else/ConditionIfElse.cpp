@@ -4,7 +4,7 @@
 ConditionIfElse::ConditionIfElse(ExpressionBase<bool>* condition,
     const HeterogeneousVector<StatementBase>& body,
     const HeterogeneousVector<StatementBase>& elseBody):
-        ConditionBase(condition, body) {
+        ConditionIf(condition, body) {
     this->elseBody = elseBody;
 }
 
