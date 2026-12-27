@@ -6,8 +6,8 @@ Block::Block(const HeterogeneousVector<StatementBase>& blockBody):
     this->blockBody = blockBody;
 }
 
-StatementResult Block::execute() {
-    return this->executeStatements(this->blockBody);
+StatementResult Block::execute(SemanticCallStack& stack) {
+    return this->executeStatements(this->blockBody, stack);
 }
 
 StatementBase* Block::clone() const {
