@@ -31,6 +31,7 @@ ConditionSwitch<T>::ConditionSwitch(ExpressionBase<T>* expressionToCompare,
     if (!expressionToCompare) {
         throw std::runtime_error("Nullptr detected");
     }
+    // every case must have a different value
     for (size_t i = 0; i < cases.getSize(); i++) {
         for (size_t j = i + 1; j < cases.getSize(); j++) {
             if (cases[i].getValue() == cases[j].getValue()) {
