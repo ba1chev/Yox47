@@ -37,7 +37,7 @@ Assignment<T>::Assignment(VariableBase<T>* variable,
 
 template <class T>
 StatementResult Assignment<T>::execute(SemanticCallStack& stack) {
-    this->variable->setVariableValue(this->expression->evaluate(stack));
+    this->variable->setVariableValue(stack, this->expression->evaluate(stack));
     return StatementResult::Normal;
 }
 
