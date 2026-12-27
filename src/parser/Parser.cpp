@@ -329,6 +329,7 @@ void Parser::parseFunctionHeader() {
 
     const std::vector<SemanticSymbol> parameters = this->parseParameters();
     StatementBase* function = this->createFunction(returnType, parameters);
+    function->setPosition(nameToken.getRow(), nameToken.getColumn());
     if (name == "main") {
         if (returnType != ParsedExpressionType::Int || !parameters.empty()) {
             throw this->createError("main must return int_t and have no parameters", nameToken);
@@ -450,6 +451,13 @@ HeterogeneousVector<StatementBase> Parser::parseBlock() {
 }
 
 StatementBase* Parser::parseStatement() {
+    const Token& token = this->peek();
+    StatementBase* statement = this->parseStatementByToken();
+    statement->setPosition(token.getRow(), token.getColumn());
+    return statement;
+}
+
+StatementBase* Parser::parseStatementByToken() {
     switch (this->peek().getTokenType()) {
         case TokenType::LeftBrace: {
             return new Block(this->parseBlock());
@@ -818,8 +826,11 @@ StatementBase* Parser::parseFor() {
     if (this->peek().getTokenType() != TokenType::Identifier) {
         throw this->createError("Expected a name", this->peek());
     }
+    const Token& iterativeToken = this->peek();
+    StatementBase* iterativeStatement = this->parseAssignment(TokenType::RightParen, "')'");
+    iterativeStatement->setPosition(iterativeToken.getRow(), iterativeToken.getColumn());
     HeterogeneousVector<StatementBase> iterativeStatements;
-    iterativeStatements.pushBack(this->parseAssignment(TokenType::RightParen, "')'"));
+    iterativeStatements.pushBack(iterativeStatement);
 
     const HeterogeneousVector<StatementBase> loopBody = this->parseLoopBody();
     this->scope.leaveBlock();
