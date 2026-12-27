@@ -1,0 +1,13 @@
+func_t int_t main() {
+    var int_t a = 5;
+    if (cin >> a) {
+        cout << "number " << a << '\n';
+    }
+    if (cin >> a) {
+        cout << "wrong\n";
+    } else {
+        // the old value is not changed
+        cout << "not a number " << a << '\n';
+    }
+    return 0;
+}

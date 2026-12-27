@@ -1,0 +1,15 @@
+func_t int_t main() {
+    var int_t a = 1;
+    var int_t count = 0;
+    while (count < 2 && cin >> a && a != 0) {
+        cout << a << ' ';
+        count += 1;
+    }
+    // only two numbers are taken
+    cin >> a;
+    cout << a << '\n';
+    if (!(cin >> a) || a == 0) {
+        cout << "end\n";
+    }
+    return 0;
+}
