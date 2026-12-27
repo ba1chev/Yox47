@@ -41,7 +41,10 @@ StreamExpressionInput<T>::StreamExpressionInput(ExpressionBase<const StreamBase*
 template <class T>
 const StreamBase* StreamExpressionInput<T>::evaluate(SemanticCallStack& stack) const {
     const StreamBase* is = this->stream->evaluate(stack);
-    is->readValue(stack.getVariable(this->variable->getVariableIndex()));
+    // the variable can be an element of an array as well
+    SemanticVariable<T> value(T{});
+    is->readValue(value);
+    this->variable->setVariableValue(stack, value.getValue());
     return is;
 }
 
