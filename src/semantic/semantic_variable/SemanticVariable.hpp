@@ -1,10 +1,12 @@
 #pragma once
 
 #include <ios>
+#include <istream>
 #include <stdexcept>
 #include <type_traits>
 
 #include "src/semantic/semantic_variable/InputError.h"
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 #include "src/semantic/semantic_variable/SemanticVariableBase.h"
 
 
@@ -44,7 +46,7 @@ template <class T>
 template <class V>
 V SemanticVariable<T>::castValue() const {
     if constexpr (std::is_arithmetic<T>::value) {
-        return V(this->value);
+        return castNumber<V>(this->value);
     } else {
         throw std::runtime_error("The value cannot be casted");
     }
@@ -114,6 +116,13 @@ void SemanticVariable<T>::read(std::istream& is) {
             is >> std::boolalpha >> newValue;
             is.flags(oldFlags);
         } else {
+            if constexpr (std::is_same<T, size_t>::value) {
+                // a negative number is not a size
+                is >> std::ws;
+                if (is.peek() == '-') {
+                    is.setstate(std::ios::failbit);
+                }
+            }
             is >> newValue;
         }
         if (!is) {
