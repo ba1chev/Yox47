@@ -2,6 +2,7 @@
 
 
 StatementResult Continue::execute() {
+    // the outer loop handles the result
     return StatementResult::Continue;
 }
 
