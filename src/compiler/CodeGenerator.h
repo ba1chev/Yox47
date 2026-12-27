@@ -72,6 +72,9 @@ private:
     std::string getFieldAddress(const size_t offset);
     // the place where the error is thrown
     std::string getErrorLabel(const std::string& message);
+    // an error if the index in x0 is not less than the size in x3
+    // and then x0 becomes the address of the element after x1
+    void loadElementAddress(const size_t elementSize);
     // the size of the array must be in x3
     std::string getIndexErrorLabel();
     // deleting the last arrays and closing the last files, x0 is changed
@@ -108,6 +111,8 @@ public:
     void jump(const std::string& label);
     void jumpIfTrue(const std::string& label);
     void jumpIfFalse(const std::string& label);
+    // comparing the addresses in x0 and x1
+    void jumpIfDifferent(const std::string& label);
     // comparing with x0 without changing it
     void jumpIfEqual(const ValueType type, const size_t number, const std::string& label);
 
@@ -136,6 +141,17 @@ public:
     void storeElement(const ValueType elementType, const size_t arrayIndex);
     // declares a variable for the structure, all bytes are zero
     void createStruct(const size_t size);
+    void createStructArray(const size_t size, const size_t structSize);
+    // the array is in x1 and the index in x0, the result is an address
+    void loadStructElement(const size_t structSize);
+    // the same for an array which starts from the address in x1
+    void loadPartElement(const size_t arraySize, const size_t elementSize);
+    // moving the address in x0
+    void addOffset(const size_t offset);
+    // declares a variable for an array without its own elements
+    void createArrayView();
+    // the elements are in x0, the result is an array
+    void loadArrayView(const size_t index, const size_t arraySize);
     // the structure is in x0
     void loadField(const ValueType type, const size_t offset);
     // the structure is in x0 and the value in x1
