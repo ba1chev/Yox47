@@ -13,6 +13,7 @@ class FunctionDeclaration: public StatementBase {
 private:
     HeterogeneousVector<ParameterBase> parameters;
     HeterogeneousVector<StatementBase> functionBody;
+    // the return statement stores its value here
     VariableBase<T>* returnVariable = nullptr;
 
 public:
