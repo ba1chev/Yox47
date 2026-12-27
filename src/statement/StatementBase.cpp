@@ -33,6 +33,7 @@ void StatementBase::compileStatements(HeterogeneousVector<StatementBase>& statem
     CodeGenerator& generator) {
     const size_t oldRow = generator.getRow();
     const size_t oldColumn = generator.getColumn();
+    generator.enterBlock();
     for (size_t i = 0; i < statements.getSize(); i++) {
         if (statements[i].row != 0) {
             generator.setPosition(statements[i].row, statements[i].column);
@@ -40,6 +41,7 @@ void StatementBase::compileStatements(HeterogeneousVector<StatementBase>& statem
         statements[i].compile(generator);
         generator.setPosition(oldRow, oldColumn);
     }
+    generator.leaveBlock();
 }
 
 void StatementBase::compile(CodeGenerator& generator) {
