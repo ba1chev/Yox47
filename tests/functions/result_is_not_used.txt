@@ -1,0 +1,11 @@
+func_t int_t f() {
+    cout << 'f';
+    return 5;
+}
+
+func_t int_t main() {
+    f();
+    f();
+    cout << '\n';
+    return 0;
+}

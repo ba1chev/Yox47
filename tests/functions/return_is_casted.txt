@@ -1,0 +1,16 @@
+func_t int_t f() {
+    return 3.9;
+}
+
+func_t float_t g() {
+    return 3;
+}
+
+func_t bool_t h() {
+    return 7;
+}
+
+func_t int_t main() {
+    cout << f() << ' ' << g() / 2 << ' ' << h() << '\n';
+    return 0;
+}

@@ -1,0 +1,9 @@
+func_t int_t value() {
+    return 5;
+}
+
+func_t int_t main() {
+    const int_t value = 1;
+    cout << value << value() << '\n';
+    return 0;
+}
