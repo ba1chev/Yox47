@@ -234,7 +234,7 @@ Token Lexer::readSymbol() {
     const char symbol = this->advance();
     const std::string value(1, symbol);
 
-    // some symbols have a second form ending with =
+    // some symbols have a second form with one more symbol
     switch (symbol) {
         case '=': {
             if (this->is.peek() == '=') {
@@ -277,12 +277,20 @@ Token Lexer::readSymbol() {
                 this->advance();
                 return Token(TokenType::PlusAssign, "+=", startRow, startColumn);
             }
+            if (this->is.peek() == '+') {
+                this->advance();
+                return Token(TokenType::Increment, "++", startRow, startColumn);
+            }
             return Token(TokenType::Plus, value, startRow, startColumn);
         }
         case '-': {
             if (this->is.peek() == '=') {
                 this->advance();
                 return Token(TokenType::MinusAssign, "-=", startRow, startColumn);
+            }
+            if (this->is.peek() == '-') {
+                this->advance();
+                return Token(TokenType::Decrement, "--", startRow, startColumn);
             }
             return Token(TokenType::Minus, value, startRow, startColumn);
         }
