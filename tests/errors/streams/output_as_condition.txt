@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     if (cout << 5) { }
     return 0;
 }

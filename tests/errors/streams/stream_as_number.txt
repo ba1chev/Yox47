@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var istream_t cin;
     var int_t a = cin;
     return 0;
 }
