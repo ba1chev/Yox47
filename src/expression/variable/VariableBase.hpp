@@ -22,7 +22,8 @@ public:
 
     const std::string getVariableName() const;
     size_t getVariableIndex() const;
-    void setVariableValue(SemanticCallStack& stack, const T& variableValue);
+    // an element of an array is changed in another way
+    virtual void setVariableValue(SemanticCallStack& stack, const T& variableValue);
     ExpressionType getExpessionType() const override;
     virtual VariableType getVariableType() const = 0;
 };
