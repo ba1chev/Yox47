@@ -1,0 +1,10 @@
+func_t int_t main() {
+    const int_t i = 7;
+    const size_t s = 2;
+    const float_t f = 0.5;
+    cout << i / s << '\n';
+    cout << i * f << '\n';
+    cout << s - f << '\n';
+    cout << (i == 7.0) << (s < 2.5) << (i > s) << '\n';
+    return 0;
+}
