@@ -13,8 +13,10 @@
 #include "src/expression/stream/stream_is/StreamIs.h"
 #include "src/expression/stream/stream_os/StreamOs.h"
 #include "src/statement/condition/condition_if/ConditionIf.h"
+#include "src/statement/array_declaration/ArrayDeclaration.hpp"
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/expression/variable/variable_array/VariableArray.h"
 #include "src/expression/variable/variable_stream/VariableStream.h"
 #include "src/expression/stream_expression/StreamExpressionInput.hpp"
 #include "src/statement/expression_statement/ExpressionStatement.hpp"
@@ -44,6 +46,10 @@
 #include "src/expression/binary_expression/binary_expression_subtraction/BinaryExpressionSubtraction.hpp"
 #include "src/expression/binary_expression/binary_expression_greater_equal/BinaryExpressionGreaterEqual.hpp"
 #include "src/expression/binary_expression/binary_expression_multiplication/BinaryExpressionMultiplication.hpp"
+
+
+// stopping a wrong size before the memory is over
+static const size_t MAX_ARRAY_SIZE = 1000000;
 
 
 // choosing the pointer by its type, nullptr if the type is different
@@ -77,6 +83,44 @@ static ParsedExpressionType getStrongerType(const ParsedExpressionType left,
         return ParsedExpressionType::Size;
     }
     return ParsedExpressionType::Int;
+}
+
+static bool isArray(const ParsedExpressionType type) {
+    switch (type) {
+        case ParsedExpressionType::IntArray:
+        case ParsedExpressionType::SizeArray:
+        case ParsedExpressionType::FloatArray:
+        case ParsedExpressionType::CharArray:
+        case ParsedExpressionType::BoolArray: {
+            return true;
+        }
+        default: {
+            return false;
+        }
+    }
+}
+
+static ParsedExpressionType getElementType(const ParsedExpressionType arrayType) {
+    switch (arrayType) {
+        case ParsedExpressionType::IntArray: {
+            return ParsedExpressionType::Int;
+        }
+        case ParsedExpressionType::SizeArray: {
+            return ParsedExpressionType::Size;
+        }
+        case ParsedExpressionType::FloatArray: {
+            return ParsedExpressionType::Float;
+        }
+        case ParsedExpressionType::CharArray: {
+            return ParsedExpressionType::Char;
+        }
+        case ParsedExpressionType::BoolArray: {
+            return ParsedExpressionType::Bool;
+        }
+        default: {
+            throw std::runtime_error("The type is not an array");
+        }
+    }
 }
 
 static bool isInputStream(const ParsedExpressionType type) {
@@ -139,7 +183,8 @@ bool Parser::isTypeNext() const {
         case TokenType::IstreamType:
         case TokenType::OstreamType:
         case TokenType::IfstreamType:
-        case TokenType::OfstreamType: {
+        case TokenType::OfstreamType:
+        case TokenType::ArrayType: {
             return true;
         }
         default: {
@@ -178,10 +223,38 @@ ParsedExpressionType Parser::parseType() {
         case TokenType::OfstreamType: {
             return ParsedExpressionType::Ofstream;
         }
+        case TokenType::ArrayType: {
+            return this->parseElementType();
+        }
         default: {
             // void_t is only a result of a function
             throw this->createError("Expected int_t, size_t, float_t, char_t, bool_t, "
-                "istream_t, ostream_t, ifstream_t or ofstream_t", token);
+                "istream_t, ostream_t, ifstream_t, ofstream_t or arr_t", token);
+        }
+    }
+}
+
+ParsedExpressionType Parser::parseElementType() {
+    const Token& token = this->advance();
+    switch (token.getTokenType()) {
+        case TokenType::IntType: {
+            return ParsedExpressionType::IntArray;
+        }
+        case TokenType::SizeType: {
+            return ParsedExpressionType::SizeArray;
+        }
+        case TokenType::FloatType: {
+            return ParsedExpressionType::FloatArray;
+        }
+        case TokenType::CharType: {
+            return ParsedExpressionType::CharArray;
+        }
+        case TokenType::BoolType: {
+            return ParsedExpressionType::BoolArray;
+        }
+        default: {
+            throw this->createError("An array can hold only int_t, size_t, float_t, "
+                "char_t or bool_t", token);
         }
     }
 }
@@ -195,6 +268,9 @@ ParsedExpressionType Parser::parseReturnType() {
     const ParsedExpressionType type = this->parseType();
     if (isStream(type)) {
         throw this->createError("A function cannot return a stream", token);
+    }
+    if (isArray(type)) {
+        throw this->createError("A function cannot return an array", token);
     }
     return type;
 }
@@ -213,6 +289,9 @@ void Parser::checkConversion(const ParsedExpression& expression,
     if ((newType == ParsedExpressionType::Istream && isInputStream(expression.getType())) ||
         (newType == ParsedExpressionType::Ostream && isOutputStream(expression.getType()))) {
         return;
+    }
+    if (isArray(expression.getType()) || isArray(newType)) {
+        throw this->createError("An array cannot be converted to or from another type", token);
     }
     if (isStream(expression.getType()) || isStream(newType)) {
         throw this->createError("A stream cannot be converted to or from another type", token);
@@ -428,17 +507,16 @@ StatementBase* Parser::parseDeclaration() {
         throw this->createError("The name '" + name + "' is already declared", nameToken);
     }
 
+    if (isArray(type)) {
+        return this->parseArrayDeclaration(nameToken, type, isConstant);
+    }
     // a file is opened every time when the declaration is executed
     if (this->peek().getTokenType() == TokenType::Assign &&
         this->tokens[this->position + 1].getTokenType() == TokenType::Open) {
         this->advance();
-        const std::string fileName = this->parseFileName(type);
-        this->expect(TokenType::Semicolon, "';'");
+        StatementBase* streamOpen = this->parseOpen(type);
         this->scope.declare(name, type, isConstant);
-        if (isInputStream(type)) {
-            return new StreamOpen(fileName, StreamType::Ifs);
-        }
-        return new StreamOpen(fileName, StreamType::Ofs);
+        return streamOpen;
     }
 
     const ParsedExpression expression = this->parseDeclarationValue(type);
@@ -459,16 +537,127 @@ ParsedExpression Parser::parseDeclarationValue(const ParsedExpressionType type) 
     return expression;
 }
 
-std::string Parser::parseFileName(const ParsedExpressionType type) {
+StatementBase* Parser::parseOpen(const ParsedExpressionType type) {
     const Token& token = this->advance();
     if (!isStream(type) || isConsoleStream(type)) {
         throw this->createError("open works only with ifstream_t and ofstream_t", token);
     }
+    StreamType streamType = StreamType::Ofs;
+    if (isInputStream(type)) {
+        streamType = StreamType::Ifs;
+    }
+
     this->expect(TokenType::LeftParen, "'('");
-    const std::string fileName = this->expect(TokenType::StringLiteral,
-        "a file name in quotes").getTokenValue();
+    const Token& nameToken = this->advance();
+    if (nameToken.getTokenType() != TokenType::StringLiteral &&
+        nameToken.getTokenType() != TokenType::Identifier) {
+        throw this->createError("Expected a file name in quotes or an array of char_t",
+            nameToken);
+    }
     this->expect(TokenType::RightParen, "')'");
-    return fileName;
+    this->expect(TokenType::Semicolon, "';'");
+    if (nameToken.getTokenType() == TokenType::StringLiteral) {
+        return new StreamOpen(nameToken.getTokenValue(), streamType);
+    }
+    const SemanticSymbol& symbol = this->findSymbol(nameToken);
+    if (symbol.getType() != ParsedExpressionType::CharArray) {
+        throw this->createError("The file name must be an array of char_t", nameToken);
+    }
+    return new StreamOpen(this->createVariableOfType<SemanticArrayBase*>(symbol), streamType);
+}
+
+StatementBase* Parser::parseArrayDeclaration(const Token& nameToken,
+    const ParsedExpressionType type, const bool isConstant) {
+    size_t size = this->parseArraySize();
+    this->expect(TokenType::Assign, "'='");
+    const std::vector<ParsedExpression> values =
+        this->parseArrayValues(getElementType(type));
+    this->expect(TokenType::Semicolon, "';'");
+
+    if (size == 0) {
+        size = values.size();
+    }
+    if (size == 0) {
+        throw this->createError("An array must have at least one element", nameToken);
+    }
+    if (values.size() > size) {
+        throw this->createError("The array '" + nameToken.getTokenValue() + "' has size " +
+            std::to_string(size) + " but " + std::to_string(values.size()) +
+            " values", nameToken);
+    }
+    // declaring after the values so they cannot use the new name
+    this->scope.declare(nameToken.getTokenValue(), type, isConstant);
+    switch (type) {
+        case ParsedExpressionType::IntArray: {
+            return this->createArrayOfType<int>(size, values);
+        }
+        case ParsedExpressionType::SizeArray: {
+            return this->createArrayOfType<size_t>(size, values);
+        }
+        case ParsedExpressionType::FloatArray: {
+            return this->createArrayOfType<float>(size, values);
+        }
+        case ParsedExpressionType::CharArray: {
+            return this->createArrayOfType<char>(size, values);
+        }
+        default: {
+            return this->createArrayOfType<bool>(size, values);
+        }
+    }
+}
+
+size_t Parser::parseArraySize() {
+    this->expect(TokenType::LeftBracket, "'['");
+    if (this->peek().getTokenType() == TokenType::RightBracket) {
+        this->advance();
+        return 0;
+    }
+
+    // the language is static so the size must be a number
+    const Token& token = this->expect(TokenType::IntLiteral, "a number or ']'");
+    size_t size = 0;
+    try {
+        size = std::stoull(token.getTokenValue());
+    } catch (const std::out_of_range&) {
+        size = MAX_ARRAY_SIZE + 1;
+    }
+    if (size == 0) {
+        throw this->createError("An array must have at least one element", token);
+    }
+    if (size > MAX_ARRAY_SIZE) {
+        throw this->createError("The size of an array cannot be more than " +
+            std::to_string(MAX_ARRAY_SIZE), token);
+    }
+    this->expect(TokenType::RightBracket, "']'");
+    return size;
+}
+
+std::vector<ParsedExpression> Parser::parseArrayValues(const ParsedExpressionType elementType) {
+    std::vector<ParsedExpression> values;
+    if (this->peek().getTokenType() == TokenType::StringLiteral) {
+        const Token& token = this->advance();
+        if (elementType != ParsedExpressionType::Char) {
+            throw this->createError("Only an array of char_t can keep a text", token);
+        }
+        const std::string& text = token.getTokenValue();
+        for (size_t i = 0; i < text.size(); i++) {
+            values.push_back(this->addExpression<char>(new ConstantChar(text[i])));
+        }
+        return values;
+    }
+
+    this->expect(TokenType::LeftBrace, "'{'");
+    while (this->peek().getTokenType() != TokenType::RightBrace) {
+        if (!values.empty()) {
+            this->expect(TokenType::Comma, "',' or '}'");
+        }
+        const Token& valueToken = this->peek();
+        const ParsedExpression value = this->parseExpression();
+        this->checkConversion(value, elementType, valueToken);
+        values.push_back(this->createCast(value, elementType));
+    }
+    this->advance();
+    return values;
 }
 
 StatementBase* Parser::parseAssignment(const TokenType endType, const std::string& end) {
@@ -482,34 +671,16 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
         throw this->createError("Cannot change the stream '" +
             symbol.getName() + "'", nameToken);
     }
-
-    const Token& operatorToken = this->advance();
-    TokenType binaryType = TokenType::Assign;
-    switch (operatorToken.getTokenType()) {
-        case TokenType::Assign: {
-            break;
-        }
-        case TokenType::PlusAssign: {
-            binaryType = TokenType::Plus;
-            break;
-        }
-        case TokenType::MinusAssign: {
-            binaryType = TokenType::Minus;
-            break;
-        }
-        case TokenType::StarAssign: {
-            binaryType = TokenType::Star;
-            break;
-        }
-        case TokenType::SlashAssign: {
-            binaryType = TokenType::Slash;
-            break;
-        }
-        default: {
-            throw this->createError("Expected '='", operatorToken);
-        }
+    if (this->peek().getTokenType() == TokenType::LeftBracket) {
+        return this->parseArrayAssignment(symbol, endType, end);
+    }
+    if (isArray(symbol.getType())) {
+        throw this->createError("Only one element of the array '" +
+            symbol.getName() + "' can be changed at a time", nameToken);
     }
 
+    const Token& operatorToken = this->advance();
+    const TokenType binaryType = this->getBinaryType(operatorToken);
     const Token& valueToken = this->peek();
     ParsedExpression expression = this->parseExpression();
     this->checkConversion(expression, symbol.getType(), valueToken);
@@ -522,6 +693,66 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
     }
     this->expect(endType, end);
     return this->createAssignment(symbol, expression, false);
+}
+
+TokenType Parser::getBinaryType(const Token& operatorToken) const {
+    switch (operatorToken.getTokenType()) {
+        case TokenType::Assign: {
+            return TokenType::Assign;
+        }
+        case TokenType::PlusAssign: {
+            return TokenType::Plus;
+        }
+        case TokenType::MinusAssign: {
+            return TokenType::Minus;
+        }
+        case TokenType::StarAssign: {
+            return TokenType::Star;
+        }
+        case TokenType::SlashAssign: {
+            return TokenType::Slash;
+        }
+        default: {
+            throw this->createError("Expected '='", operatorToken);
+        }
+    }
+}
+
+StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
+    const TokenType endType, const std::string& end) {
+    ExpressionBase<size_t>* index = this->parseArrayIndex(symbol);
+    const ParsedExpressionType elementType = getElementType(symbol.getType());
+    const Token& operatorToken = this->advance();
+    const TokenType binaryType = this->getBinaryType(operatorToken);
+    if (binaryType == TokenType::Assign) {
+        const Token& valueToken = this->peek();
+        const ParsedExpression expression = this->parseExpression();
+        this->checkConversion(expression, elementType, valueToken);
+        this->expect(endType, end);
+        return this->createElementAssignment(symbol, index, expression);
+    }
+
+    // a[f()] += 1 must call f only once, so the index
+    // is kept in a hidden variable in its own block
+    this->scope.enterBlock();
+    this->scope.declare("[index]", ParsedExpressionType::Size, true);
+    VariableBase<size_t>* hiddenIndex =
+        this->createVariableOfType<size_t>(*this->scope.find("[index]"));
+
+    const Token& valueToken = this->peek();
+    ParsedExpression expression = this->parseExpression();
+    this->checkConversion(expression, elementType, valueToken);
+    const Token binaryToken(binaryType, operatorToken.getTokenValue(),
+        operatorToken.getRow(), operatorToken.getColumn());
+    expression = this->createBinary(binaryToken,
+        this->createElement(symbol, hiddenIndex), expression);
+    this->expect(endType, end);
+    this->scope.leaveBlock();
+
+    HeterogeneousVector<StatementBase> statements;
+    statements.pushBack(new Assignment<size_t>(hiddenIndex, index, true));
+    statements.pushBack(this->createElementAssignment(symbol, hiddenIndex, expression));
+    return new Block(statements);
 }
 
 ExpressionBase<bool>* Parser::parseCondition() {
@@ -899,7 +1130,7 @@ ParsedExpression Parser::parsePrimary() {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
         case TokenType::StringLiteral: {
-            throw this->createError("A text can be used only in open", token);
+            throw this->createError("A text can be used only in open or as a value of an array", token);
         }
         case TokenType::Open: {
             throw this->createError("open can be used only when a stream is declared", token);
@@ -914,7 +1145,11 @@ ParsedExpression Parser::parsePrimary() {
             if (this->peek().getTokenType() == TokenType::LeftParen) {
                 return this->parseCall(token);
             }
-            return this->createVariable(this->findSymbol(token));
+            const SemanticSymbol& symbol = this->findSymbol(token);
+            if (this->peek().getTokenType() == TokenType::LeftBracket) {
+                return this->createElement(symbol, this->parseArrayIndex(symbol));
+            }
+            return this->createVariable(symbol);
         }
         case TokenType::LeftParen: {
             // a type in the brackets means a cast
@@ -937,6 +1172,23 @@ ParsedExpression Parser::parsePrimary() {
             throw this->createError("Expected an expression", token);
         }
     }
+}
+
+ExpressionBase<size_t>* Parser::parseArrayIndex(const SemanticSymbol& symbol) {
+    const Token& token = this->expect(TokenType::LeftBracket, "'['");
+    if (!isArray(symbol.getType())) {
+        throw this->createError("'" + symbol.getName() + "' is not an array", token);
+    }
+    const Token& indexToken = this->peek();
+    const ParsedExpression index = this->parseExpression();
+    if (index.getType() != ParsedExpressionType::Int &&
+        index.getType() != ParsedExpressionType::Size) {
+        throw this->createError("The index must be int_t or size_t", indexToken);
+    }
+    this->expect(TokenType::RightBracket, "']'");
+    // a negative index becomes a very big number
+    // so it is outside of every array
+    return this->createCast(index, ParsedExpressionType::Size).getSizeExpression();
 }
 
 ParsedExpression Parser::createBigNumber(const Token& token) {
@@ -1000,6 +1252,11 @@ HeterogeneousVector<StatementBase> Parser::parseArguments(const ParsedFunction& 
     HeterogeneousVector<StatementBase> arguments;
     for (size_t i = 0; i < parameters.size(); i++) {
         this->checkConversion(expressions[i], parameters[i].getType(), valueTokens[i]);
+        // the function works with the same array, not with a copy
+        if (expressions[i].getIsConstant() && !parameters[i].getIsConstant()) {
+            throw this->createError("A constant array needs a constant parameter",
+                valueTokens[i]);
+        }
         arguments.pushBack(this->createAssignment(parameters[i], expressions[i], true));
     }
     return arguments;
@@ -1100,6 +1357,14 @@ ParameterBase* Parser::createParameter(const SemanticSymbol& symbol) {
             return new Parameter<const StreamBase*>(
                 this->createVariableOfType<const StreamBase*>(symbol), symbol.getIsConstant());
         }
+        case ParsedExpressionType::IntArray:
+        case ParsedExpressionType::SizeArray:
+        case ParsedExpressionType::FloatArray:
+        case ParsedExpressionType::CharArray:
+        case ParsedExpressionType::BoolArray: {
+            return new Parameter<SemanticArrayBase*>(
+                this->createVariableOfType<SemanticArrayBase*>(symbol), symbol.getIsConstant());
+        }
         default: {
             return new Parameter<bool>(this->createVariableOfType<bool>(symbol),
                 symbol.getIsConstant());
@@ -1160,6 +1425,14 @@ ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
             return ParsedExpression(
                 this->createVariableOfType<const StreamBase*>(symbol), symbol.getType());
         }
+        case ParsedExpressionType::IntArray:
+        case ParsedExpressionType::SizeArray:
+        case ParsedExpressionType::FloatArray:
+        case ParsedExpressionType::CharArray:
+        case ParsedExpressionType::BoolArray: {
+            return ParsedExpression(this->createVariableOfType<SemanticArrayBase*>(symbol),
+                symbol.getType(), symbol.getIsConstant());
+        }
         default: {
             return ParsedExpression(this->createVariableOfType<bool>(symbol));
         }
@@ -1177,6 +1450,8 @@ VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
         variable = new VariableFloat(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, char>::value) {
         variable = new VariableChar(symbol.getName(), symbol.getIndex());
+    } else if constexpr (std::is_same<T, SemanticArrayBase*>::value) {
+        variable = new VariableArray(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, const StreamBase*>::value) {
         variable = new VariableStream(symbol.getName(), symbol.getIndex());
     } else {
@@ -1184,6 +1459,72 @@ VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
     }
     this->program.addExpression(variable);
     return variable;
+}
+
+ParsedExpression Parser::createElement(const SemanticSymbol& symbol,
+    ExpressionBase<size_t>* index) {
+    switch (symbol.getType()) {
+        case ParsedExpressionType::IntArray: {
+            return ParsedExpression(this->createElementOfType<int>(symbol, index));
+        }
+        case ParsedExpressionType::SizeArray: {
+            return ParsedExpression(this->createElementOfType<size_t>(symbol, index));
+        }
+        case ParsedExpressionType::FloatArray: {
+            return ParsedExpression(this->createElementOfType<float>(symbol, index));
+        }
+        case ParsedExpressionType::CharArray: {
+            return ParsedExpression(this->createElementOfType<char>(symbol, index));
+        }
+        default: {
+            return ParsedExpression(this->createElementOfType<bool>(symbol, index));
+        }
+    }
+}
+
+template <class T>
+ArrayElement<T>* Parser::createElementOfType(const SemanticSymbol& symbol,
+    ExpressionBase<size_t>* index) {
+    ArrayElement<T>* element = new ArrayElement<T>(
+        symbol.getName(), symbol.getIndex(), index);
+    this->program.addExpression(element);
+    return element;
+}
+
+template <class T>
+StatementBase* Parser::createArrayOfType(const size_t size,
+    const std::vector<ParsedExpression>& values) {
+    std::vector<ExpressionBase<T>*> elements;
+    for (size_t i = 0; i < values.size(); i++) {
+        elements.push_back(getExpressionOfType<T>(values[i]));
+    }
+    return new ArrayDeclaration<T>(size, elements);
+}
+
+StatementBase* Parser::createElementAssignment(const SemanticSymbol& symbol,
+    ExpressionBase<size_t>* index, const ParsedExpression& expression) {
+    switch (symbol.getType()) {
+        case ParsedExpressionType::IntArray: {
+            return this->createAssignmentOfType<int>(
+                this->createElementOfType<int>(symbol, index), expression, false);
+        }
+        case ParsedExpressionType::SizeArray: {
+            return this->createAssignmentOfType<size_t>(
+                this->createElementOfType<size_t>(symbol, index), expression, false);
+        }
+        case ParsedExpressionType::FloatArray: {
+            return this->createAssignmentOfType<float>(
+                this->createElementOfType<float>(symbol, index), expression, false);
+        }
+        case ParsedExpressionType::CharArray: {
+            return this->createAssignmentOfType<char>(
+                this->createElementOfType<char>(symbol, index), expression, false);
+        }
+        default: {
+            return this->createAssignmentOfType<bool>(
+                this->createElementOfType<bool>(symbol, index), expression, false);
+        }
+    }
 }
 
 StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
@@ -1212,6 +1553,16 @@ StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
             return new Assignment<const StreamBase*>(
                 this->createVariableOfType<const StreamBase*>(symbol),
                 expression.getStreamExpression(), isDeclaration);
+        }
+        case ParsedExpressionType::IntArray:
+        case ParsedExpressionType::SizeArray:
+        case ParsedExpressionType::FloatArray:
+        case ParsedExpressionType::CharArray:
+        case ParsedExpressionType::BoolArray: {
+            // only a parameter can point to an array of another function
+            return new Assignment<SemanticArrayBase*>(
+                this->createVariableOfType<SemanticArrayBase*>(symbol),
+                expression.getArrayExpression(), isDeclaration);
         }
         default: {
             return this->createAssignmentOfType<bool>(
@@ -1284,7 +1635,7 @@ ParsedExpression Parser::createBinary(const Token& operatorToken,
         }
         default: {
             throw this->createError("'" + operatorToken.getTokenValue() +
-                "' does not work with streams", operatorToken);
+                "' does not work with streams and arrays", operatorToken);
         }
     }
 }
@@ -1312,7 +1663,14 @@ ParsedExpression Parser::createOutput(const Token& operatorToken,
         case ParsedExpressionType::Bool: {
             return this->createOutputOfType<bool>(stream, expression.getBoolExpression());
         }
+        case ParsedExpressionType::CharArray: {
+            return this->createOutputOfType<SemanticArrayBase*>(
+                stream, expression.getArrayExpression());
+        }
         default: {
+            if (isArray(expression.getType())) {
+                throw this->createError("Only an array of char_t can be printed", valueToken);
+            }
             throw this->createError("A stream cannot be printed", valueToken);
         }
     }
@@ -1330,24 +1688,63 @@ ParsedExpression Parser::createInput(const Token& operatorToken,
         throw this->createError("Cannot change the constant '" +
             symbol.getName() + "'", nameToken);
     }
+    if (this->peek().getTokenType() == TokenType::LeftBracket) {
+        return this->createInputElement(stream, symbol);
+    }
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
-            return this->createInputOfType<int>(stream, symbol);
+            return this->createInputOfType<int>(stream,
+                this->createVariableOfType<int>(symbol));
         }
         case ParsedExpressionType::Size: {
-            return this->createInputOfType<size_t>(stream, symbol);
+            return this->createInputOfType<size_t>(stream,
+                this->createVariableOfType<size_t>(symbol));
         }
         case ParsedExpressionType::Float: {
-            return this->createInputOfType<float>(stream, symbol);
+            return this->createInputOfType<float>(stream,
+                this->createVariableOfType<float>(symbol));
         }
         case ParsedExpressionType::Char: {
-            return this->createInputOfType<char>(stream, symbol);
+            return this->createInputOfType<char>(stream,
+                this->createVariableOfType<char>(symbol));
         }
         case ParsedExpressionType::Bool: {
-            return this->createInputOfType<bool>(stream, symbol);
+            return this->createInputOfType<bool>(stream,
+                this->createVariableOfType<bool>(symbol));
         }
         default: {
+            if (isArray(symbol.getType())) {
+                throw this->createError("Only one element of the array '" +
+                    symbol.getName() + "' can be read at a time", nameToken);
+            }
             throw this->createError("A stream cannot be read", nameToken);
+        }
+    }
+}
+
+ParsedExpression Parser::createInputElement(const ParsedExpression& stream,
+    const SemanticSymbol& symbol) {
+    ExpressionBase<size_t>* index = this->parseArrayIndex(symbol);
+    switch (symbol.getType()) {
+        case ParsedExpressionType::IntArray: {
+            return this->createInputOfType<int>(stream,
+                this->createElementOfType<int>(symbol, index));
+        }
+        case ParsedExpressionType::SizeArray: {
+            return this->createInputOfType<size_t>(stream,
+                this->createElementOfType<size_t>(symbol, index));
+        }
+        case ParsedExpressionType::FloatArray: {
+            return this->createInputOfType<float>(stream,
+                this->createElementOfType<float>(symbol, index));
+        }
+        case ParsedExpressionType::CharArray: {
+            return this->createInputOfType<char>(stream,
+                this->createElementOfType<char>(symbol, index));
+        }
+        default: {
+            return this->createInputOfType<bool>(stream,
+                this->createElementOfType<bool>(symbol, index));
         }
     }
 }
@@ -1361,9 +1758,9 @@ ParsedExpression Parser::createOutputOfType(const ParsedExpression& stream,
 
 template <class T>
 ParsedExpression Parser::createInputOfType(const ParsedExpression& stream,
-    const SemanticSymbol& symbol) {
+    VariableBase<T>* variable) {
     return this->addStream(new StreamExpressionInput<T>(
-        stream.getStreamExpression(), this->createVariableOfType<T>(symbol)), stream.getType());
+        stream.getStreamExpression(), variable), stream.getType());
 }
 
 ParsedExpression Parser::createConsoleStream(const ParsedExpressionType type) {
