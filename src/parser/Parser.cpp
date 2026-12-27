@@ -1,3 +1,4 @@
+#include <limits>
 #include <utility>
 #include <type_traits>
 
@@ -1851,6 +1852,15 @@ ParsedExpression Parser::createNegation(const Token& operatorToken,
                 new UnaryExpressionNegation<int>(operand.getIntExpression()));
         }
         case ParsedExpressionType::Size: {
+            // 2147483648 is too big for int_t but -2147483648 is not
+            const ConstantSize* number =
+                dynamic_cast<ConstantSize*>(operand.getSizeExpression());
+            SemanticCallStack emptyStack;
+            if (number && number->evaluate(emptyStack) ==
+                size_t(std::numeric_limits<int>::max()) + 1) {
+                return this->addExpression<int>(
+                    new ConstantInt(std::numeric_limits<int>::min()));
+            }
             throw this->createError("'-' does not work with size_t", operatorToken);
         }
         case ParsedExpressionType::Float: {
