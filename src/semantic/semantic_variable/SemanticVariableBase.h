@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <iostream>
 
 
@@ -9,6 +10,7 @@ class SemanticVariableBase {
 public:
     // reading the value as any of the types
     virtual operator int() const = 0;
+    virtual operator size_t() const = 0;
     virtual operator float() const = 0;
     virtual operator char() const = 0;
     virtual operator bool() const = 0;
