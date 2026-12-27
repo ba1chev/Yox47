@@ -10,7 +10,7 @@ public:
     BinaryExpressionEqual(ExpressionBase<T>* left,
         ExpressionBase<T>* right);
 
-    bool evaluate() const override;
+    bool evaluate(SemanticCallStack& stack) const override;
     ExpressionBase<bool>* clone() const override;
     BinaryExpressionType getBinaryExpressionType() const override;
 };
@@ -21,9 +21,9 @@ BinaryExpressionEqual<T>::BinaryExpressionEqual(ExpressionBase<T>* left,
         BinaryExpressionBase<T, bool>(left, "==", right) {}
 
 template <class T>
-bool BinaryExpressionEqual<T>::evaluate() const {
-    return this->left->evaluate() ==
-        this->right->evaluate();
+bool BinaryExpressionEqual<T>::evaluate(SemanticCallStack& stack) const {
+    return this->left->evaluate(stack) ==
+        this->right->evaluate(stack);
 }
 
 template <class T>
