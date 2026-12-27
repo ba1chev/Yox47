@@ -19,7 +19,7 @@ public:
     operator VariableFloat() const;
     operator VariableChar() const;
 
-    void printMethod() const override;
+    void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
     VariableType getVariableType() const override;
     VariableNumType getVariableNumType() const override;
