@@ -14,5 +14,8 @@ enum class StatementType {
     Expression = 9,
     StreamOpen = 10,
     ArrayDeclaration = 11,
-    StructDeclaration = 12
+    StructDeclaration = 12,
+    StructArrayDeclaration = 13,
+    StructInitialization = 14,
+    ArrayViewDeclaration = 15
 };
