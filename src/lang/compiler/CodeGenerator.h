@@ -62,6 +62,8 @@ private:
     // any number can be placed in a register, 16 bits at a time
     void writeNumber(const std::string& registerName, const size_t number);
     void writeAddress(const std::string& registerName, const std::string& label);
+    // calling a function which is written in C++
+    void writeCall(const std::string& functionName);
     // ldr or str for a register and a variable
     void writeVariable(const std::string& instruction,
         const std::string& registerName, const size_t index);
