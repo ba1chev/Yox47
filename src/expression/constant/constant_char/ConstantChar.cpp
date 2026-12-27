@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/constant/constant_char/ConstantChar.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
@@ -13,8 +11,8 @@ char ConstantChar::evaluate(SemanticCallStack& stack) const {
     return this->constantValue;
 }
 
-void ConstantChar::printMethod() const {
-    std::cout << "[CONST_CHAR][VALUE=" << this->constantValue << "]" << std::endl;
+void ConstantChar::write(std::ostream& os) const {
+    os << "[CONST_CHAR][VALUE=" << this->constantValue << "]";
 }
 
 ExpressionBase<char>* ConstantChar::clone() const {
