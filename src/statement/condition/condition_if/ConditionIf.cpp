@@ -28,3 +28,11 @@ StatementBase* ConditionIf::clone() const {
 ConditionType ConditionIf::getConditionType() const {
     return ConditionType::If;
 }
+
+void ConditionIf::compile(CodeGenerator& generator) {
+    const std::string endLabel = generator.createLabel();
+    this->condition->compile(generator);
+    generator.jumpIfFalse(endLabel);
+    this->compileStatements(this->ifBody, generator);
+    generator.placeLabel(endLabel);
+}
