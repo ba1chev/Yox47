@@ -43,3 +43,7 @@ size_t ParsedField::getOffset() const {
 void ParsedField::setOffset(const size_t offset) {
     this->offset = offset;
 }
+
+void ParsedField::setValues(const std::vector<ParsedExpression>& values) {
+    this->values = values;
+}
