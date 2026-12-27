@@ -1,7 +1,7 @@
 #include "src/statement/break/Break.h"
 
 
-StatementResult Break::execute() {
+StatementResult Break::execute(SemanticCallStack& stack) {
     // the outer loop or switch handles the result
     return StatementResult::Break;
 }
