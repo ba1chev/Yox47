@@ -43,7 +43,3 @@ void StatementBase::compileStatements(HeterogeneousVector<StatementBase>& statem
     }
     generator.leaveBlock();
 }
-
-void StatementBase::compile(CodeGenerator& generator) {
-    throw generator.createError("This statement cannot be compiled yet");
-}
