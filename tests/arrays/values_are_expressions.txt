@@ -1,0 +1,10 @@
+func_t int_t main() {
+    const int_t n = 3;
+    const arr_t int_t a[] = {n, n * n, -n, 'A', true, 1.9};
+    const arr_t int_t b[] = {a[1], a[0] + 1};
+    for (var size_t i = 0; i < 6; i += 1) {
+        cout << a[i] << ' ';
+    }
+    cout << b[0] << ' ' << b[1] << '\n';
+    return 0;
+}

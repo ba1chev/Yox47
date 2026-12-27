@@ -1,0 +1,10 @@
+func_t int_t main() {
+    var arr_t int_t a[3] = {1, 2, 3};
+    var arr_t float_t f[] = {1};
+    const arr_t bool_t b[2] = {true, false};
+    const arr_t bool_t c[2] = {0, 1};
+    const arr_t size_t s[1] = {5000000000};
+    cout << a[0] << a[1] << a[2] << ' ' << f[0] / 2 << '\n';
+    cout << b[0] << b[1] << c[0] << c[1] << ' ' << s[0] << '\n';
+    return 0;
+}

@@ -1,0 +1,10 @@
+func_t int_t main() {
+    const arr_t int_t a[3] = {4, 5, 6};
+    const size_t size = 3;
+    var size_t i = 0;
+    while (i < size && a[i] != 0) {
+        i += 1;
+    }
+    cout << i << '\n';
+    return 0;
+}
