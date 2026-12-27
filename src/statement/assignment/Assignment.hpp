@@ -5,6 +5,7 @@
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/variable/VariableBase.hpp"
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 #include "src/semantic/semantic_variable/SemanticVariable.hpp"
 
 
@@ -46,7 +47,7 @@ Assignment<T, E>::Assignment(VariableBase<T>* variable,
 template <class T, class E>
 StatementResult Assignment<T, E>::execute(SemanticCallStack& stack) {
     // casting the result to the type of the variable
-    const T value = T(this->expression->evaluate(stack));
+    const T value = castNumber<T>(this->expression->evaluate(stack));
     if (this->isDeclaration) {
         // the new variable is placed on the top of the stack
         stack.pushVariable(SemanticVariable<T>(value));
