@@ -7,17 +7,15 @@
 
 
 VariableChar::VariableChar(const std::string& variableName,
-    const char& variableValue): VariableBase<char>(variableName) {
-    this->variableValue = variableValue;
-}
+    const size_t variableIndex): VariableBase<char>(variableName, variableIndex) {}
 
 void VariableChar::printMethod() const {
     std::cout << "[CHAR][NAME=" << this->variableName << "]";
-    std::cout << "[VALUE=" << this->variableValue << "]" << std::endl;
+    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
 }
 
 char VariableChar::evaluate(SemanticCallStack& stack) const {
-    return this->variableValue;
+    return (char)stack.getVariable(this->variableIndex);
 }
 
 ExpressionBase<char>* VariableChar::clone() const {
@@ -29,16 +27,13 @@ VariableType VariableChar::getVariableType() const {
 }
 
 VariableChar::operator VariableInt() const {
-    return VariableInt(this->variableName,
-        int(this->variableValue));
+    return VariableInt(this->variableName, this->variableIndex);
 }
 
 VariableChar::operator VariableFloat() const {
-    return VariableFloat(this->variableName,
-        float(this->variableValue));
+    return VariableFloat(this->variableName, this->variableIndex);
 }
 
 VariableChar::operator VariableBool() const {
-    return VariableBool(this->variableName,
-        bool(this->variableValue));
+    return VariableBool(this->variableName, this->variableIndex);
 }
