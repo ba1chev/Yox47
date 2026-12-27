@@ -8,11 +8,11 @@ ConditionIfElse::ConditionIfElse(ExpressionBase<bool>* condition,
     this->elseBody = elseBody;
 }
 
-StatementResult ConditionIfElse::execute() {
-    if (this->condition->evaluate()) {
-        return this->executeStatements(this->ifBody);
+StatementResult ConditionIfElse::execute(SemanticCallStack& stack) {
+    if (this->condition->evaluate(stack)) {
+        return this->executeStatements(this->ifBody, stack);
     }
-    return this->executeStatements(this->elseBody);
+    return this->executeStatements(this->elseBody, stack);
 }
 
 StatementBase* ConditionIfElse::clone() const {
