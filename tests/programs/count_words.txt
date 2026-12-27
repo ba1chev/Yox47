@@ -1,0 +1,17 @@
+func_t int_t main() {
+    // the empty symbols are skipped so only the letters are counted
+    var char_t symbol = ' ';
+    var int_t letters = 0;
+    var int_t vowels = 0;
+    const arr_t char_t wanted[] = "aeiou";
+    while (cin >> symbol) {
+        letters += 1;
+        for (var size_t i = 0; i < 5; i += 1) {
+            if (symbol == wanted[i]) {
+                vowels += 1;
+            }
+        }
+    }
+    cout << letters << " letters, " << vowels << " vowels\n";
+    return 0;
+}
