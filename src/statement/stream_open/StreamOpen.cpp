@@ -15,11 +15,23 @@ StreamOpen::StreamOpen(const std::string& fileName, const StreamType streamType)
     this->streamType = streamType;
 }
 
+StreamOpen::StreamOpen(ExpressionBase<SemanticArrayBase*>* fileNameArray,
+    const StreamType streamType): StreamOpen("", streamType) {
+    if (!fileNameArray) {
+        throw std::runtime_error("Nullptr detected");
+    }
+    this->fileNameArray = fileNameArray;
+}
+
 StatementResult StreamOpen::execute(SemanticCallStack& stack) {
+    std::string currentName = this->fileName;
+    if (this->fileNameArray) {
+        currentName = this->fileNameArray->evaluate(stack)->getText();
+    }
     if (this->streamType == StreamType::Ifs) {
-        stack.pushVariable(new SemanticFile(new StreamIfs(this->fileName)));
+        stack.pushVariable(new SemanticFile(new StreamIfs(currentName)));
     } else {
-        stack.pushVariable(new SemanticFile(new StreamOfs(this->fileName)));
+        stack.pushVariable(new SemanticFile(new StreamOfs(currentName)));
     }
     return StatementResult::Normal;
 }
