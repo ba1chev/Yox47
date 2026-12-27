@@ -1,4 +1,4 @@
 func_t int_t main() {
-    cout << 1 + 'a';
+    cout << 1 + true;
     return 0;
 }
