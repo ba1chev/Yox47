@@ -12,6 +12,7 @@
 #include "src/expression/struct_part/StructPart.h"
 #include "src/expression/struct_copy/StructCopy.h"
 #include "src/statement/assignment/Assignment.hpp"
+#include "src/expression/struct_value/StructValue.h"
 #include "src/statement/loop/loop_while/LoopWhile.h"
 #include "src/expression/stream/stream_is/StreamIs.h"
 #include "src/expression/stream/stream_os/StreamOs.h"
@@ -134,6 +135,11 @@ static bool isStruct(const ParsedExpressionType type) {
 // these types have the name of the structure after them
 static bool hasStructName(const ParsedExpressionType type) {
     return isStruct(type) || type == ParsedExpressionType::StructArray;
+}
+
+// {1, 2} and not a variable or a call
+static bool isStructValues(const ParsedExpression& expression) {
+    return isStruct(expression.getType()) && !expression.getStructExpression();
 }
 
 static bool isInputStream(const ParsedExpressionType type) {
@@ -415,12 +421,10 @@ void Parser::parseStructField(ParsedStruct& structure) {
         this->expect(TokenType::Assign, "'='");
         values = this->parseArrayValues(getElementType(type), fieldStructure);
         arraySize = this->getArraySize(arraySize, values.size(), nameToken);
-    } else if (!isStruct(type)) {
-        // a structure takes the first values of its own fields
+    } else if (!isStruct(type) || this->peek().getTokenType() != TokenType::Semicolon) {
+        // without = a structure takes the first values of its own fields
         this->expect(TokenType::Assign, "'='");
-        const Token& valueToken = this->peek();
-        values.push_back(this->parseExpression());
-        this->checkConversion(values.back(), type, valueToken);
+        values.push_back(this->parseValue(type, fieldStructure));
     }
     this->expect(TokenType::Semicolon, "';'");
     structure.addField(ParsedField(nameToken.getTokenValue(), type, fieldStructure, arraySize,
@@ -718,19 +722,18 @@ StatementBase* Parser::parseStructDeclaration(const Token& nameToken,
         this->advance();
         this->scope.declare(name, ParsedExpressionType::Struct, isConstant, structure);
         this->addFieldValues(this->createVariableOfType<StructAddress>(
-            this->findSymbol(nameToken)), 0, *structure, fieldValues);
+            this->findSymbol(nameToken)), 0, *structure, false, fieldValues);
         return new StructDeclaration(structure->getSize(), fieldValues);
     }
 
     this->expect(TokenType::Assign, "'=' or ';'");
-    const Token& valueToken = this->peek();
-    const ParsedExpression expression = this->parseExpression();
-    this->checkConversion(expression, ParsedExpressionType::Struct, valueToken, structure);
+    const ParsedExpression value = this->parseValue(ParsedExpressionType::Struct, structure);
     this->expect(TokenType::Semicolon, "';'");
     // declaring after the expression so it cannot use the new name
     this->scope.declare(name, ParsedExpressionType::Struct, isConstant, structure);
-    fieldValues.pushBack(this->createStructCopyStatement(
-        this->createVariableOfType<StructAddress>(this->findSymbol(nameToken)), expression));
+    ParsedPlace place;
+    place.address = this->createVariableOfType<StructAddress>(this->findSymbol(nameToken));
+    this->addStructValue(place, value, false, fieldValues);
     return new StructDeclaration(structure->getSize(), fieldValues);
 }
 
@@ -865,13 +868,55 @@ std::vector<ParsedExpression> Parser::parseArrayValues(const ParsedExpressionTyp
         if (!values.empty()) {
             this->expect(TokenType::Comma, "',' or '}'");
         }
-        const Token& valueToken = this->peek();
-        const ParsedExpression value = this->parseExpression();
-        this->checkConversion(value, elementType, valueToken, structure);
-        values.push_back(this->createCast(value, elementType));
+        values.push_back(this->createCast(
+            this->parseValue(elementType, structure), elementType));
     }
     this->advance();
     return values;
+}
+
+ParsedExpression Parser::parseStructValues(const ParsedStruct& structure) {
+    this->expect(TokenType::LeftBrace, "'{'");
+    this->structValues.push_back(structure);
+    ParsedStruct& structValue = this->structValues.back();
+    size_t count = 0;
+    while (this->peek().getTokenType() != TokenType::RightBrace) {
+        if (count > 0) {
+            this->expect(TokenType::Comma, "',' or '}'");
+        }
+        const Token& valueToken = this->peek();
+        if (count == structure.getFields().size()) {
+            throw this->createError("Too many values for the structure '" +
+                structure.getName() + "'", valueToken);
+        }
+        const ParsedField& field = structure.getFields()[count];
+        std::vector<ParsedExpression> values;
+        if (isArray(field.getType())) {
+            values = this->parseArrayValues(getElementType(field.getType()),
+                field.getStructure());
+            this->getArraySize(field.getArraySize(), values.size(),
+                Token(TokenType::Identifier, field.getName(),
+                    valueToken.getRow(), valueToken.getColumn()));
+        } else {
+            values.push_back(this->parseValue(field.getType(), field.getStructure()));
+        }
+        structValue.setFieldValues(count, values);
+        count += 1;
+    }
+    this->advance();
+    ExpressionBase<StructAddress>* noExpression = nullptr;
+    return ParsedExpression(noExpression, &structValue, false);
+}
+
+ParsedExpression Parser::parseValue(const ParsedExpressionType type,
+    const ParsedStruct* structure) {
+    const Token& valueToken = this->peek();
+    if (isStruct(type) && valueToken.getTokenType() == TokenType::LeftBrace) {
+        return this->parseStructValues(*structure);
+    }
+    const ParsedExpression value = this->parseExpression();
+    this->checkConversion(value, type, valueToken, structure);
+    return value;
 }
 
 StatementBase* Parser::parseAssignment(const TokenType endType, const std::string& end) {
@@ -1052,10 +1097,8 @@ StatementBase* Parser::parseStructCopy(const ParsedPlace& place, const Token& op
         throw this->createError("'" + operatorToken.getTokenValue() +
             "' does not work with streams, arrays and structures", operatorToken);
     }
-    const Token& valueToken = this->peek();
-    const ParsedExpression expression = this->parseExpression();
-    this->checkConversion(expression, place.type, valueToken, place.structure);
-    return this->createStructCopyStatement(this->createPlaceAddress(place), expression);
+    const ParsedExpression value = this->parseValue(place.type, place.structure);
+    return this->createStructCopyStatement(this->createPlaceAddress(place), value);
 }
 
 ExpressionBase<bool>* Parser::parseCondition() {
@@ -1281,12 +1324,11 @@ StatementBase* Parser::parseReturn() {
             "' cannot return a value", token);
     }
 
-    const Token& valueToken = this->peek();
-    const ParsedExpression expression = this->parseExpression();
-    this->checkConversion(expression, this->currentFunction->getReturnType(), valueToken,
-        this->currentFunction->getReturnStructure());
+    const ParsedExpression expression = this->parseValue(
+        this->currentFunction->getReturnType(), this->currentFunction->getReturnStructure());
     this->expect(TokenType::Semicolon, "';'");
-    const SemanticSymbol& symbol = *this->scope.find("return");
+    // a copy because a hidden variable can be declared after it
+    const SemanticSymbol symbol = *this->scope.find("return");
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
             return this->createReturnOfType<int>(symbol, expression);
@@ -1746,6 +1788,7 @@ ParsedExpression Parser::parseCall(const Token& nameToken) {
 
 HeterogeneousVector<StatementBase> Parser::parseArguments(const ParsedFunction& function,
     const Token& nameToken) {
+    const std::vector<SemanticSymbol>& parameters = function.getParameters();
     std::vector<ParsedExpression> expressions;
     // the first token of every argument
     std::vector<Token> valueTokens;
@@ -1754,12 +1797,25 @@ HeterogeneousVector<StatementBase> Parser::parseArguments(const ParsedFunction& 
         if (!expressions.empty()) {
             this->expect(TokenType::Comma, "',' or ')'");
         }
-        valueTokens.push_back(this->peek());
-        expressions.push_back(this->parseExpression());
+        const Token& valueToken = this->peek();
+        const size_t index = expressions.size();
+        valueTokens.push_back(valueToken);
+        if (index < parameters.size() && isStruct(parameters[index].getType()) &&
+            valueToken.getTokenType() == TokenType::LeftBrace) {
+            // the first value of a field is used in many places
+            if (!this->currentFunction) {
+                throw this->createError("The values of a structure cannot be "
+                    "given to a function here", valueToken);
+            }
+            const ParsedStruct* structure = parameters[index].getStructure();
+            expressions.push_back(ParsedExpression(this->createStructValue(
+                this->parseStructValues(*structure)), structure, false));
+        } else {
+            expressions.push_back(this->parseExpression());
+        }
     }
     this->expect(TokenType::RightParen, "')'");
 
-    const std::vector<SemanticSymbol>& parameters = function.getParameters();
     if (expressions.size() != parameters.size()) {
         throw this->createError("The function '" + function.getName() + "' needs " +
             std::to_string(parameters.size()) + " arguments but has " +
@@ -2178,8 +2234,12 @@ StatementBase* Parser::createPlaceAssignment(const ParsedPlace& place,
 
 ExpressionBase<StructAddress>* Parser::createStructCopy(
     ExpressionBase<StructAddress>* destination, const ParsedExpression& source) {
+    ExpressionBase<StructAddress>* sourceExpression = source.getStructExpression();
+    if (isStructValues(source)) {
+        sourceExpression = this->createStructValue(source);
+    }
     StructCopy* structCopy = new StructCopy(destination,
-        source.getStructExpression(), source.getStructure()->getSize());
+        sourceExpression, source.getStructure()->getSize());
     this->program.addExpression(structCopy);
     return structCopy;
 }
@@ -2190,8 +2250,24 @@ StatementBase* Parser::createStructCopyStatement(
         this->createStructCopy(destination, source));
 }
 
+ExpressionBase<StructAddress>* Parser::createStructValue(const ParsedExpression& values) {
+    const ParsedStruct& structure = *values.getStructure();
+    this->hiddenCount += 1;
+    this->hiddenStatements.pushBack(new StructDeclaration(
+        structure.getSize(), HeterogeneousVector<StatementBase>()));
+    VariableBase<StructAddress>* variable = this->declareHiddenVariable<StructAddress>(
+        "[value " + std::to_string(this->hiddenCount) + "]", ParsedExpressionType::Struct);
+
+    HeterogeneousVector<StatementBase> fieldValues;
+    this->addFieldValues(variable, 0, structure, true, fieldValues);
+    StructValue* structValue = new StructValue(variable, structure.getSize(), fieldValues);
+    this->program.addExpression(structValue);
+    return structValue;
+}
+
 void Parser::addFieldValues(ExpressionBase<StructAddress>* address, const size_t offset,
-    const ParsedStruct& structure, HeterogeneousVector<StatementBase>& statements) {
+    const ParsedStruct& structure, const bool isInExpression,
+    HeterogeneousVector<StatementBase>& statements) {
     for (size_t i = 0; i < structure.getFields().size(); i++) {
         const ParsedField& field = structure.getFields()[i];
         ParsedPlace place;
@@ -2200,13 +2276,23 @@ void Parser::addFieldValues(ExpressionBase<StructAddress>* address, const size_t
         place.structure = field.getStructure();
         place.address = address;
         place.offset = offset + field.getOffset();
-        if (isStruct(place.type)) {
-            this->addFieldValues(address, place.offset, *place.structure, statements);
+        const std::vector<ParsedExpression>& values = field.getValues();
+        if (isStruct(place.type) && values.empty()) {
+            this->addFieldValues(address, place.offset, *place.structure,
+                isInExpression, statements);
             continue;
         }
-        if (place.type == ParsedExpressionType::StructArray) {
-            statements.pushBack(this->createStructInitialization(
-                this->createPlaceAddress(place), field.getArraySize(), *place.structure));
+        if (hasStructName(place.type)) {
+            for (size_t j = 0; j < values.size(); j++) {
+                this->addStructValue(place, values[j], isInExpression, statements);
+                place.offset += place.structure->getSize();
+            }
+            // the other elements take the first values of their fields
+            if (values.size() < field.getArraySize()) {
+                statements.pushBack(this->createStructInitialization(
+                    this->createPlaceAddress(place), field.getArraySize() - values.size(),
+                    *place.structure, isInExpression));
+            }
             continue;
         }
 
@@ -2214,25 +2300,51 @@ void Parser::addFieldValues(ExpressionBase<StructAddress>* address, const size_t
             place.type = getElementType(place.type);
         }
         // the elements without a value stay zero
-        for (size_t j = 0; j < field.getValues().size(); j++) {
-            statements.pushBack(this->createPlaceAssignment(place, field.getValues()[j]));
+        for (size_t j = 0; j < values.size(); j++) {
+            statements.pushBack(this->createPlaceAssignment(place, values[j]));
             place.offset += getTypeSize(place.type);
         }
     }
 }
 
+void Parser::addStructValue(const ParsedPlace& place, const ParsedExpression& value,
+    const bool isInExpression, HeterogeneousVector<StatementBase>& statements) {
+    if (isStructValues(value)) {
+        this->addFieldValues(place.address, place.offset, *value.getStructure(),
+            isInExpression, statements);
+        return;
+    }
+    statements.pushBack(this->createStructCopyStatement(
+        this->createPlaceAddress(place), value));
+}
+
 StatementBase* Parser::createStructInitialization(ExpressionBase<StructAddress>* firstStruct,
-    const size_t count, const ParsedStruct& structure) {
-    this->scope.enterBlock();
-    VariableBase<StructAddress>* current =
-        this->declareHiddenVariable<StructAddress>("[current]", ParsedExpressionType::Struct);
-    VariableBase<StructAddress>* end =
-        this->declareHiddenVariable<StructAddress>("[end]", ParsedExpressionType::Struct);
+    const size_t count, const ParsedStruct& structure, const bool isInExpression) {
+    std::string number = "";
+    if (isInExpression) {
+        this->hiddenCount += 1;
+        number = " " + std::to_string(this->hiddenCount);
+    } else {
+        this->scope.enterBlock();
+    }
+    VariableBase<StructAddress>* current = this->declareHiddenVariable<StructAddress>(
+        "[current" + number + "]", ParsedExpressionType::Struct);
+    VariableBase<StructAddress>* end = this->declareHiddenVariable<StructAddress>(
+        "[end" + number + "]", ParsedExpressionType::Struct);
+    if (isInExpression) {
+        // these are only the first values, the statement changes them
+        this->hiddenStatements.pushBack(
+            new Assignment<StructAddress>(current, firstStruct, true));
+        this->hiddenStatements.pushBack(
+            new Assignment<StructAddress>(end, firstStruct, true));
+    }
     HeterogeneousVector<StatementBase> fieldValues;
-    this->addFieldValues(current, 0, structure, fieldValues);
-    this->scope.leaveBlock();
+    this->addFieldValues(current, 0, structure, isInExpression, fieldValues);
+    if (!isInExpression) {
+        this->scope.leaveBlock();
+    }
     return new StructInitialization(firstStruct, current, end,
-        count, structure.getSize(), fieldValues);
+        count, structure.getSize(), !isInExpression, fieldValues);
 }
 
 StatementBase* Parser::createStructArray(const SemanticSymbol symbol,
@@ -2241,8 +2353,9 @@ StatementBase* Parser::createStructArray(const SemanticSymbol symbol,
     for (size_t i = 0; i < values.size(); i++) {
         ExpressionBase<size_t>* index =
             this->addExpression<size_t>(new ConstantSize(i)).getSizeExpression();
-        elementValues.pushBack(this->createStructCopyStatement(
-            this->createStructElement(symbol, index).getStructExpression(), values[i]));
+        ParsedPlace place;
+        place.address = this->createStructElement(symbol, index).getStructExpression();
+        this->addStructValue(place, values[i], false, elementValues);
     }
     // the other elements take the first values of the fields
     if (values.size() < symbol.getArraySize()) {
@@ -2250,7 +2363,7 @@ StatementBase* Parser::createStructArray(const SemanticSymbol symbol,
             this->addExpression<size_t>(new ConstantSize(values.size())).getSizeExpression();
         elementValues.pushBack(this->createStructInitialization(
             this->createStructElement(symbol, index).getStructExpression(),
-            symbol.getArraySize() - values.size(), *symbol.getStructure()));
+            symbol.getArraySize() - values.size(), *symbol.getStructure(), false));
     }
     return new StructArrayDeclaration(symbol.getArraySize(),
         symbol.getStructure()->getSize(), elementValues);
