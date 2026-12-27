@@ -11,5 +11,8 @@ enum class BinaryExpressionType {
     Greater = 6,
     GreaterEqual = 7,
     Equal = 8,
-    NotEqual = 9
+    NotEqual = 9,
+    Modulo = 10,
+    And = 11,
+    Or = 12
 };
