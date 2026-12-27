@@ -13,9 +13,9 @@
 #include "src/parser/parsed_function/ParsedFunction.h"
 #include "src/expression/function_call/FunctionCall.hpp"
 #include "src/parser/parsed_expression/ParsedExpression.h"
-#include "src/expression/variable/array_element/ArrayElement.hpp"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 #include "src/statement/function_declaration/parameter/ParameterBase.h"
+#include "src/expression/variable/variable_array_element/VariableArrayElement.hpp"
 
 
 class Parser {
@@ -151,7 +151,7 @@ private:
     template <class T>
     VariableBase<T>* createVariableOfType(const SemanticSymbol& symbol);
     template <class T>
-    ArrayElement<T>* createElementOfType(const SemanticSymbol& symbol,
+    VariableArrayElement<T>* createElementOfType(const SemanticSymbol& symbol,
         ExpressionBase<size_t>* index);
     template <class T>
     StatementBase* createArrayOfType(const size_t size,
