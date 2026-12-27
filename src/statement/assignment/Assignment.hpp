@@ -8,19 +8,21 @@
 #include "src/semantic/semantic_variable/SemanticVariable.hpp"
 
 
-template <class T>
+// T is the type of the variable
+// E is the type of the expression
+template <class T, class E = T>
 class Assignment: public StatementBase {
 private:
     // variable = expression
     // both are not owned by the assignment
     VariableBase<T>* variable = nullptr;
-    ExpressionBase<T>* expression = nullptr;
+    ExpressionBase<E>* expression = nullptr;
     // true for var int_t a = 5 and false for a = 5
     bool isDeclaration = false;
 
 public:
     Assignment(VariableBase<T>* variable,
-        ExpressionBase<T>* expression,
+        ExpressionBase<E>* expression,
         const bool isDeclaration = false);
 
     StatementResult execute(SemanticCallStack& stack) override;
@@ -28,9 +30,9 @@ public:
     StatementType getStatementType() const override;
 };
 
-template <class T>
-Assignment<T>::Assignment(VariableBase<T>* variable,
-    ExpressionBase<T>* expression,
+template <class T, class E>
+Assignment<T, E>::Assignment(VariableBase<T>* variable,
+    ExpressionBase<E>* expression,
     const bool isDeclaration):
         StatementBase() {
     if (!variable || !expression) {
@@ -41,9 +43,10 @@ Assignment<T>::Assignment(VariableBase<T>* variable,
     this->isDeclaration = isDeclaration;
 }
 
-template <class T>
-StatementResult Assignment<T>::execute(SemanticCallStack& stack) {
-    const T value = this->expression->evaluate(stack);
+template <class T, class E>
+StatementResult Assignment<T, E>::execute(SemanticCallStack& stack) {
+    // casting the result to the type of the variable
+    const T value = T(this->expression->evaluate(stack));
     if (this->isDeclaration) {
         // the new variable is placed on the top of the stack
         stack.pushVariable(SemanticVariable<T>(value));
@@ -53,12 +56,12 @@ StatementResult Assignment<T>::execute(SemanticCallStack& stack) {
     return StatementResult::Normal;
 }
 
-template <class T>
-StatementBase* Assignment<T>::clone() const {
-    return new Assignment<T>(*this);
+template <class T, class E>
+StatementBase* Assignment<T, E>::clone() const {
+    return new Assignment<T, E>(*this);
 }
 
-template <class T>
-StatementType Assignment<T>::getStatementType() const {
+template <class T, class E>
+StatementType Assignment<T, E>::getStatementType() const {
     return StatementType::Assignment;
 }
