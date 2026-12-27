@@ -6,6 +6,13 @@
 SemanticArrayBase::SemanticArrayBase():
     SemanticVariable(this) {}
 
+void SemanticArrayBase::checkIndex(const size_t index, const size_t size) {
+    if (index >= size) {
+        throw std::runtime_error("The index is outside of the array with size " +
+            std::to_string(size));
+    }
+}
+
 std::string SemanticArrayBase::getText() const {
     throw std::runtime_error("Only an array of char_t can be used as a text");
 }
