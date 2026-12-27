@@ -8,6 +8,7 @@
 class VariableBool;
 class VariableChar;
 class VariableFloat;
+class VariableSize;
 
 class VariableInt: public VariableNumBase<int> {
 public:
@@ -18,6 +19,7 @@ public:
     operator VariableFloat() const;
     operator VariableBool() const;
     operator VariableChar() const;
+    operator VariableSize() const;
 
     void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
