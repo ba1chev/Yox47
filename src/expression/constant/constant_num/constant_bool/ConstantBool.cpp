@@ -1,5 +1,6 @@
 #include "src/expression/constant/constant_char/ConstantChar.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
+#include "src/expression/constant/constant_num/constant_size/ConstantSize.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
 #include "src/expression/constant/constant_num/constant_float/ConstantFloat.h"
 
@@ -33,4 +34,8 @@ ConstantBool::operator ConstantFloat() const {
 
 ConstantBool::operator ConstantChar() const {
     return ConstantChar(char(this->constantValue));
+}
+
+ConstantBool::operator ConstantSize() const {
+    return ConstantSize(size_t(this->constantValue));
 }
