@@ -35,7 +35,7 @@ void Program::addExpression(ExpressionBase<SemanticArrayBase*>* expression) {
     this->arrayExpressions.pushBack(expression);
 }
 
-void Program::addExpression(ExpressionBase<SemanticStruct*>* expression) {
+void Program::addExpression(ExpressionBase<StructAddress>* expression) {
     this->structExpressions.pushBack(expression);
 }
 
