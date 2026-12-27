@@ -1,0 +1,2 @@
+A field can be only int_t, size_t, float_t, char_t or bool_t at row 2, column 9
+[exit 1]

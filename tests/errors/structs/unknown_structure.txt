@@ -1,0 +1,4 @@
+func_t int_t main() {
+    var struct_t B b;
+    return 0;
+}

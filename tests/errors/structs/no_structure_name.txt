@@ -1,0 +1,9 @@
+struct_t A {
+    var int_t number = 0;
+    const char_t str = 'a';
+};
+
+func_t int_t main() {
+    var struct_t a;
+    return 0;
+}

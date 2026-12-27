@@ -1,0 +1,8 @@
+func_t void_t f(const arr_t int_t a) {
+    cout << sizeof(a);
+}
+
+func_t int_t main() {
+
+    return 0;
+}

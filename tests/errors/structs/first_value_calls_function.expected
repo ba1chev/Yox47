@@ -1,0 +1,2 @@
+The function 'f' cannot be called here because it returns a structure at row 12, column 19
+[exit 1]
