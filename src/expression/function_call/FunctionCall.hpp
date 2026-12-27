@@ -1,6 +1,5 @@
 #pragma once
 
-#include <iostream>
 #include <stdexcept>
 
 #include "src/expression/ExpressionBase.hpp"
@@ -21,7 +20,7 @@ public:
     FunctionCall(FunctionDeclaration<T>* function,
         const HeterogeneousVector<StatementBase>& arguments);
 
-    void printMethod() const override;
+    void write(std::ostream& os) const override;
     ExpressionType getExpessionType() const override;
     ExpressionBase<T>* clone() const override;
     T evaluate(SemanticCallStack& stack) const override;
@@ -42,8 +41,8 @@ FunctionCall<T>::FunctionCall(FunctionDeclaration<T>* function,
 }
 
 template <class T>
-void FunctionCall<T>::printMethod() const {
-    std::cout << "[FUNCTION_CALL][ARGUMENTS=" << this->arguments.getSize() << "]" << std::endl;
+void FunctionCall<T>::write(std::ostream& os) const {
+    os << "[FUNCTION_CALL][ARGUMENTS=" << this->arguments.getSize() << "]";
 }
 
 template <class T>
