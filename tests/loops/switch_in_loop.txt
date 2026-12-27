@@ -1,0 +1,19 @@
+func_t int_t main() {
+    for (var int_t i = 0; i < 5; i += 1) {
+        switch (i) {
+            case 1: {
+                // the switch ends but the loop goes on
+                break;
+            }
+            case 2: {
+                continue;
+            }
+            default: {
+                cout << i;
+            }
+        }
+        cout << '.';
+    }
+    cout << '\n';
+    return 0;
+}

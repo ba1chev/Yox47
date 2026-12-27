@@ -1,0 +1,16 @@
+func_t int_t find(const int_t limit) {
+    for (var int_t i = 1; true; i += 1) {
+        while (true) {
+            if (i * i > limit) {
+                return i;
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
+func_t int_t main() {
+    cout << find(50) << '\n';
+    return 0;
+}

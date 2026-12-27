@@ -1,0 +1,8 @@
+func_t int_t main() {
+    var int_t i = 100;
+    for (i = 0; i < 3; i += 1) {
+        cout << i;
+    }
+    cout << ' ' << i << '\n';
+    return 0;
+}
