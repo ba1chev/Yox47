@@ -1,0 +1,8 @@
+func_t int_t main() {
+    var arr_t int_t a[3] = {};
+    var int_t i = 0;
+    while (cin >> a[i]) {
+        i += 1;
+    }
+    return 0;
+}

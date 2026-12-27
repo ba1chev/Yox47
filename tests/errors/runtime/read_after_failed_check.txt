@@ -1,0 +1,6 @@
+func_t int_t main() {
+    var int_t a = 0;
+    while (cin >> a) { }
+    cin >> a;
+    return 0;
+}
