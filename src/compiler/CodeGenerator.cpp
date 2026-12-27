@@ -463,6 +463,11 @@ void CodeGenerator::copyStruct(const size_t size) {
     this->write("bl _memmove");
 }
 
+void CodeGenerator::clearStruct(const size_t size) {
+    this->writeNumber("x1", size);
+    this->write("bl _bzero");
+}
+
 void CodeGenerator::loadText(const std::string& text) {
     if (this->textLabels.count(text) == 0) {
         this->textLabels[text] = this->createLabel();
