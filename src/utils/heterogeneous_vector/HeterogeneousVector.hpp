@@ -123,7 +123,11 @@ template <class T>
 void HeterogeneousVector<T>::ensureCapacityForOneMore() {
     // doubling the capacity and starting with 8
     if (this->size == this->capacity) {
-        this->resize(this->capacity == 0 ? 8 : this->capacity * 2);
+        if (this->capacity == 0) {
+            this->resize(8);
+        } else {
+            this->resize(this->capacity * 2);
+        }
     }
 }
 
