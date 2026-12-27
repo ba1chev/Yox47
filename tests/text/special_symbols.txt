@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     const arr_t char_t a[] = "a\tb\\c\"d\'e\nf";
     cout << a << '\n';
     cout << '\'' << '"' << '\\' << '\t' << '|' << '\n';

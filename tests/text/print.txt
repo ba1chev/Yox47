@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     var arr_t char_t a[] = "Yox47";
     const arr_t char_t b[] = {'Y', 'o', 'x', '4', '7'};
     cout << a << ' ' << b << ' ' << a[0] << a[4] << '\n';

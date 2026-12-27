@@ -6,6 +6,7 @@ func_t int_t read(const arr_t char_t name) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     {
         var ofstream_t out = open("build/tests/file_name");
         out << "47 is written";

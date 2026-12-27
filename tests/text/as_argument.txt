@@ -1,4 +1,5 @@
 func_t void_t print(const arr_t char_t text) {
+    var ostream_t cout;
     cout << '[' << text << ']';
 }
 
@@ -13,6 +14,7 @@ func_t int_t count(const arr_t char_t text, const size_t size, const char_t want
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     print("Yoan");
     print("");
     print("Yox47");
