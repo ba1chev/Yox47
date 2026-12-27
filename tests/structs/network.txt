@@ -1,0 +1,24 @@
+struct_t Layer {
+    var arr_t float_t weights[6] = {0.5, -1, 2, 1, 0.25, -0.5};
+    var arr_t float_t outputs[2] = {};
+};
+
+func_t void_t forward(var struct_t Layer layer, const arr_t float_t inputs) {
+    for (var int_t i = 0; i < 2; i++) {
+        layer.outputs[i] = 0;
+        for (var int_t j = 0; j < 3; j++) {
+            layer.outputs[i] += layer.weights[i * 3 + j] * inputs[j];
+        }
+        if (layer.outputs[i] < 0) {
+            layer.outputs[i] = 0;
+        }
+    }
+}
+
+func_t int_t main() {
+    var struct_t Layer layer;
+    const arr_t float_t inputs[] = {1, 2, 3};
+    forward(layer, inputs);
+    cout << layer.outputs[0] << ' ' << layer.outputs[1] << '\n';
+    return 0;
+}

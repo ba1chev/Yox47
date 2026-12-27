@@ -1,0 +1,47 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+struct_t Shape {
+    var arr_t struct_t Point points[3] = {};
+    var int_t count = 0;
+};
+
+struct_t Picture {
+    var bool_t isReady = false;
+    var arr_t struct_t Shape shapes[2] = {};
+    var arr_t char_t title[] = "picture";
+};
+
+func_t void_t add(var struct_t Shape shape, const int_t x) {
+    shape.points[shape.count].x = x;
+    shape.count++;
+}
+
+func_t struct_t Picture create() {
+    var struct_t Picture picture;
+    add(picture.shapes[1], 8);
+    add(picture.shapes[1], 9);
+    picture.title[0] = 'P';
+    return picture;
+}
+
+func_t int_t main() {
+    var arr_t struct_t Picture all[2] = {create()};
+    all[1].shapes[0].points[2].y += all[0].shapes[1].points[1].x;
+    all[1].shapes[1] = all[0].shapes[1];
+    all[1].shapes[1].points[0] = all[1].shapes[0].points[2];
+    for (var int_t i = 0; i < 2; i++) {
+        cout << all[i].title;
+        for (var int_t j = 0; j < 2; j++) {
+            for (var int_t k = 0; k < 3; k++) {
+                cout << ' ' << all[i].shapes[j].points[k].x << all[i].shapes[j].points[k].y;
+            }
+            cout << ' ' << all[i].shapes[j].count;
+        }
+        cout << '\n';
+    }
+    cout << create().shapes[1].points[1].x << ' ' << create().title << ' ' << sizeof(all) << '\n';
+    return 0;
+}

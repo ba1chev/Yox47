@@ -1,0 +1,32 @@
+struct_t Student {
+    var arr_t char_t name[8] = "Yoan";
+    var arr_t int_t grades[3] = {6, 5};
+    const arr_t float_t weights[] = {0.5, 1};
+};
+
+func_t int_t sum(const arr_t int_t numbers, const int_t count) {
+    var int_t result = 0;
+    for (var int_t i = 0; i < count; i++) {
+        result += numbers[i];
+    }
+    return result;
+}
+
+func_t void_t change(var arr_t int_t numbers) {
+    numbers[0] = 100;
+}
+
+func_t int_t main() {
+    var struct_t Student a;
+    a.grades[2] = 4;
+    a.grades[a.grades[2] - 3] *= 2;
+    cout << a.name << ' ' << sum(a.grades, 3) << ' ' << a.weights[0] + a.weights[1] << '\n';
+    var struct_t Student b = a;
+    change(b.grades);
+    b.name[0] = 'I';
+    cout << a.name << ' ' << a.grades[0] << ' ' << b.name << ' ' << b.grades[0] << '\n';
+    cin >> b.grades[1] >> b.name[3];
+    cout << b.name << ' ' << sum(b.grades, 3) << '\n';
+    cout << sizeof(a) << ' ' << sizeof(a.name) << ' ' << sizeof(a.grades) / sizeof(a.grades[0]) << '\n';
+    return 0;
+}
