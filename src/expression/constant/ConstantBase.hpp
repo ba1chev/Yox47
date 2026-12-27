@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/ExpressionType.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/constant/ConstantType.h"
@@ -15,6 +16,7 @@ public:
     ConstantBase(const T& constantValue);
 
     const T& getConstantValue() const;
+    void compile(CodeGenerator& generator) const override;
     ExpressionType getExpessionType() const override;
     virtual ConstantType getConstantType() const = 0;
 };
@@ -31,4 +33,9 @@ const T& ConstantBase<T>::getConstantValue() const {
 template <class T>
 ExpressionType ConstantBase<T>::getExpessionType() const {
     return ExpressionType::Constant;
+}
+
+template <class T>
+void ConstantBase<T>::compile(CodeGenerator& generator) const {
+    generator.loadNumber(getValueType<T>(), getNumberBits<T>(this->constantValue));
 }
