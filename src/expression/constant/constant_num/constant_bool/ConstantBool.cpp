@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/constant/constant_char/ConstantChar.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
@@ -9,11 +7,11 @@
 ConstantBool::ConstantBool(const bool constantValue):
     ConstantNumBase(constantValue) {}
 
-void ConstantBool::printMethod() const {
+void ConstantBool::write(std::ostream& os) const {
     if (this->constantValue) {
-        std::cout << "[CONST_BOOL][VALUE=true]" << std::endl;
+        os << "[CONST_BOOL][VALUE=true]";
     } else {
-        std::cout << "[CONST_BOOL][VALUE=false]" << std::endl;
+        os << "[CONST_BOOL][VALUE=false]";
     }
 }
 
