@@ -16,7 +16,7 @@ private:
     bool isConstant = false;
     // the same as its place in the call stack
     size_t index = 0;
-    // set only for a structure, not owned
+    // set only for a structure and for an array of structures, not owned
     const ParsedStruct* structure = nullptr;
     // the count of the elements, zero if it is not an
     // array or if the array is a parameter
