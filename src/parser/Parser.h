@@ -34,6 +34,8 @@ private:
     std::vector<ParsedFunction> functions;
     // a list because the symbols keep pointers to the structures
     std::list<ParsedStruct> structures;
+    // copies of the structures, their fields have the values from {1, 2}
+    std::list<ParsedStruct> structValues;
     // the places for the structures returned by the called functions
     // declared before the statement which needs them
     HeterogeneousVector<StatementBase> hiddenStatements;
@@ -92,6 +94,12 @@ private:
     size_t parseArraySize();
     // the values between { and } or the symbols of a text
     std::vector<ParsedExpression> parseArrayValues(const ParsedExpressionType elementType,
+        const ParsedStruct* structure);
+    // {1, 2}, the other fields take their first values
+    ParsedExpression parseStructValues(const ParsedStruct& structure);
+    // the value of a field or of a variable, it is already checked
+    // only for a structure it can be {1, 2}
+    ParsedExpression parseValue(const ParsedExpressionType type,
         const ParsedStruct* structure);
     // the size of an array when its values are known
     size_t getArraySize(const size_t parsedSize, const size_t valuesCount,
@@ -202,11 +210,18 @@ private:
         const ParsedExpression& source);
     StatementBase* createStructCopyStatement(ExpressionBase<StructAddress>* destination,
         const ParsedExpression& source);
+    // {1, 2} as an expression with a hidden structure
+    ExpressionBase<StructAddress>* createStructValue(const ParsedExpression& values);
     // the statements which give all fields their first values
+    // in an expression all hidden variables must be declared before it
     void addFieldValues(ExpressionBase<StructAddress>* address, const size_t offset,
-        const ParsedStruct& structure, HeterogeneousVector<StatementBase>& statements);
+        const ParsedStruct& structure, const bool isInExpression,
+        HeterogeneousVector<StatementBase>& statements);
+    // the value can be {1, 2} or another structure
+    void addStructValue(const ParsedPlace& place, const ParsedExpression& value,
+        const bool isInExpression, HeterogeneousVector<StatementBase>& statements);
     StatementBase* createStructInitialization(ExpressionBase<StructAddress>* firstStruct,
-        const size_t count, const ParsedStruct& structure);
+        const size_t count, const ParsedStruct& structure, const bool isInExpression);
     // the symbol is a copy because hidden variables are declared after it
     StatementBase* createStructArray(const SemanticSymbol symbol,
         const std::vector<ParsedExpression>& values);
