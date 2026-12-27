@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/variable/VariableBase.hpp"
@@ -27,6 +28,7 @@ public:
         const bool isDeclaration = false);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -65,4 +67,15 @@ StatementBase* Assignment<T, E>::clone() const {
 template <class T, class E>
 StatementType Assignment<T, E>::getStatementType() const {
     return StatementType::Assignment;
+}
+
+template <class T, class E>
+void Assignment<T, E>::compile(CodeGenerator& generator) {
+    this->expression->compile(generator);
+    generator.cast(getValueType<E>(), getValueType<T>());
+    if (this->isDeclaration) {
+        generator.declareVariable(this->variable->getVariableIndex());
+    } else {
+        this->variable->compileAssignment(generator);
+    }
 }
