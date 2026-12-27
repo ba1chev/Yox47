@@ -1,31 +1,38 @@
 #pragma once
 
 #include <string>
+#include <cstddef>
 
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/variable/VariableType.h"
+#include "src/semantic/semantic_variable/SemanticVariable.hpp"
 
 
 template <class T>
 class VariableBase: public ExpressionBase<T> {
 protected:
     std::string variableName = "";
-    T variableValue = T{};
+    // the place of the variable in the current function
+    // the value itself lives in the call stack
+    size_t variableIndex = 0;
 
 public:
-    VariableBase(const std::string& variableName);
+    VariableBase(const std::string& variableName,
+        const size_t variableIndex);
 
     const std::string getVariableName() const;
-    const T& getVariableValue() const;
-    void setVariableValue(const T& variableValue);
+    size_t getVariableIndex() const;
+    void setVariableValue(SemanticCallStack& stack, const T& variableValue);
     ExpressionType getExpessionType() const override;
     virtual VariableType getVariableType() const = 0;
 };
 
 template <class T>
-VariableBase<T>::VariableBase(const std::string& variableName):
-    ExpressionBase<T>() {
+VariableBase<T>::VariableBase(const std::string& variableName,
+    const size_t variableIndex):
+        ExpressionBase<T>() {
     this->variableName = variableName;
+    this->variableIndex = variableIndex;
 }
 
 template <class T>
@@ -39,11 +46,13 @@ const std::string VariableBase<T>::getVariableName() const {
 }
 
 template <class T>
-const T& VariableBase<T>::getVariableValue() const {
-    return this->variableValue;
+size_t VariableBase<T>::getVariableIndex() const {
+    return this->variableIndex;
 }
 
 template <class T>
-void VariableBase<T>::setVariableValue(const T& variableValue) {
-    this->variableValue = variableValue;
+void VariableBase<T>::setVariableValue(SemanticCallStack& stack, const T& variableValue) {
+    // throwing an error if the stored variable is of another type
+    dynamic_cast<SemanticVariable<T>&>(
+        stack.getVariable(this->variableIndex)).setValue(variableValue);
 }
