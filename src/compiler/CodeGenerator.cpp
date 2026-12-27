@@ -15,6 +15,31 @@ static const std::string SIZE_ERROR = "Too big or too small number for size_t";
 static const std::string CHAR_ERROR = "Too big or too small number for char_t";
 
 
+// how many times 1 is shifted to become the size of one element
+static size_t getElementShift(const ValueType elementType) {
+    switch (elementType) {
+        case ValueType::Size: {
+            return 3;
+        }
+        case ValueType::Char:
+        case ValueType::Bool: {
+            return 0;
+        }
+        default: {
+            return 2;
+        }
+    }
+}
+
+// the elements start from x2 and the index is in x0
+static std::string getElementAddress(const ValueType elementType) {
+    const size_t shift = getElementShift(elementType);
+    if (shift == 0) {
+        return "[x2, x0]";
+    }
+    return "[x2, x0, lsl #" + std::to_string(shift) + "]";
+}
+
 // the condition of cset after a comparison
 // empty if the operation is not a comparison
 static std::string getCondition(const BinaryExpressionType operation, const ValueType type) {
@@ -81,18 +106,25 @@ void CodeGenerator::writeNumber(const std::string& registerName, const size_t nu
     }
 }
 
-void CodeGenerator::writeVariable(const std::string& instruction, const size_t index) {
+void CodeGenerator::writeAddress(const std::string& registerName, const std::string& label) {
+    this->write("adrp " + registerName + ", " + label + "@PAGE");
+    this->write("add " + registerName + ", " + registerName + ", " + label + "@PAGEOFF");
+}
+
+void CodeGenerator::writeVariable(const std::string& instruction,
+    const std::string& registerName, const size_t index) {
     if (index >= this->variablesCount) {
         this->variablesCount = index + 1;
     }
     const size_t offset = (index + 1) * 8;
     if (offset <= MAX_SHORT_OFFSET) {
-        this->write(instruction + " x0, [x29, #-" + std::to_string(offset) + "]");
+        this->write(instruction + " " + registerName +
+            ", [x29, #-" + std::to_string(offset) + "]");
         return;
     }
     this->writeNumber("x9", offset);
     this->write("sub x9, x29, x9");
-    this->write(instruction + " x0, [x9]");
+    this->write(instruction + " " + registerName + ", [x9]");
 }
 
 void CodeGenerator::setPosition(const size_t row, const size_t column) {
@@ -127,11 +159,29 @@ std::string CodeGenerator::getErrorLabel(const std::string& message) {
     // written after the function so the normal code does not jump over it
     this->code.swap(this->errorsCode);
     this->placeLabel(label);
-    this->write("adrp x0, " + messageLabel + "@PAGE");
-    this->write("add x0, x0, " + messageLabel + "@PAGEOFF");
+    this->writeAddress("x0", messageLabel);
     this->writeNumber("x1", this->row);
     this->writeNumber("x2", this->column);
     this->write("bl _yox47_error");
+    this->code.swap(this->errorsCode);
+    return label;
+}
+
+std::string CodeGenerator::getIndexErrorLabel() {
+    // the message is made by the runtime because it has the size in it
+    const std::string key = StatementError("index", this->row, this->column).what();
+    if (this->errorLabels.count(key) != 0) {
+        return this->errorLabels[key];
+    }
+
+    const std::string label = this->createLabel();
+    this->errorLabels[key] = label;
+    this->code.swap(this->errorsCode);
+    this->placeLabel(label);
+    this->write("mov x0, x3");
+    this->writeNumber("x1", this->row);
+    this->writeNumber("x2", this->column);
+    this->write("bl _yox47_index_error");
     this->code.swap(this->errorsCode);
     return label;
 }
@@ -210,26 +260,117 @@ void CodeGenerator::loadNumber(const ValueType type, const size_t number) {
             break;
         }
         default: {
-            throw this->createError("A text cannot be compiled yet");
+            throw this->createError("The value cannot be compiled");
         }
     }
 }
 
 void CodeGenerator::loadVariable(const size_t index) {
-    this->writeVariable("ldr", index);
+    this->writeVariable("ldr", "x0", index);
 }
 
 void CodeGenerator::storeVariable(const size_t index) {
-    this->writeVariable("str", index);
+    this->writeVariable("str", "x0", index);
 }
 
-void CodeGenerator::declareVariable(const size_t index) {
+void CodeGenerator::declareVariable() {
     if (this->openCalls > 0) {
         // the called function takes its arguments from the stack
         this->push();
         return;
     }
-    this->storeVariable(index);
+    // placed right after the other living variables
+    // in the same way as in the interpreter
+    this->storeVariable(this->openVariables);
+    this->openVariables += 1;
+}
+
+void CodeGenerator::enterBlock() {
+    this->openBlocks.push_back({this->openVariables, this->openArrays});
+}
+
+void CodeGenerator::leaveBlock() {
+    const size_t oldArrays = this->openBlocks.back().second;
+    this->deleteArrays(this->openArrays - oldArrays);
+    this->openVariables = this->openBlocks.back().first;
+    this->openArrays = oldArrays;
+    this->openBlocks.pop_back();
+}
+
+void CodeGenerator::deleteArrays(const size_t count) {
+    if (count == 0) {
+        return;
+    }
+    this->writeNumber("x0", count);
+    this->write("bl _yox47_delete_arrays");
+}
+
+size_t CodeGenerator::createArray(const ValueType elementType, const size_t size) {
+    this->writeNumber("x0", size);
+    this->writeNumber("x1", size_t(1) << getElementShift(elementType));
+    this->write("bl _yox47_create_array");
+    this->declareVariable();
+    this->openArrays += 1;
+    return this->openVariables - 1;
+}
+
+void CodeGenerator::loadElement(const ValueType elementType, const size_t arrayIndex) {
+    this->writeVariable("ldr", "x2", arrayIndex);
+    this->write("ldr x3, [x2], #8");
+    this->write("cmp x0, x3");
+    this->write("b.hs " + this->getIndexErrorLabel());
+
+    const std::string address = getElementAddress(elementType);
+    switch (elementType) {
+        case ValueType::Size: {
+            this->write("ldr x0, " + address);
+            break;
+        }
+        case ValueType::Char: {
+            // a character can be negative
+            this->write("ldrsb w0, " + address);
+            break;
+        }
+        case ValueType::Bool: {
+            this->write("ldrb w0, " + address);
+            break;
+        }
+        default: {
+            this->write("ldr w0, " + address);
+            break;
+        }
+    }
+}
+
+void CodeGenerator::storeElement(const ValueType elementType, const size_t arrayIndex) {
+    this->writeVariable("ldr", "x2", arrayIndex);
+    this->write("ldr x3, [x2], #8");
+    this->write("cmp x0, x3");
+    this->write("b.hs " + this->getIndexErrorLabel());
+
+    const std::string address = getElementAddress(elementType);
+    switch (elementType) {
+        case ValueType::Size: {
+            this->write("str x1, " + address);
+            break;
+        }
+        case ValueType::Char:
+        case ValueType::Bool: {
+            this->write("strb w1, " + address);
+            break;
+        }
+        default: {
+            this->write("str w1, " + address);
+            break;
+        }
+    }
+}
+
+void CodeGenerator::loadText(const std::string& text) {
+    if (this->textLabels.count(text) == 0) {
+        this->textLabels[text] = this->createLabel();
+    }
+    this->writeAddress("x0", this->textLabels[text]);
 }
 
 void CodeGenerator::cast(const ValueType oldType, const ValueType newType) {
@@ -567,14 +708,16 @@ void CodeGenerator::print(const ValueType type) {
             break;
         }
         default: {
-            throw this->createError("An array cannot be printed when compiled yet");
+            // only an array of char can be printed
+            this->write("bl _yox47_print_text");
+            break;
         }
     }
 }
 
 void CodeGenerator::enterLoop(const std::string& continueLabel, const std::string& breakLabel) {
-    this->continueLabels.push_back(continueLabel);
-    this->breakLabels.push_back(breakLabel);
+    this->continueLabels.push_back({continueLabel, this->openArrays});
+    this->breakLabels.push_back({breakLabel, this->openArrays});
 }
 
 void CodeGenerator::leaveLoop() {
@@ -583,7 +726,7 @@ void CodeGenerator::leaveLoop() {
 }
 
 void CodeGenerator::enterSwitch(const std::string& breakLabel) {
-    this->breakLabels.push_back(breakLabel);
+    this->breakLabels.push_back({breakLabel, this->openArrays});
 }
 
 void CodeGenerator::leaveSwitch() {
@@ -591,14 +734,22 @@ void CodeGenerator::leaveSwitch() {
 }
 
 void CodeGenerator::jumpToBreak() {
-    this->jump(this->breakLabels.back());
+    this->deleteArrays(this->openArrays - this->breakLabels.back().second);
+    this->jump(this->breakLabels.back().first);
 }
 
 void CodeGenerator::jumpToContinue() {
-    this->jump(this->continueLabels.back());
+    this->deleteArrays(this->openArrays - this->continueLabels.back().second);
+    this->jump(this->continueLabels.back().first);
 }
 
 void CodeGenerator::jumpToReturn() {
+    // all arrays of the function die here
+    if (this->openArrays > 0) {
+        this->push();
+        this->deleteArrays(this->openArrays);
+        this->popResult();
+    }
     this->jump(this->returnLabel);
 }
 
@@ -610,7 +761,8 @@ const std::string& CodeGenerator::getFunctionLabel(const void* function) {
     return this->functionLabels[function];
 }
 
-void CodeGenerator::enterFunction(const void* function, const size_t parametersCount) {
+void CodeGenerator::enterFunction(const void* function, const size_t parametersCount,
+    const bool isVoid) {
     this->os << "\n" << this->getFunctionLabel(function) << ":\n";
     this->variablesCount = 0;
     this->returnLabel = this->createLabel();
@@ -619,6 +771,12 @@ void CodeGenerator::enterFunction(const void* function, const size_t parametersC
         const size_t offset = 16 * (parametersCount - i);
         this->write("ldr x0, [x29, #" + std::to_string(offset) + "]");
         this->storeVariable(i);
+    }
+    this->openArrays = 0;
+    this->openVariables = parametersCount;
+    if (!isVoid) {
+        // the interpreter keeps the result right after the arguments
+        this->openVariables += 1;
     }
 }
 
@@ -673,6 +831,16 @@ void CodeGenerator::finish(const void* mainFunction) {
     this->write("ret");
     this->os << this->code;
     this->code = "";
+
+    // the size of every text and then its characters
+    this->os << "\n.section __TEXT,__const\n";
+    for (const std::pair<const std::string, std::string>& text : this->textLabels) {
+        this->os << ".p2align 3\n" << text.second << ":\n";
+        this->os << "    .quad " << text.first.size() << "\n";
+        for (size_t i = 0; i < text.first.size(); i++) {
+            this->os << "    .byte " << int(text.first[i]) << "\n";
+        }
+    }
 
     this->os << "\n.section __TEXT,__cstring\n";
     for (const std::pair<const std::string, std::string>& message : this->messageLabels) {
