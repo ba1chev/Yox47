@@ -11,6 +11,7 @@
 class Program {
 private:
     HeterogeneousVector<ExpressionBase<int>> intExpressions;
+    HeterogeneousVector<ExpressionBase<size_t>> sizeExpressions;
     HeterogeneousVector<ExpressionBase<float>> floatExpressions;
     HeterogeneousVector<ExpressionBase<char>> charExpressions;
     HeterogeneousVector<ExpressionBase<bool>> boolExpressions;
@@ -30,6 +31,7 @@ public:
 
     // the program deletes everything added to it
     void addExpression(ExpressionBase<int>* expression);
+    void addExpression(ExpressionBase<size_t>* expression);
     void addExpression(ExpressionBase<float>* expression);
     void addExpression(ExpressionBase<char>* expression);
     void addExpression(ExpressionBase<bool>* expression);
