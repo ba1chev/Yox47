@@ -11,6 +11,7 @@ class Token {
 private:
     TokenType tokenType;
     std::string tokenValue = "";
+    // where the token starts in the source code
     size_t row = 0;
     size_t column = 0;
 
