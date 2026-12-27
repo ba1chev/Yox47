@@ -2,6 +2,7 @@
 
 #include <string>
 #include <cstddef>
+#include <iostream>
 
 #include "src/lexer/token/TokenType.h"
 
@@ -21,4 +22,6 @@ public:
     const std::string& getTokenValue() const;
     size_t getRow() const;
     size_t getColumn() const;
+
+    friend std::ostream& operator << (std::ostream& os, const Token& token);
 };
