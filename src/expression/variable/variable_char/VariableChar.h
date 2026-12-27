@@ -7,6 +7,7 @@
 class VariableBool;
 class VariableFloat;
 class VariableInt;
+class VariableSize;
 
 class VariableChar: public VariableBase<char> {
 public:
@@ -17,6 +18,7 @@ public:
     operator VariableInt() const;
     operator VariableFloat() const;
     operator VariableBool() const;
+    operator VariableSize() const;
 
     char evaluate(SemanticCallStack& stack) const override;
     void write(std::ostream& os) const override;
