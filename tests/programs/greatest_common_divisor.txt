@@ -6,6 +6,7 @@ func_t int_t gcd(const int_t a, const int_t b) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << gcd(48, 36) << ' ' << gcd(17, 5) << ' ' << gcd(100, 75) << '\n';
     return 0;
 }

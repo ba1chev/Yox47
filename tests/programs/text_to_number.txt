@@ -10,6 +10,7 @@ func_t int_t toNumber(const arr_t char_t text, const size_t size) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << toNumber("2147", 4) + 1 << ' ' << toNumber("4x", 2) << '\n';
     return 0;
 }

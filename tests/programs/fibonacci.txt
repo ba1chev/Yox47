@@ -17,6 +17,7 @@ func_t size_t fast(const int_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << slow(15) << ' ' << fast(15) << ' ' << fast(90) << '\n';
     return 0;
 }

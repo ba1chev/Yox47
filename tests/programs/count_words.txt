@@ -1,4 +1,6 @@
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     // the empty symbols are skipped so only the letters are counted
     var char_t symbol = ' ';
     var int_t letters = 0;

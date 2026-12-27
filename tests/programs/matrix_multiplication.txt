@@ -11,6 +11,7 @@ func_t void_t multiply(const arr_t int_t a, const arr_t int_t b, var arr_t int_t
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     const arr_t int_t a[] = {1, 2, 3, 4};
     const arr_t int_t b[] = {5, 6, 7, 8};
     var arr_t int_t result[4] = {};

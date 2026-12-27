@@ -17,6 +17,7 @@ func_t bool_t isPalindrome(const arr_t char_t text, const size_t size) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     const arr_t char_t a[] = "level";
     const arr_t char_t b[20] = "abba";
     const arr_t char_t c[] = "yox47";

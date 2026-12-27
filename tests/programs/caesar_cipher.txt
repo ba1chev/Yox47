@@ -6,6 +6,7 @@ func_t char_t move(const char_t symbol, const int_t key) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var arr_t char_t text[] = "hello xyz";
     for (var size_t i = 0; i < 9; i++) {
         text[i] = move(text[i], 3);

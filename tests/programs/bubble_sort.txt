@@ -11,6 +11,8 @@ func_t void_t sort(var arr_t int_t numbers, const size_t size) {
 }
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var arr_t int_t numbers[100] = {};
     var size_t size = 0;
     cin >> size;

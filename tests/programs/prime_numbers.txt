@@ -11,6 +11,7 @@ func_t bool_t isPrime(const int_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     for (var int_t i = 0; i < 50; i += 1) {
         if (isPrime(i)) {
             cout << i << ' ';

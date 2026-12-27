@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     var arr_t bool_t isCrossed[1000] = {};
     var int_t count = 0;
     for (var size_t i = 2; i < 1000; i += 1) {

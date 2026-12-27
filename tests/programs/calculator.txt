@@ -17,6 +17,8 @@ func_t float_t calculate(const float_t a, const char_t operation, const float_t 
 }
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var int_t count = 0;
     cin >> count;
     for (var int_t i = 0; i < count; i += 1) {

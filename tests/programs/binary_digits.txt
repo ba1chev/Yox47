@@ -1,4 +1,5 @@
 func_t void_t print(const int_t n) {
+    var ostream_t cout;
     if (n > 1) {
         print(n / 2);
     }
@@ -6,6 +7,7 @@ func_t void_t print(const int_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     print(0);
     cout << ' ';
     print(47);
