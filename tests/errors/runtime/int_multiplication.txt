@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     const int_t a = 65536;
     cout << a * a;
     return 0;

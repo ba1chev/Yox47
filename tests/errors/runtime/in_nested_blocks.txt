@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     while (true) {
         if (true) {
             {
