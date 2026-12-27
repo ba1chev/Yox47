@@ -1,0 +1,23 @@
+#pragma once
+
+#include <string>
+
+#include "src/statement/StatementBase.h"
+#include "src/expression/stream/StreamType.h"
+
+
+// var ifstream_t ifs = open("...")
+// the opened file is placed on the top of the stack
+class StreamOpen: public StatementBase {
+private:
+    std::string fileName = "";
+    StreamType streamType;
+
+public:
+    // only Ifs and Ofs can be opened
+    StreamOpen(const std::string& fileName, const StreamType streamType);
+
+    StatementResult execute(SemanticCallStack& stack) override;
+    StatementBase* clone() const override;
+    StatementType getStatementType() const override;
+};
