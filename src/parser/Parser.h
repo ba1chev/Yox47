@@ -56,6 +56,8 @@ private:
 
     // the caller owns the returned statement
     StatementBase* parseStatement();
+    // choosing the statement by its first token
+    StatementBase* parseStatementByToken();
     StatementBase* parseDeclaration();
     // a stream without a value uses the console
     ParsedExpression parseDeclarationValue(const ParsedExpressionType type);
