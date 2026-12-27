@@ -8,6 +8,8 @@ LoopWhile::LoopWhile(ExpressionBase<bool>* conditionExpression,
 StatementResult LoopWhile::execute() {
     while (this->conditionExpression->evaluate()) {
         const StatementResult result = this->executeStatements(this->loopBody);
+        // a continue needs no handling because the
+        // rest of the body is already skipped
         if (result == StatementResult::Break) {
             break;
         }
