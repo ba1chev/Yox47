@@ -235,14 +235,17 @@ void CodeGenerator::jumpIfEqual(const ValueType type, const size_t number,
 void CodeGenerator::push() {
     // the stack must always be aligned to 16 bytes
     this->write("str x0, [sp, #-16]!");
+    this->pushedCount += 1;
 }
 
 void CodeGenerator::pop() {
     this->write("ldr x1, [sp], #16");
+    this->pushedCount -= 1;
 }
 
 void CodeGenerator::popResult() {
     this->write("ldr x0, [sp], #16");
+    this->pushedCount -= 1;
 }
 
 void CodeGenerator::loadNumber(const ValueType type, const size_t number) {
@@ -286,23 +289,23 @@ void CodeGenerator::declareVariable() {
 }
 
 void CodeGenerator::enterBlock() {
-    this->openBlocks.push_back({this->openVariables, this->openArrays});
+    this->openBlocks.push_back({this->openVariables, this->openOwners});
 }
 
 void CodeGenerator::leaveBlock() {
-    const size_t oldArrays = this->openBlocks.back().second;
-    this->deleteArrays(this->openArrays - oldArrays);
+    const size_t oldOwners = this->openBlocks.back().second;
+    this->deleteOwners(this->openOwners - oldOwners);
     this->openVariables = this->openBlocks.back().first;
-    this->openArrays = oldArrays;
+    this->openOwners = oldOwners;
     this->openBlocks.pop_back();
 }
 
-void CodeGenerator::deleteArrays(const size_t count) {
+void CodeGenerator::deleteOwners(const size_t count) {
     if (count == 0) {
         return;
     }
     this->writeNumber("x0", count);
-    this->write("bl _yox47_delete_arrays");
+    this->write("bl _yox47_delete_owners");
 }
 
 size_t CodeGenerator::createArray(const ValueType elementType, const size_t size) {
@@ -310,7 +313,7 @@ size_t CodeGenerator::createArray(const ValueType elementType, const size_t size
     this->writeNumber("x1", size_t(1) << getElementShift(elementType));
     this->write("bl _yox47_create_array");
     this->declareVariable();
-    this->openArrays += 1;
+    this->openOwners += 1;
     return this->openVariables - 1;
 }
 
@@ -676,8 +679,78 @@ void CodeGenerator::calculateFloat(const BinaryExpressionType operation) {
     this->write("fmov w0, s0");
 }
 
+void CodeGenerator::loadConsoleInput() {
+    this->write("bl _yox47_cin");
+}
+
 void CodeGenerator::loadConsoleOutput() {
     this->write("bl _yox47_cout");
+}
+
+void CodeGenerator::openFile(const bool isInput) {
+    this->writeNumber("x1", this->row);
+    this->writeNumber("x2", this->column);
+    if (isInput) {
+        this->write("bl _yox47_open_input");
+    } else {
+        this->write("bl _yox47_open_output");
+    }
+    this->declareVariable();
+    this->openOwners += 1;
+}
+
+void CodeGenerator::read(const ValueType type) {
+    this->push();
+    // a second place where the runtime writes the value
+    this->push();
+    this->write("mov x1, sp");
+    switch (type) {
+        case ValueType::Int: {
+            this->write("bl _yox47_read_int");
+            break;
+        }
+        case ValueType::Size: {
+            this->write("bl _yox47_read_size");
+            break;
+        }
+        case ValueType::Float: {
+            this->write("bl _yox47_read_float");
+            break;
+        }
+        case ValueType::Char: {
+            this->write("bl _yox47_read_char");
+            break;
+        }
+        case ValueType::Bool: {
+            this->write("bl _yox47_read_bool");
+            break;
+        }
+        default: {
+            throw this->createError("The value cannot be read");
+        }
+    }
+
+    if (this->checkLabels.empty()) {
+        this->write("cbz w0, " + this->getErrorLabel("Invalid input"));
+    } else {
+        const std::string successLabel = this->createLabel();
+        this->write("cbnz w0, " + successLabel);
+        // the values kept after the start of the condition are not needed
+        this->writeNumber("x9",
+            (this->pushedCount - this->checkLabels.back().second) * 16);
+        this->write("add sp, sp, x9");
+        this->jump(this->checkLabels.back().first);
+        this->placeLabel(successLabel);
+    }
+    this->popResult();
+}
+
+void CodeGenerator::enterCheck(const std::string& failLabel) {
+    this->checkLabels.push_back({failLabel, this->pushedCount});
+}
+
+void CodeGenerator::leaveCheck() {
+    this->checkLabels.pop_back();
 }
 
 void CodeGenerator::print(const ValueType type) {
@@ -716,8 +789,8 @@ void CodeGenerator::print(const ValueType type) {
 }
 
 void CodeGenerator::enterLoop(const std::string& continueLabel, const std::string& breakLabel) {
-    this->continueLabels.push_back({continueLabel, this->openArrays});
-    this->breakLabels.push_back({breakLabel, this->openArrays});
+    this->continueLabels.push_back({continueLabel, this->openOwners});
+    this->breakLabels.push_back({breakLabel, this->openOwners});
 }
 
 void CodeGenerator::leaveLoop() {
@@ -726,7 +799,7 @@ void CodeGenerator::leaveLoop() {
 }
 
 void CodeGenerator::enterSwitch(const std::string& breakLabel) {
-    this->breakLabels.push_back({breakLabel, this->openArrays});
+    this->breakLabels.push_back({breakLabel, this->openOwners});
 }
 
 void CodeGenerator::leaveSwitch() {
@@ -734,20 +807,20 @@ void CodeGenerator::leaveSwitch() {
 }
 
 void CodeGenerator::jumpToBreak() {
-    this->deleteArrays(this->openArrays - this->breakLabels.back().second);
+    this->deleteOwners(this->openOwners - this->breakLabels.back().second);
     this->jump(this->breakLabels.back().first);
 }
 
 void CodeGenerator::jumpToContinue() {
-    this->deleteArrays(this->openArrays - this->continueLabels.back().second);
+    this->deleteOwners(this->openOwners - this->continueLabels.back().second);
     this->jump(this->continueLabels.back().first);
 }
 
 void CodeGenerator::jumpToReturn() {
-    // all arrays of the function die here
-    if (this->openArrays > 0) {
+    // all arrays and files of the function die here
+    if (this->openOwners > 0) {
         this->push();
-        this->deleteArrays(this->openArrays);
+        this->deleteOwners(this->openOwners);
         this->popResult();
     }
     this->jump(this->returnLabel);
@@ -772,7 +845,7 @@ void CodeGenerator::enterFunction(const void* function, const size_t parametersC
         this->write("ldr x0, [x29, #" + std::to_string(offset) + "]");
         this->storeVariable(i);
     }
-    this->openArrays = 0;
+    this->openOwners = 0;
     this->openVariables = parametersCount;
     if (!isVoid) {
         // the interpreter keeps the result right after the arguments
@@ -815,6 +888,7 @@ void CodeGenerator::leaveCall(const void* function, const size_t argumentsCount)
     this->write("sub x28, x28, #1");
     if (argumentsCount > 0) {
         // the arguments are not needed any more
+        this->pushedCount -= argumentsCount;
         this->writeNumber("x9", argumentsCount * 16);
         this->write("add sp, sp, x9");
     }
