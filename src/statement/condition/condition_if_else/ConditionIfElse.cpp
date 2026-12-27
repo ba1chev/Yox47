@@ -22,3 +22,15 @@ StatementBase* ConditionIfElse::clone() const {
 ConditionType ConditionIfElse::getConditionType() const {
     return ConditionType::IfElse;
 }
+
+void ConditionIfElse::compile(CodeGenerator& generator) {
+    const std::string elseLabel = generator.createLabel();
+    const std::string endLabel = generator.createLabel();
+    this->condition->compile(generator);
+    generator.jumpIfFalse(elseLabel);
+    this->compileStatements(this->ifBody, generator);
+    generator.jump(endLabel);
+    generator.placeLabel(elseLabel);
+    this->compileStatements(this->elseBody, generator);
+    generator.placeLabel(endLabel);
+}
