@@ -2,9 +2,12 @@
 
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/stream/StreamBase.h"
+#include "src/semantic/semantic_struct/SemanticStruct.hpp"
 #include "src/semantic/semantic_array/SemanticArrayBase.h"
 #include "src/parser/parsed_expression/ParsedExpressionType.h"
 
+
+class ParsedStruct;
 
 // the parser does not know the type of an expression
 // in advance, so only one of the pointers is set
@@ -18,7 +21,11 @@ private:
     ExpressionBase<bool>* boolExpression = nullptr;
     ExpressionBase<const StreamBase*>* streamExpression = nullptr;
     ExpressionBase<SemanticArrayBase*>* arrayExpression = nullptr;
-    // used only for arrays, because they are never copied
+    ExpressionBase<SemanticStruct*>* structExpression = nullptr;
+    // which structure it is, not owned
+    const ParsedStruct* structure = nullptr;
+    // used only for arrays and structures, because
+    // a function works with the same one, not with a copy
     bool isConstant = false;
 
 public:
@@ -32,6 +39,8 @@ public:
         const ParsedExpressionType type);
     ParsedExpression(ExpressionBase<SemanticArrayBase*>* expression,
         const ParsedExpressionType type, const bool isConstant);
+    ParsedExpression(ExpressionBase<SemanticStruct*>* expression,
+        const ParsedStruct* structure, const bool isConstant);
 
     ParsedExpressionType getType() const;
     ExpressionBase<int>* getIntExpression() const;
@@ -41,5 +50,7 @@ public:
     ExpressionBase<bool>* getBoolExpression() const;
     ExpressionBase<const StreamBase*>* getStreamExpression() const;
     ExpressionBase<SemanticArrayBase*>* getArrayExpression() const;
+    ExpressionBase<SemanticStruct*>* getStructExpression() const;
+    const ParsedStruct* getStructure() const;
     bool getIsConstant() const;
 };
