@@ -8,7 +8,7 @@ public:
     LoopWhile(ExpressionBase<bool>* conditionExpression,
         const HeterogeneousVector<StatementBase>& loopBody);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     LoopType getLoopType() const override;
 };
