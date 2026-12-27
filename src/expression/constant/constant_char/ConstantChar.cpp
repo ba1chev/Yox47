@@ -6,7 +6,7 @@
 ConstantChar::ConstantChar(const char constantValue):
     ConstantBase(constantValue) {}
 
-char ConstantChar::evaluate() const {
+char ConstantChar::evaluate(SemanticCallStack& stack) const {
     return this->constantValue;
 }
 
