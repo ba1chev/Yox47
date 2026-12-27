@@ -11,5 +11,6 @@ enum class ExpressionType {
     StreamExpression = 6,
     StructCopy = 7,
     StructPart = 8,
-    StructArrayElement = 9
+    StructArrayElement = 9,
+    StructValue = 10
 };
