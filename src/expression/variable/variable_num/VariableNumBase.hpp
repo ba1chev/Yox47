@@ -17,7 +17,7 @@ public:
     VariableNumBase& operator *= (const VariableNumBase& other);
     VariableNumBase& operator /= (const VariableNumBase& other);
     
-    T evaluate() const override;
+    T evaluate(SemanticCallStack& stack) const override;
     virtual VariableNumType getVariableNumType() const = 0;
 };
 
@@ -118,6 +118,6 @@ bool operator == (const VariableNumBase<T>& left, const VariableNumBase<T>& righ
 }
 
 template <class T>
-T VariableNumBase<T>::evaluate() const {
+T VariableNumBase<T>::evaluate(SemanticCallStack& stack) const {
     return this->variableValue;
 }
