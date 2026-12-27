@@ -1,5 +1,6 @@
 #include <limits>
 
+#include "src/lang/compiler/Platform.h"
 #include "src/lang/compiler/CodeGenerator.h"
 #include "src/lang/statement/StatementError.h"
 
@@ -90,7 +91,7 @@ static std::string getCondition(const BinaryExpressionType operation, const Valu
 
 
 CodeGenerator::CodeGenerator(std::ostream& os): os(os) {
-    this->os << ".section __TEXT,__text\n.p2align 2\n";
+    this->os << getCodeSection() << "\n.p2align 2\n";
 }
 
 void CodeGenerator::write(const std::string& instruction) {
@@ -109,8 +110,12 @@ void CodeGenerator::writeNumber(const std::string& registerName, const size_t nu
 }
 
 void CodeGenerator::writeAddress(const std::string& registerName, const std::string& label) {
-    this->write("adrp " + registerName + ", " + label + "@PAGE");
-    this->write("add " + registerName + ", " + registerName + ", " + label + "@PAGEOFF");
+    this->write("adrp " + registerName + ", " + getPageAddress(label));
+    this->write("add " + registerName + ", " + registerName + ", " + getPageOffset(label));
+}
+
+void CodeGenerator::writeCall(const std::string& functionName) {
+    this->write("bl " + getSymbolName(functionName));
 }
 
 void CodeGenerator::writeVariable(const std::string& instruction,
@@ -164,7 +169,7 @@ std::string CodeGenerator::getErrorLabel(const std::string& message) {
     this->writeAddress("x0", messageLabel);
     this->writeNumber("x1", this->row);
     this->writeNumber("x2", this->column);
-    this->write("bl _yox47_error");
+    this->writeCall("yox47_error");
     this->code.swap(this->errorsCode);
     return label;
 }
@@ -183,7 +188,7 @@ std::string CodeGenerator::getIndexErrorLabel() {
     this->write("mov x0, x3");
     this->writeNumber("x1", this->row);
     this->writeNumber("x2", this->column);
-    this->write("bl _yox47_index_error");
+    this->writeCall("yox47_index_error");
     this->code.swap(this->errorsCode);
     return label;
 }
@@ -312,7 +317,7 @@ void CodeGenerator::deleteOwners(const size_t count) {
         return;
     }
     this->writeNumber("x0", count);
-    this->write("bl _yox47_delete_owners");
+    this->writeCall("yox47_delete_owners");
 }
 
 void CodeGenerator::loadFrom(const ValueType type, const std::string& address) {
@@ -358,7 +363,7 @@ void CodeGenerator::storeTo(const ValueType type, const std::string& address) {
 size_t CodeGenerator::createArray(const ValueType elementType, const size_t size) {
     this->writeNumber("x0", size);
     this->writeNumber("x1", size_t(1) << getElementShift(elementType));
-    this->write("bl _yox47_create_array");
+    this->writeCall("yox47_create_array");
     this->declareVariable();
     this->openOwners += 1;
     return this->openVariables - 1;
@@ -386,7 +391,7 @@ void CodeGenerator::createStruct(const size_t size) {
     // the same memory as for an array of bytes
     this->writeNumber("x0", size);
     this->writeNumber("x1", 1);
-    this->write("bl _yox47_create_array");
+    this->writeCall("yox47_create_array");
     // only the address is needed
     this->write("ldr x0, [x0, #8]");
     this->declareVariable();
@@ -396,7 +401,7 @@ void CodeGenerator::createStruct(const size_t size) {
 void CodeGenerator::createStructArray(const size_t size, const size_t structSize) {
     this->writeNumber("x0", size);
     this->writeNumber("x1", structSize);
-    this->write("bl _yox47_create_array");
+    this->writeCall("yox47_create_array");
     this->declareVariable();
     this->openOwners += 1;
 }
@@ -460,12 +465,12 @@ void CodeGenerator::storeField(const ValueType type, const size_t offset) {
 
 void CodeGenerator::copyStruct(const size_t size) {
     this->writeNumber("x2", size);
-    this->write("bl _memmove");
+    this->writeCall("memmove");
 }
 
 void CodeGenerator::clearStruct(const size_t size) {
     this->writeNumber("x1", size);
-    this->write("bl _bzero");
+    this->writeCall("bzero");
 }
 
 void CodeGenerator::loadText(const std::string& text) {
@@ -779,20 +784,20 @@ void CodeGenerator::calculateFloat(const BinaryExpressionType operation) {
 }
 
 void CodeGenerator::loadConsoleInput() {
-    this->write("bl _yox47_cin");
+    this->writeCall("yox47_cin");
 }
 
 void CodeGenerator::loadConsoleOutput() {
-    this->write("bl _yox47_cout");
+    this->writeCall("yox47_cout");
 }
 
 void CodeGenerator::openFile(const bool isInput) {
     this->writeNumber("x1", this->row);
     this->writeNumber("x2", this->column);
     if (isInput) {
-        this->write("bl _yox47_open_input");
+        this->writeCall("yox47_open_input");
     } else {
-        this->write("bl _yox47_open_output");
+        this->writeCall("yox47_open_output");
     }
     this->declareVariable();
     this->openOwners += 1;
@@ -805,23 +810,23 @@ void CodeGenerator::read(const ValueType type) {
     this->write("mov x1, sp");
     switch (type) {
         case ValueType::Int: {
-            this->write("bl _yox47_read_int");
+            this->writeCall("yox47_read_int");
             break;
         }
         case ValueType::Size: {
-            this->write("bl _yox47_read_size");
+            this->writeCall("yox47_read_size");
             break;
         }
         case ValueType::Float: {
-            this->write("bl _yox47_read_float");
+            this->writeCall("yox47_read_float");
             break;
         }
         case ValueType::Char: {
-            this->write("bl _yox47_read_char");
+            this->writeCall("yox47_read_char");
             break;
         }
         case ValueType::Bool: {
-            this->write("bl _yox47_read_bool");
+            this->writeCall("yox47_read_bool");
             break;
         }
         default: {
@@ -829,6 +834,8 @@ void CodeGenerator::read(const ValueType type) {
         }
     }
 
+    // only the first byte of a bool is sure to be right
+    this->write("uxtb w0, w0");
     if (this->checkLabels.empty()) {
         this->write("cbz w0, " + this->getErrorLabel("Invalid input"));
     } else {
@@ -859,29 +866,29 @@ void CodeGenerator::print(const ValueType type) {
     this->write("mov x1, x2");
     switch (type) {
         case ValueType::Int: {
-            this->write("bl _yox47_print_int");
+            this->writeCall("yox47_print_int");
             break;
         }
         case ValueType::Char: {
-            this->write("bl _yox47_print_char");
+            this->writeCall("yox47_print_char");
             break;
         }
         case ValueType::Bool: {
-            this->write("bl _yox47_print_bool");
+            this->writeCall("yox47_print_bool");
             break;
         }
         case ValueType::Size: {
-            this->write("bl _yox47_print_size");
+            this->writeCall("yox47_print_size");
             break;
         }
         case ValueType::Float: {
             this->write("fmov s0, w1");
-            this->write("bl _yox47_print_float");
+            this->writeCall("yox47_print_float");
             break;
         }
         default: {
             // only an array of char can be printed
-            this->write("bl _yox47_print_text");
+            this->writeCall("yox47_print_text");
             break;
         }
     }
@@ -994,7 +1001,8 @@ void CodeGenerator::leaveCall(const void* function, const size_t argumentsCount)
 }
 
 void CodeGenerator::finish(const void* mainFunction) {
-    this->os << "\n.globl _main\n_main:\n";
+    const std::string mainName = getSymbolName("main");
+    this->os << "\n.globl " << mainName << "\n" << mainName << ":\n";
     this->write("stp x29, x30, [sp, #-16]!");
     this->write("str x28, [sp, #-16]!");
     this->write("mov x28, #1");
@@ -1006,7 +1014,7 @@ void CodeGenerator::finish(const void* mainFunction) {
     this->code = "";
 
     // every text is an array, its characters are after the address
-    this->os << "\n.section __DATA,__const\n";
+    this->os << "\n" << getDataSection() << "\n";
     for (const std::pair<const std::string, std::string>& text : this->textLabels) {
         this->os << ".p2align 3\n" << text.second << ":\n";
         this->os << "    .quad " << text.first.size() << "\n";
@@ -1016,8 +1024,9 @@ void CodeGenerator::finish(const void* mainFunction) {
         }
     }
 
-    this->os << "\n.section __TEXT,__cstring\n";
+    this->os << "\n" << getTextSection() << "\n";
     for (const std::pair<const std::string, std::string>& message : this->messageLabels) {
         this->os << message.second << ":\n    .asciz \"" << message.first << "\"\n";
     }
+    this->os << getAssemblyEnd();
 }

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yox47</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Yox47</h1>
+        <fieldset id="mode">
+            <legend>How to run the program</legend>
+            <label><input type="radio" name="mode" value="interpret" checked><span>Interpret</span></label>
+            <label><input type="radio" name="mode" value="compile"><span>Compile</span></label>
+        </fieldset>
+        <button id="run" type="button">Run <kbd id="shortcut"></kbd></button>
+    </header>
+
+    <main id="editor">
+        <div id="numbers" aria-hidden="true"></div>
+        <div id="canvas">
+            <!-- the colored code is under the text area, which has transparent symbols -->
+            <pre id="colors" aria-hidden="true"></pre>
+            <textarea id="code" aria-label="Code" spellcheck="false" autocapitalize="off"
+                autocomplete="off" autocorrect="off" wrap="off"></textarea>
+        </div>
+    </main>
+
+    <footer>
+        <section>
+            <h2><label for="input">Input</label></h2>
+            <textarea id="input" spellcheck="false"
+                placeholder="What the program reads, written before it starts"></textarea>
+        </section>
+        <section>
+            <h2>Output <span id="status" role="status"></span></h2>
+            <div id="result" tabindex="0" aria-label="Output">
+                <pre id="output"></pre>
+                <button id="error" type="button" hidden></button>
+            </div>
+        </section>
+    </footer>
+</body>
+</html>
