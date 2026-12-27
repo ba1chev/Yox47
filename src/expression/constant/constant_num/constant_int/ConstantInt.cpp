@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/constant/constant_char/ConstantChar.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
@@ -9,8 +7,8 @@
 ConstantInt::ConstantInt(const int constantValue):
     ConstantNumBase(constantValue) {}
 
-void ConstantInt::printMethod() const {
-    std::cout << "[CONST_INT][VALUE=" << this->constantValue << "]" << std::endl;
+void ConstantInt::write(std::ostream& os) const {
+    os << "[CONST_INT][VALUE=" << this->constantValue << "]";
 }
 
 ExpressionBase<int>* ConstantInt::clone() const {
