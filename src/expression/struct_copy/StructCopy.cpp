@@ -1,10 +1,11 @@
+#include <cstring>
 #include <stdexcept>
 
 #include "src/expression/struct_copy/StructCopy.h"
 
 
-StructCopy::StructCopy(ExpressionBase<SemanticStruct*>* destination,
-    ExpressionBase<SemanticStruct*>* source, const size_t size):
+StructCopy::StructCopy(ExpressionBase<StructAddress>* destination,
+    ExpressionBase<StructAddress>* source, const size_t size):
         ExpressionBase() {
     if (!destination || !source) {
         throw std::runtime_error("Nullptr detected");
@@ -14,10 +15,11 @@ StructCopy::StructCopy(ExpressionBase<SemanticStruct*>* destination,
     this->size = size;
 }
 
-SemanticStruct* StructCopy::evaluate(SemanticCallStack& stack) const {
-    const SemanticStruct* oldStruct = this->source->evaluate(stack);
-    SemanticStruct* newStruct = this->destination->evaluate(stack);
-    newStruct->copyFields(*oldStruct);
+StructAddress StructCopy::evaluate(SemanticCallStack& stack) const {
+    const StructAddress oldStruct = this->source->evaluate(stack);
+    const StructAddress newStruct = this->destination->evaluate(stack);
+    // a = a is allowed too
+    std::memmove(newStruct, oldStruct, this->size);
     return newStruct;
 }
 
@@ -25,7 +27,7 @@ void StructCopy::write(std::ostream& os) const {
     os << "(" << *this->destination << " = " << *this->source << ")";
 }
 
-ExpressionBase<SemanticStruct*>* StructCopy::clone() const {
+ExpressionBase<StructAddress>* StructCopy::clone() const {
     return new StructCopy(*this);
 }
 
