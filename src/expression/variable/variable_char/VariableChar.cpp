@@ -1,5 +1,6 @@
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
+#include "src/expression/variable/variable_num/variable_size/VariableSize.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
 #include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
 
@@ -34,4 +35,8 @@ VariableChar::operator VariableFloat() const {
 
 VariableChar::operator VariableBool() const {
     return VariableBool(this->variableName, this->variableIndex);
+}
+
+VariableChar::operator VariableSize() const {
+    return VariableSize(this->variableName, this->variableIndex);
 }
