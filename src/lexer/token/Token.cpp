@@ -49,6 +49,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "BOOL_LITERAL";
             break;
         }
+        case TokenType::StringLiteral: {
+            os << "STRING_LITERAL";
+            break;
+        }
         case TokenType::Var: {
             os << "VAR";
             break;
@@ -87,6 +91,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::OstreamType: {
             os << "OSTREAM_TYPE";
+            break;
+        }
+        case TokenType::IfstreamType: {
+            os << "IFSTREAM_TYPE";
+            break;
+        }
+        case TokenType::OfstreamType: {
+            os << "OFSTREAM_TYPE";
             break;
         }
         case TokenType::If: {
@@ -135,6 +147,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::Cout: {
             os << "COUT";
+            break;
+        }
+        case TokenType::Open: {
+            os << "OPEN";
             break;
         }
         case TokenType::Plus: {
