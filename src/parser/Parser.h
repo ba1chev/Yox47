@@ -94,6 +94,8 @@ private:
     ParsedExpression parseExpression();
     // every method handles one priority
     // and calls the next one which is stronger
+    ParsedExpression parseOr();
+    ParsedExpression parseAnd();
     ParsedExpression parseEquality();
     ParsedExpression parseComparison();
     ParsedExpression parseStream();
@@ -132,6 +134,9 @@ private:
         const ParsedExpression& stream);
     ParsedExpression createInputElement(const ParsedExpression& stream,
         const SemanticSymbol& symbol);
+    // both sides are casted to bool
+    ParsedExpression createLogical(const TokenType operatorType,
+        const ParsedExpression& left, const ParsedExpression& right);
     ParsedExpression createNegation(const Token& operatorToken,
         const ParsedExpression& operand);
     ParsedExpression createNot(const ParsedExpression& operand);
