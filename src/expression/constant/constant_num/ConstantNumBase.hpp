@@ -10,7 +10,7 @@ class ConstantNumBase: public ConstantBase<T> {
 public:
     ConstantNumBase(const T& constantValue);
 
-    T evaluate() const override;
+    T evaluate(SemanticCallStack& stack) const override;
     ConstantType getConstantType() const override;
     virtual ConstantNumType getConstantNumType() const = 0;
 };
@@ -20,7 +20,7 @@ ConstantNumBase<T>::ConstantNumBase(const T& constantValue):
     ConstantBase<T>(constantValue) {}
 
 template <class T>
-T ConstantNumBase<T>::evaluate() const {
+T ConstantNumBase<T>::evaluate(SemanticCallStack& stack) const {
     return this->constantValue;
 }
 
