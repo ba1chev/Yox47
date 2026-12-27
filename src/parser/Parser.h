@@ -10,8 +10,11 @@
 #include "src/semantic/SemanticScope.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/variable/VariableBase.hpp"
+#include "src/parser/parsed_function/ParsedFunction.h"
+#include "src/expression/function_call/FunctionCall.hpp"
 #include "src/parser/parsed_expression/ParsedExpression.h"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
+#include "src/statement/function_declaration/parameter/ParameterBase.h"
 
 
 class Parser {
@@ -21,6 +24,9 @@ private:
     size_t position = 0;
     Program program;
     SemanticScope scope;
+    std::vector<ParsedFunction> functions;
+    // the function whose body is being read
+    const ParsedFunction* currentFunction = nullptr;
     // how many loops and switches are open at the moment
     size_t openLoops = 0;
     size_t openSwitches = 0;
@@ -33,6 +39,14 @@ private:
 
     bool isTypeNext() const;
     ParsedExpressionType parseType();
+    ParsedExpressionType parseReturnType();
+
+    // the headers are read first so a function
+    // can call another one written below it
+    void parseFunctionHeader();
+    std::vector<SemanticSymbol> parseParameters();
+    void skipFunctionBody();
+    void parseFunctionBody(const ParsedFunction& function);
 
     // the caller owns the returned statement
     StatementBase* parseStatement();
@@ -45,12 +59,17 @@ private:
     StatementBase* parseSwitch();
     StatementBase* parseBreak();
     StatementBase* parseContinue();
+    StatementBase* parseReturn();
+    StatementBase* parseCallStatement();
     // the statements between { and }
+    HeterogeneousVector<StatementBase> parseBody();
+    // a body with its own visible names
     HeterogeneousVector<StatementBase> parseBlock();
     HeterogeneousVector<StatementBase> parseLoopBody();
     // any expression casted to bool
     ExpressionBase<bool>* parseCondition();
 
+    ParsedExpression parseExpression();
     // every method handles one priority
     // and calls the next one which is stronger
     ParsedExpression parseEquality();
@@ -59,8 +78,18 @@ private:
     ParsedExpression parseMultiplication();
     ParsedExpression parseUnary();
     ParsedExpression parsePrimary();
+    ParsedExpression parseCall(const Token& nameToken);
+    // every argument declares one parameter
+    HeterogeneousVector<StatementBase> parseArguments(const ParsedFunction& function,
+        const Token& nameToken);
 
     const SemanticSymbol& findSymbol(const Token& nameToken) const;
+    // returning nullptr if there is no such function
+    const ParsedFunction* findFunction(const std::string& name) const;
+    const ParsedFunction& findFunction(const Token& nameToken) const;
+    StatementBase* createFunction(const ParsedExpressionType returnType,
+        const std::vector<SemanticSymbol>& parameters);
+    ParameterBase* createParameter(const SemanticSymbol& symbol);
     ParsedExpression createVariable(const SemanticSymbol& symbol);
     StatementBase* createAssignment(const SemanticSymbol& symbol,
         const ParsedExpression& expression, const bool isDeclaration);
@@ -72,6 +101,16 @@ private:
     ParsedExpression createCast(const ParsedExpression& operand,
         const ParsedExpressionType newType);
 
+    template <class T>
+    VariableBase<T>* createVariableOfType(const SemanticSymbol& symbol);
+    template <class T>
+    StatementBase* createFunctionOfType(const HeterogeneousVector<ParameterBase>& parameters);
+    template <class T>
+    FunctionCall<T>* createCallOfType(const ParsedFunction& function,
+        const HeterogeneousVector<StatementBase>& arguments);
+    template <class T>
+    StatementBase* createReturnOfType(const SemanticSymbol& symbol,
+        const ParsedExpression& expression);
     template <class T>
     StatementBase* parseSwitchOfType(ExpressionBase<T>* expressionToCompare);
     template <class T>
@@ -92,9 +131,6 @@ private:
 public:
     Parser(const std::vector<Token>& tokens);
 
-    // everything returned below uses expressions
-    // which live as long as the parser
-    ParsedExpression parseExpression();
-    // reading statements until the end of the file
-    HeterogeneousVector<StatementBase> parseStatements();
+    // can be called only once
+    Program parse();
 };
