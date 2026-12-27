@@ -25,6 +25,8 @@
 #include "src/statement/function_call_statement/FunctionCallStatement.hpp"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
+#include "src/expression/variable/variable_num/variable_size/VariableSize.h"
+#include "src/expression/constant/constant_num/constant_size/ConstantSize.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
 #include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
@@ -49,6 +51,8 @@ template <class T>
 static ExpressionBase<T>* getExpressionOfType(const ParsedExpression& expression) {
     if constexpr (std::is_same<T, int>::value) {
         return expression.getIntExpression();
+    } else if constexpr (std::is_same<T, size_t>::value) {
+        return expression.getSizeExpression();
     } else if constexpr (std::is_same<T, float>::value) {
         return expression.getFloatExpression();
     } else if constexpr (std::is_same<T, char>::value) {
@@ -56,6 +60,23 @@ static ExpressionBase<T>* getExpressionOfType(const ParsedExpression& expression
     } else {
         return expression.getBoolExpression();
     }
+}
+
+static bool isNumber(const ParsedExpressionType type) {
+    return type == ParsedExpressionType::Int || type == ParsedExpressionType::Size ||
+        type == ParsedExpressionType::Float;
+}
+
+// both types must be numbers, from the weakest: int, size_t, float
+static ParsedExpressionType getStrongerType(const ParsedExpressionType left,
+    const ParsedExpressionType right) {
+    if (left == ParsedExpressionType::Float || right == ParsedExpressionType::Float) {
+        return ParsedExpressionType::Float;
+    }
+    if (left == ParsedExpressionType::Size || right == ParsedExpressionType::Size) {
+        return ParsedExpressionType::Size;
+    }
+    return ParsedExpressionType::Int;
 }
 
 static bool isInputStream(const ParsedExpressionType type) {
@@ -110,6 +131,7 @@ std::runtime_error Parser::createError(const std::string& message, const Token& 
 bool Parser::isTypeNext() const {
     switch (this->peek().getTokenType()) {
         case TokenType::IntType:
+        case TokenType::SizeType:
         case TokenType::FloatType:
         case TokenType::CharType:
         case TokenType::BoolType:
@@ -131,6 +153,9 @@ ParsedExpressionType Parser::parseType() {
     switch (token.getTokenType()) {
         case TokenType::IntType: {
             return ParsedExpressionType::Int;
+        }
+        case TokenType::SizeType: {
+            return ParsedExpressionType::Size;
         }
         case TokenType::FloatType: {
             return ParsedExpressionType::Float;
@@ -155,7 +180,7 @@ ParsedExpressionType Parser::parseType() {
         }
         default: {
             // void_t is only a result of a function
-            throw this->createError("Expected int_t, float_t, char_t, bool_t, "
+            throw this->createError("Expected int_t, size_t, float_t, char_t, bool_t, "
                 "istream_t, ostream_t, ifstream_t or ofstream_t", token);
         }
     }
@@ -178,6 +203,11 @@ void Parser::checkConversion(const ParsedExpression& expression,
     const ParsedExpressionType newType, const Token& token) const {
     if (expression.getType() == newType) {
         return;
+    }
+    // only a number which is too big for int_t is read as size_t
+    if ((newType == ParsedExpressionType::Int || newType == ParsedExpressionType::Char) &&
+        dynamic_cast<ConstantSize*>(expression.getSizeExpression())) {
+        throw this->createError("Too big number for this type", token);
     }
     // a file can be used as any other stream in the same direction
     if ((newType == ParsedExpressionType::Istream && isInputStream(expression.getType())) ||
@@ -288,6 +318,11 @@ void Parser::parseFunctionBody(const ParsedFunction& function) {
     switch (function.getReturnType()) {
         case ParsedExpressionType::Int: {
             static_cast<FunctionDeclaration<int>*>(
+                function.getFunction())->setFunctionBody(body);
+            break;
+        }
+        case ParsedExpressionType::Size: {
+            static_cast<FunctionDeclaration<size_t>*>(
                 function.getFunction())->setFunctionBody(body);
             break;
         }
@@ -567,6 +602,9 @@ StatementBase* Parser::parseSwitch() {
         case ParsedExpressionType::Int: {
             return this->parseSwitchOfType<int>(expression.getIntExpression());
         }
+        case ParsedExpressionType::Size: {
+            return this->parseSwitchOfType<size_t>(expression.getSizeExpression());
+        }
         case ParsedExpressionType::Float: {
             return this->parseSwitchOfType<float>(expression.getFloatExpression());
         }
@@ -641,6 +679,9 @@ T Parser::parseCaseValue() {
     ParsedExpression value = this->parsePrimary();
     if (token.getTokenType() == TokenType::Minus) {
         value = this->createNegation(token, value);
+    } else if (std::is_same<T, size_t>::value && value.getType() == ParsedExpressionType::Int) {
+        // case 5 is written in the same way for int_t and size_t
+        value = this->createCast(value, ParsedExpressionType::Size);
     }
     const ExpressionBase<T>* expression = getExpressionOfType<T>(value);
     if (!expression) {
@@ -694,6 +735,9 @@ StatementBase* Parser::parseReturn() {
         case ParsedExpressionType::Int: {
             return this->createReturnOfType<int>(symbol, expression);
         }
+        case ParsedExpressionType::Size: {
+            return this->createReturnOfType<size_t>(symbol, expression);
+        }
         case ParsedExpressionType::Float: {
             return this->createReturnOfType<float>(symbol, expression);
         }
@@ -717,6 +761,10 @@ StatementBase* Parser::parseCallStatement() {
         case ParsedExpressionType::Int: {
             return new FunctionCallStatement<int>(
                 this->createCallOfType<int>(function, arguments));
+        }
+        case ParsedExpressionType::Size: {
+            return new FunctionCallStatement<size_t>(
+                this->createCallOfType<size_t>(function, arguments));
         }
         case ParsedExpressionType::Float: {
             return new FunctionCallStatement<float>(
@@ -834,7 +882,7 @@ ParsedExpression Parser::parsePrimary() {
             try {
                 return this->addExpression<int>(new ConstantInt(std::stoi(value)));
             } catch (const std::out_of_range&) {
-                throw this->createError("Too big number '" + value + "'", token);
+                return this->createBigNumber(token);
             }
         }
         case TokenType::FloatLiteral: {
@@ -891,6 +939,15 @@ ParsedExpression Parser::parsePrimary() {
     }
 }
 
+ParsedExpression Parser::createBigNumber(const Token& token) {
+    const std::string& value = token.getTokenValue();
+    try {
+        return this->addExpression<size_t>(new ConstantSize(std::stoull(value)));
+    } catch (const std::out_of_range&) {
+        throw this->createError("Too big number '" + value + "'", token);
+    }
+}
+
 ParsedExpression Parser::parseCall(const Token& nameToken) {
     const ParsedFunction& function = this->findFunction(nameToken);
     if (function.getReturnType() == ParsedExpressionType::Void) {
@@ -903,6 +960,9 @@ ParsedExpression Parser::parseCall(const Token& nameToken) {
     switch (function.getReturnType()) {
         case ParsedExpressionType::Int: {
             return ParsedExpression(this->createCallOfType<int>(function, arguments));
+        }
+        case ParsedExpressionType::Size: {
+            return ParsedExpression(this->createCallOfType<size_t>(function, arguments));
         }
         case ParsedExpressionType::Float: {
             return ParsedExpression(this->createCallOfType<float>(function, arguments));
@@ -982,6 +1042,9 @@ StatementBase* Parser::createFunction(const ParsedExpressionType returnType,
         case ParsedExpressionType::Int: {
             return this->createFunctionOfType<int>(functionParameters);
         }
+        case ParsedExpressionType::Size: {
+            return this->createFunctionOfType<size_t>(functionParameters);
+        }
         case ParsedExpressionType::Float: {
             return this->createFunctionOfType<float>(functionParameters);
         }
@@ -1016,6 +1079,10 @@ ParameterBase* Parser::createParameter(const SemanticSymbol& symbol) {
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
             return new Parameter<int>(this->createVariableOfType<int>(symbol),
+                symbol.getIsConstant());
+        }
+        case ParsedExpressionType::Size: {
+            return new Parameter<size_t>(this->createVariableOfType<size_t>(symbol),
                 symbol.getIsConstant());
         }
         case ParsedExpressionType::Float: {
@@ -1057,6 +1124,9 @@ StatementBase* Parser::createReturnOfType(const SemanticSymbol& symbol,
         case ParsedExpressionType::Int: {
             return new Return<T, int>(returnVariable, expression.getIntExpression());
         }
+        case ParsedExpressionType::Size: {
+            return new Return<T, size_t>(returnVariable, expression.getSizeExpression());
+        }
         case ParsedExpressionType::Float: {
             return new Return<T, float>(returnVariable, expression.getFloatExpression());
         }
@@ -1073,6 +1143,9 @@ ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
             return ParsedExpression(this->createVariableOfType<int>(symbol));
+        }
+        case ParsedExpressionType::Size: {
+            return ParsedExpression(this->createVariableOfType<size_t>(symbol));
         }
         case ParsedExpressionType::Float: {
             return ParsedExpression(this->createVariableOfType<float>(symbol));
@@ -1098,6 +1171,8 @@ VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
     VariableBase<T>* variable = nullptr;
     if constexpr (std::is_same<T, int>::value) {
         variable = new VariableInt(symbol.getName(), symbol.getIndex());
+    } else if constexpr (std::is_same<T, size_t>::value) {
+        variable = new VariableSize(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, float>::value) {
         variable = new VariableFloat(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, char>::value) {
@@ -1117,6 +1192,10 @@ StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
         case ParsedExpressionType::Int: {
             return this->createAssignmentOfType<int>(
                 this->createVariableOfType<int>(symbol), expression, isDeclaration);
+        }
+        case ParsedExpressionType::Size: {
+            return this->createAssignmentOfType<size_t>(
+                this->createVariableOfType<size_t>(symbol), expression, isDeclaration);
         }
         case ParsedExpressionType::Float: {
             return this->createAssignmentOfType<float>(
@@ -1149,6 +1228,10 @@ StatementBase* Parser::createAssignmentOfType(VariableBase<T>* variable,
             return new Assignment<T, int>(variable,
                 expression.getIntExpression(), isDeclaration);
         }
+        case ParsedExpressionType::Size: {
+            return new Assignment<T, size_t>(variable,
+                expression.getSizeExpression(), isDeclaration);
+        }
         case ParsedExpressionType::Float: {
             return new Assignment<T, float>(variable,
                 expression.getFloatExpression(), isDeclaration);
@@ -1166,16 +1249,12 @@ StatementBase* Parser::createAssignmentOfType(VariableBase<T>* variable,
 
 ParsedExpression Parser::createBinary(const Token& operatorToken,
     const ParsedExpression& left, const ParsedExpression& right) {
-    // float is stronger than int
-    if (left.getType() == ParsedExpressionType::Int &&
-        right.getType() == ParsedExpressionType::Float) {
+    // the weaker number is casted to the type of the stronger one
+    if (left.getType() != right.getType() &&
+        isNumber(left.getType()) && isNumber(right.getType())) {
+        const ParsedExpressionType type = getStrongerType(left.getType(), right.getType());
         return this->createBinary(operatorToken,
-            this->createCast(left, ParsedExpressionType::Float), right);
-    }
-    if (left.getType() == ParsedExpressionType::Float &&
-        right.getType() == ParsedExpressionType::Int) {
-        return this->createBinary(operatorToken,
-            left, this->createCast(right, ParsedExpressionType::Float));
+            this->createCast(left, type), this->createCast(right, type));
     }
     if (left.getType() != right.getType()) {
         throw this->createError("Different types around '" +
@@ -1186,6 +1265,10 @@ ParsedExpression Parser::createBinary(const Token& operatorToken,
         case ParsedExpressionType::Int: {
             return this->createBinaryOfType<int>(operatorToken,
                 left.getIntExpression(), right.getIntExpression());
+        }
+        case ParsedExpressionType::Size: {
+            return this->createBinaryOfType<size_t>(operatorToken,
+                left.getSizeExpression(), right.getSizeExpression());
         }
         case ParsedExpressionType::Float: {
             return this->createBinaryOfType<float>(operatorToken,
@@ -1217,6 +1300,9 @@ ParsedExpression Parser::createOutput(const Token& operatorToken,
         case ParsedExpressionType::Int: {
             return this->createOutputOfType<int>(stream, expression.getIntExpression());
         }
+        case ParsedExpressionType::Size: {
+            return this->createOutputOfType<size_t>(stream, expression.getSizeExpression());
+        }
         case ParsedExpressionType::Float: {
             return this->createOutputOfType<float>(stream, expression.getFloatExpression());
         }
@@ -1247,6 +1333,9 @@ ParsedExpression Parser::createInput(const Token& operatorToken,
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
             return this->createInputOfType<int>(stream, symbol);
+        }
+        case ParsedExpressionType::Size: {
+            return this->createInputOfType<size_t>(stream, symbol);
         }
         case ParsedExpressionType::Float: {
             return this->createInputOfType<float>(stream, symbol);
@@ -1297,6 +1386,9 @@ ParsedExpression Parser::createNegation(const Token& operatorToken,
             return this->addExpression<int>(
                 new UnaryExpressionNegation<int>(operand.getIntExpression()));
         }
+        case ParsedExpressionType::Size: {
+            throw this->createError("'-' does not work with size_t", operatorToken);
+        }
         case ParsedExpressionType::Float: {
             return this->addExpression<float>(
                 new UnaryExpressionNegation<float>(operand.getFloatExpression()));
@@ -1312,6 +1404,10 @@ ParsedExpression Parser::createNot(const ParsedExpression& operand) {
         case ParsedExpressionType::Int: {
             return this->addExpression<bool>(
                 new UnaryExpressionNot<int>(operand.getIntExpression()));
+        }
+        case ParsedExpressionType::Size: {
+            return this->addExpression<bool>(
+                new UnaryExpressionNot<size_t>(operand.getSizeExpression()));
         }
         case ParsedExpressionType::Float: {
             return this->addExpression<bool>(
@@ -1338,6 +1434,9 @@ ParsedExpression Parser::createCast(const ParsedExpression& operand,
         case ParsedExpressionType::Int: {
             return this->createCastOfType<int>(operand.getIntExpression(), newType);
         }
+        case ParsedExpressionType::Size: {
+            return this->createCastOfType<size_t>(operand.getSizeExpression(), newType);
+        }
         case ParsedExpressionType::Float: {
             return this->createCastOfType<float>(operand.getFloatExpression(), newType);
         }
@@ -1356,6 +1455,9 @@ ParsedExpression Parser::createCastOfType(ExpressionBase<T>* operand,
     switch (newType) {
         case ParsedExpressionType::Int: {
             return this->addExpression<int>(new UnaryExpressionCast<T, int>(operand));
+        }
+        case ParsedExpressionType::Size: {
+            return this->addExpression<size_t>(new UnaryExpressionCast<T, size_t>(operand));
         }
         case ParsedExpressionType::Float: {
             return this->addExpression<float>(new UnaryExpressionCast<T, float>(operand));
@@ -1397,7 +1499,8 @@ ParsedExpression Parser::createBinaryOfType(const Token& operatorToken,
         }
     }
 
-    if constexpr (std::is_same<T, int>::value || std::is_same<T, float>::value) {
+    if constexpr (std::is_same<T, int>::value || std::is_same<T, size_t>::value ||
+        std::is_same<T, float>::value) {
         switch (operatorToken.getTokenType()) {
             case TokenType::Plus: {
                 return this->addExpression<T>(new BinaryExpressionAddition<T>(left, right));
