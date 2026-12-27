@@ -75,11 +75,17 @@ static ExpressionBase<T>* getExpressionOfType(const ParsedExpression& expression
 }
 
 static bool isNumber(const ParsedExpressionType type) {
-    return type == ParsedExpressionType::Int || type == ParsedExpressionType::Size ||
-        type == ParsedExpressionType::Float;
+    return type == ParsedExpressionType::Char || type == ParsedExpressionType::Int ||
+        type == ParsedExpressionType::Size || type == ParsedExpressionType::Float;
 }
 
-// both types must be numbers, from the weakest: int, size_t, float
+static bool isArithmetic(const TokenType type) {
+    return type == TokenType::Plus || type == TokenType::Minus ||
+        type == TokenType::Star || type == TokenType::Slash || type == TokenType::Percent;
+}
+
+// both types must be numbers, from the weakest: char, int, size_t, float
+// two characters become int because the result may not be a character
 static ParsedExpressionType getStrongerType(const ParsedExpressionType left,
     const ParsedExpressionType right) {
     if (left == ParsedExpressionType::Float || right == ParsedExpressionType::Float) {
@@ -696,7 +702,7 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
     const Token& operatorToken = this->advance();
     const TokenType binaryType = this->getBinaryType(operatorToken);
     const Token& valueToken = this->peek();
-    ParsedExpression expression = this->parseExpression();
+    ParsedExpression expression = this->parseAssignedValue(operatorToken);
     this->checkConversion(expression, symbol.getType(), valueToken);
     if (binaryType != TokenType::Assign) {
         // a += 1 is the same as a = a + 1
@@ -714,10 +720,12 @@ TokenType Parser::getBinaryType(const Token& operatorToken) const {
         case TokenType::Assign: {
             return TokenType::Assign;
         }
-        case TokenType::PlusAssign: {
+        case TokenType::PlusAssign:
+        case TokenType::Increment: {
             return TokenType::Plus;
         }
-        case TokenType::MinusAssign: {
+        case TokenType::MinusAssign:
+        case TokenType::Decrement: {
             return TokenType::Minus;
         }
         case TokenType::StarAssign: {
@@ -733,6 +741,15 @@ TokenType Parser::getBinaryType(const Token& operatorToken) const {
             throw this->createError("Expected '='", operatorToken);
         }
     }
+}
+
+ParsedExpression Parser::parseAssignedValue(const Token& operatorToken) {
+    // a++ is the same as a += 1
+    if (operatorToken.getTokenType() == TokenType::Increment ||
+        operatorToken.getTokenType() == TokenType::Decrement) {
+        return this->addExpression<int>(new ConstantInt(1));
+    }
+    return this->parseExpression();
 }
 
 StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
@@ -757,7 +774,7 @@ StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
         this->createVariableOfType<size_t>(*this->scope.find("[index]"));
 
     const Token& valueToken = this->peek();
-    ParsedExpression expression = this->parseExpression();
+    ParsedExpression expression = this->parseAssignedValue(operatorToken);
     this->checkConversion(expression, elementType, valueToken);
     const Token binaryToken(binaryType, operatorToken.getTokenValue(),
         operatorToken.getRow(), operatorToken.getColumn());
@@ -1659,8 +1676,11 @@ StatementBase* Parser::createAssignmentOfType(VariableBase<T>* variable,
 ParsedExpression Parser::createBinary(const Token& operatorToken,
     const ParsedExpression& left, const ParsedExpression& right) {
     // the weaker number is casted to the type of the stronger one
-    if (left.getType() != right.getType() &&
-        isNumber(left.getType()) && isNumber(right.getType())) {
+    // two characters are only compared without a cast
+    const bool isCastNeeded = left.getType() != right.getType() ||
+        (left.getType() == ParsedExpressionType::Char &&
+            isArithmetic(operatorToken.getTokenType()));
+    if (isCastNeeded && isNumber(left.getType()) && isNumber(right.getType())) {
         const ParsedExpressionType type = getStrongerType(left.getType(), right.getType());
         return this->createBinary(operatorToken,
             this->createCast(left, type), this->createCast(right, type));
@@ -1847,6 +1867,10 @@ ParsedExpression Parser::createLogical(const TokenType operatorType,
 ParsedExpression Parser::createNegation(const Token& operatorToken,
     const ParsedExpression& operand) {
     switch (operand.getType()) {
+        case ParsedExpressionType::Char: {
+            return this->createNegation(operatorToken,
+                this->createCast(operand, ParsedExpressionType::Int));
+        }
         case ParsedExpressionType::Int: {
             return this->addExpression<int>(
                 new UnaryExpressionNegation<int>(operand.getIntExpression()));
