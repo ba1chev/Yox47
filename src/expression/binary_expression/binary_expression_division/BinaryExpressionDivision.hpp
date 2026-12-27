@@ -24,6 +24,8 @@ BinaryExpressionDivision<T>::BinaryExpressionDivision(ExpressionBase<T>* left,
 
 template <class T>
 T BinaryExpressionDivision<T>::evaluate() const {
+    // evaluating the right side first
+    // so it can be checked for zero
     const T rightValue = this->right->evaluate();
     if (!rightValue) {
         throw std::runtime_error("Cannot divide by zero");
