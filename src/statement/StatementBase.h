@@ -2,6 +2,7 @@
 
 #include <cstddef>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementType.h"
 #include "src/statement/StatementResult.h"
 #include "src/semantic/SemanticCallStack.h"
@@ -20,10 +21,15 @@ protected:
     // an error gets the position of the statement it comes from
     StatementResult executeStatements(HeterogeneousVector<StatementBase>& statements,
         SemanticCallStack& stack);
+    // every error in them gets the position of its statement
+    void compileStatements(HeterogeneousVector<StatementBase>& statements,
+        CodeGenerator& generator);
 
 public:
     void setPosition(const size_t row, const size_t column);
     virtual StatementResult execute(SemanticCallStack& stack) = 0;
+    // writing assembly which does the same
+    virtual void compile(CodeGenerator& generator);
     virtual StatementType getStatementType() const = 0;
     virtual StatementBase* clone() const = 0;
     virtual ~StatementBase() = default;
