@@ -43,3 +43,12 @@ StatementBase* StreamOpen::clone() const {
 StatementType StreamOpen::getStatementType() const {
     return StatementType::StreamOpen;
 }
+
+void StreamOpen::compile(CodeGenerator& generator) {
+    if (this->fileNameArray) {
+        this->fileNameArray->compile(generator);
+    } else {
+        generator.loadText(this->fileName);
+    }
+    generator.openFile(this->streamType == StreamType::Ifs);
+}

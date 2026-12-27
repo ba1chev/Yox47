@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/variable/VariableBase.hpp"
 #include "src/semantic/semantic_array/SemanticArray.hpp"
 #include "src/expression/variable/variable_array/VariableArray.h"
@@ -26,6 +27,8 @@ public:
 
     T evaluate(SemanticCallStack& stack) const override;
     void setVariableValue(SemanticCallStack& stack, const T& variableValue) override;
+    void compile(CodeGenerator& generator) const override;
+    void compileAssignment(CodeGenerator& generator) const override;
     void write(std::ostream& os) const override;
     ExpressionBase<T>* clone() const override;
     VariableType getVariableType() const override;
@@ -70,4 +73,19 @@ ExpressionBase<T>* ArrayElement<T>::clone() const {
 template <class T>
 VariableType ArrayElement<T>::getVariableType() const {
     return VariableType::ArrayElement;
+}
+
+template <class T>
+void ArrayElement<T>::compile(CodeGenerator& generator) const {
+    this->index->compile(generator);
+    generator.loadElement(getValueType<T>(), this->variableIndex);
+}
+
+template <class T>
+void ArrayElement<T>::compileAssignment(CodeGenerator& generator) const {
+    // the new value waits until the index is calculated
+    generator.push();
+    this->index->compile(generator);
+    generator.pop();
+    generator.storeElement(getValueType<T>(), this->variableIndex);
 }

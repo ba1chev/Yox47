@@ -15,6 +15,7 @@ public:
         const HeterogeneousVector<StatementBase>& elseBody);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     ConditionType getConditionType() const override;
 };

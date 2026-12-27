@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/stream/StreamBase.h"
@@ -45,4 +46,6 @@ public:
 
     // starting from main and returning its result
     int run();
+    // writing assembly for all functions
+    void compile(CodeGenerator& generator);
 };

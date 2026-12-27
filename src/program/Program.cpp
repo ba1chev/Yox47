@@ -50,3 +50,13 @@ int Program::run() {
     SemanticCallStack stack;
     return this->mainFunction->call(stack);
 }
+
+void Program::compile(CodeGenerator& generator) {
+    if (!this->mainFunction) {
+        throw std::runtime_error("There is no main function");
+    }
+    for (size_t i = 0; i < this->functions.getSize(); i++) {
+        this->functions[i].compile(generator);
+    }
+    generator.finish(this->mainFunction);
+}

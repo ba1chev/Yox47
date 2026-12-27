@@ -32,15 +32,22 @@ void ConstantArray::write(std::ostream& os) const {
     os << "[CONST_ARRAY][VALUE=" << *this->constantValue << "]";
 }
 
-ExpressionBase<SemanticArrayBase*>* ConstantArray::clone() const {
-    // not using getText because it stops at the first zero
+std::string ConstantArray::getWholeText() const {
     const SemanticArray<char>& array =
         dynamic_cast<const SemanticArray<char>&>(*this->constantValue);
     std::string text = "";
     for (size_t i = 0; i < array.getSize(); i++) {
         text += array.getElement(i);
     }
-    return new ConstantArray(text);
+    return text;
+}
+
+ExpressionBase<SemanticArrayBase*>* ConstantArray::clone() const {
+    return new ConstantArray(this->getWholeText());
+}
+
+void ConstantArray::compile(CodeGenerator& generator) const {
+    generator.loadText(this->getWholeText());
 }
 
 ConstantType ConstantArray::getConstantType() const {

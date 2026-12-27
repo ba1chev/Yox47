@@ -18,3 +18,8 @@ ExpressionBase<const StreamBase*>* StreamIs::clone() const {
 StreamType StreamIs::getStreamType() const {
     return StreamType::Is;
 }
+
+void StreamIs::compile(CodeGenerator& generator) const {
+    // the parser makes this stream only for cin
+    generator.loadConsoleInput();
+}

@@ -13,3 +13,7 @@ StatementBase* Break::clone() const {
 StatementType Break::getStatementType() const {
     return StatementType::Break;
 }
+
+void Break::compile(CodeGenerator& generator) {
+    generator.jumpToBreak();
+}

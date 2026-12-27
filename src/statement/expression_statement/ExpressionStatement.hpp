@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 
@@ -17,6 +18,7 @@ public:
     ExpressionStatement(ExpressionBase<T>* expression);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -44,4 +46,9 @@ StatementBase* ExpressionStatement<T>::clone() const {
 template <class T>
 StatementType ExpressionStatement<T>::getStatementType() const {
     return StatementType::Expression;
+}
+
+template <class T>
+void ExpressionStatement<T>::compile(CodeGenerator& generator) {
+    this->expression->compile(generator);
 }

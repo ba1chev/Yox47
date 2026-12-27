@@ -13,3 +13,7 @@ StatementBase* Continue::clone() const {
 StatementType Continue::getStatementType() const {
     return StatementType::Continue;
 }
+
+void Continue::compile(CodeGenerator& generator) {
+    generator.jumpToContinue();
+}

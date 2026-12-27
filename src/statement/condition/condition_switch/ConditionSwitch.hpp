@@ -1,7 +1,10 @@
 #pragma once
 
+#include <string>
+#include <vector>
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/statement/condition/ConditionBase.h"
 #include "src/statement/condition/condition_switch/ConditionSwitchCase.hpp"
@@ -19,6 +22,7 @@ public:
         const HeterogeneousVector<StatementBase>& defaultBody);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     ConditionType getConditionType() const override;
 };
@@ -71,4 +75,28 @@ StatementBase* ConditionSwitch<T>::clone() const {
 template <class T>
 ConditionType ConditionSwitch<T>::getConditionType() const {
     return ConditionType::Switch;
+}
+
+template <class T>
+void ConditionSwitch<T>::compile(CodeGenerator& generator) {
+    const std::string endLabel = generator.createLabel();
+    std::vector<std::string> caseLabels;
+    this->expressionToCompare->compile(generator);
+    for (size_t i = 0; i < this->cases.getSize(); i++) {
+        caseLabels.push_back(generator.createLabel());
+        generator.jumpIfEqual(getValueType<T>(),
+            getNumberBits<T>(this->cases[i].getValue()), caseLabels[i]);
+    }
+
+    generator.enterSwitch(endLabel);
+    // the default body is executed when no case matches
+    this->compileStatements(this->ifBody, generator);
+    generator.jump(endLabel);
+    for (size_t i = 0; i < this->cases.getSize(); i++) {
+        generator.placeLabel(caseLabels[i]);
+        this->compileStatements(this->cases[i].getBody(), generator);
+        generator.jump(endLabel);
+    }
+    generator.leaveSwitch();
+    generator.placeLabel(endLabel);
 }

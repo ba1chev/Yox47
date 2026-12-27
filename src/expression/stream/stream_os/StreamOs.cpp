@@ -18,3 +18,8 @@ ExpressionBase<const StreamBase*>* StreamOs::clone() const {
 StreamType StreamOs::getStreamType() const {
     return StreamType::Os;
 }
+
+void StreamOs::compile(CodeGenerator& generator) const {
+    // the parser makes this stream only for cout
+    generator.loadConsoleOutput();
+}

@@ -42,3 +42,26 @@ StatementBase* LoopFor::clone() const {
 LoopType LoopFor::getLoopType() const {
     return LoopType::For;
 }
+
+void LoopFor::compile(CodeGenerator& generator) {
+    const std::string startLabel = generator.createLabel();
+    const std::string continueLabel = generator.createLabel();
+    const std::string endLabel = generator.createLabel();
+    // a variable declared by the start statements dies with the loop
+    generator.enterBlock();
+    for (size_t i = 0; i < this->startStatements.getSize(); i++) {
+        this->startStatements[i].compile(generator);
+    }
+    generator.placeLabel(startLabel);
+    this->conditionExpression->compile(generator);
+    generator.jumpIfFalse(endLabel);
+    generator.enterLoop(continueLabel, endLabel);
+    this->compileStatements(this->loopBody, generator);
+    generator.leaveLoop();
+    // executed after a continue as well
+    generator.placeLabel(continueLabel);
+    this->compileStatements(this->iterativeStatements, generator);
+    generator.jump(startLabel);
+    generator.placeLabel(endLabel);
+    generator.leaveBlock();
+}

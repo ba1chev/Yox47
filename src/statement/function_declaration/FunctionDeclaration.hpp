@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/statement/StatementError.h"
 #include "src/expression/variable/VariableBase.hpp"
@@ -32,6 +33,7 @@ public:
     T call(SemanticCallStack& stack);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -100,4 +102,12 @@ StatementBase* FunctionDeclaration<T>::clone() const {
 template <class T>
 StatementType FunctionDeclaration<T>::getStatementType() const {
     return StatementType::FunctionDeclaration;
+}
+
+template <class T>
+void FunctionDeclaration<T>::compile(CodeGenerator& generator) {
+    generator.setPosition(this->row, this->column);
+    generator.enterFunction(this, this->parameters.getSize(), std::is_void<T>::value);
+    this->compileStatements(this->functionBody, generator);
+    generator.leaveFunction(std::is_void<T>::value);
 }

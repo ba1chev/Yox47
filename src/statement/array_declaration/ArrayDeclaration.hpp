@@ -3,6 +3,7 @@
 #include <vector>
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/semantic/semantic_array/SemanticArray.hpp"
@@ -23,6 +24,7 @@ public:
         const std::vector<ExpressionBase<T>*>& values);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -63,4 +65,16 @@ StatementBase* ArrayDeclaration<T>::clone() const {
 template <class T>
 StatementType ArrayDeclaration<T>::getStatementType() const {
     return StatementType::ArrayDeclaration;
+}
+
+template <class T>
+void ArrayDeclaration<T>::compile(CodeGenerator& generator) {
+    const size_t arrayIndex = generator.createArray(getValueType<T>(), this->size);
+    for (size_t i = 0; i < this->values.size(); i++) {
+        this->values[i]->compile(generator);
+        generator.push();
+        generator.loadNumber(ValueType::Size, i);
+        generator.pop();
+        generator.storeElement(getValueType<T>(), arrayIndex);
+    }
 }

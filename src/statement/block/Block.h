@@ -13,6 +13,7 @@ public:
     Block(const HeterogeneousVector<StatementBase>& blockBody);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };

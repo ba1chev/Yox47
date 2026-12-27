@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/function_call/FunctionCall.hpp"
 
@@ -17,6 +18,7 @@ public:
     FunctionCallStatement(FunctionCall<T>* functionCall);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -44,4 +46,9 @@ StatementBase* FunctionCallStatement<T>::clone() const {
 template <class T>
 StatementType FunctionCallStatement<T>::getStatementType() const {
     return StatementType::FunctionCall;
+}
+
+template <class T>
+void FunctionCallStatement<T>::compile(CodeGenerator& generator) {
+    this->functionCall->compile(generator);
 }

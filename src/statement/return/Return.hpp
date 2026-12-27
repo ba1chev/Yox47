@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/variable/VariableBase.hpp"
@@ -23,6 +24,7 @@ public:
         ExpressionBase<E>* expression);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -56,11 +58,19 @@ StatementType Return<T, E>::getStatementType() const {
     return StatementType::Return;
 }
 
+template <class T, class E>
+void Return<T, E>::compile(CodeGenerator& generator) {
+    this->expression->compile(generator);
+    generator.cast(getValueType<E>(), getValueType<T>());
+    generator.jumpToReturn();
+}
+
 // a void function returns without a value
 template <>
 class Return<void>: public StatementBase {
 public:
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -75,4 +85,8 @@ inline StatementBase* Return<void>::clone() const {
 
 inline StatementType Return<void>::getStatementType() const {
     return StatementType::Return;
+}
+
+inline void Return<void>::compile(CodeGenerator& generator) {
+    generator.jumpToReturn();
 }

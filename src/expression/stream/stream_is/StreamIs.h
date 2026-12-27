@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/stream/StreamBase.h"
 
 
@@ -12,6 +13,7 @@ public:
     StreamIs(std::istream& is);
 
     void readValue(SemanticVariableBase& value) const override;
+    void compile(CodeGenerator& generator) const override;
     void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
     StreamType getStreamType() const override;

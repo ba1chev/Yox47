@@ -3,6 +3,7 @@
 #include <iostream>
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/ExpressionType.h"
 #include "src/semantic/SemanticCallStack.h"
 
@@ -20,6 +21,9 @@ public:
     virtual ExpressionBase* clone() const = 0;
     // calculating the value of the whole expression
     virtual T evaluate(SemanticCallStack& stack) const = 0;
+    // writing assembly which calculates the same value
+    // an error by default because an opened file is not in the source code
+    virtual void compile(CodeGenerator& generator) const;
     virtual ~ExpressionBase() = default;
 
     template <class V>
@@ -31,6 +35,11 @@ public:
 template <class T>
 void ExpressionBase<T>::read(std::istream& is) {
     throw std::runtime_error("Cannot read into this expression");
+}
+
+template <class T>
+void ExpressionBase<T>::compile(CodeGenerator& generator) const {
+    throw generator.createError("This expression cannot be compiled");
 }
 
 template <class V>
