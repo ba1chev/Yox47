@@ -14,8 +14,9 @@ build/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+# make run FILE=tests/programs/hanoi.txt
 run: $(TARGET)
-	./$(TARGET)
+	./$(TARGET) $(FILE)
 
 test: $(TARGET)
 	./tests/run.sh
