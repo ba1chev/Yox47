@@ -1,0 +1,9 @@
+func_t int_t f() {
+    cout << 'f';
+    return 1;
+}
+
+func_t int_t main() {
+    cout << 'a' << f() << 'b' << '\n';
+    return 0;
+}
