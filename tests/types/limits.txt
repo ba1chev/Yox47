@@ -1,0 +1,10 @@
+func_t int_t main() {
+    const int_t smallest = -2147483648;
+    const int_t biggest = 2147483647;
+    cout << smallest << ' ' << biggest << '\n';
+    cout << smallest + biggest << ' ' << biggest - 1 + 1 << ' ' << -biggest - 1 << '\n';
+    cout << smallest % -1 << ' ' << smallest / 1 << ' ' << -46341 * 46340 << '\n';
+    cout << (int_t)2147483520.0 << ' ' << (int_t)-2147483648.0 << '\n';
+    cout << (int_t)(char_t)127 << ' ' << (int_t)(char_t)-128 << '\n';
+    return 0;
+}

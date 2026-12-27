@@ -1,0 +1,10 @@
+func_t int_t main() {
+    var size_t s = 2147483647;
+    const int_t i = s;
+    cout << i << '\n';
+    // size_t starts again from the beginning as in C++
+    s = 18446744073709551615;
+    s += 2;
+    cout << s << ' ' << (size_t)-1 << ' ' << (size_t)-0.5 << '\n';
+    return 0;
+}
