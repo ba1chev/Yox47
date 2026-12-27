@@ -141,6 +141,22 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "ASSIGN";
             break;
         }
+        case TokenType::PlusAssign: {
+            os << "PLUS_ASSIGN";
+            break;
+        }
+        case TokenType::MinusAssign: {
+            os << "MINUS_ASSIGN";
+            break;
+        }
+        case TokenType::StarAssign: {
+            os << "STAR_ASSIGN";
+            break;
+        }
+        case TokenType::SlashAssign: {
+            os << "SLASH_ASSIGN";
+            break;
+        }
         case TokenType::Equal: {
             os << "EQUAL";
             break;
