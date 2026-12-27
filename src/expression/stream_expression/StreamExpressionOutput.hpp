@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdexcept>
+#include <type_traits>
 
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/stream/StreamBase.h"
@@ -42,7 +43,12 @@ template <class T>
 const StreamBase* StreamExpressionOutput<T>::evaluate(SemanticCallStack& stack) const {
     // the left side is printed first
     const StreamBase* os = this->stream->evaluate(stack);
-    os->writeValue(SemanticVariable<T>(this->expression->evaluate(stack)));
+    if constexpr (std::is_pointer<T>::value) {
+        // an array is printed without copying it
+        os->writeValue(*this->expression->evaluate(stack));
+    } else {
+        os->writeValue(SemanticVariable<T>(this->expression->evaluate(stack)));
+    }
     return os;
 }
 
