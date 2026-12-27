@@ -1,0 +1,5 @@
+func_t int_t main() {
+    const size_t a = 1;
+    cout << -a;
+    return 0;
+}

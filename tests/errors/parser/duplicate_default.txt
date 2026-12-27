@@ -1,0 +1,7 @@
+func_t int_t main() {
+    switch (1) {
+        default: { }
+        default: { }
+    }
+    return 0;
+}
