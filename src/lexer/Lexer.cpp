@@ -217,12 +217,20 @@ Token Lexer::readSymbol() {
                 this->advance();
                 return Token(TokenType::LessEqual, "<=", startRow, startColumn);
             }
+            if (this->is.peek() == '<') {
+                this->advance();
+                return Token(TokenType::Output, "<<", startRow, startColumn);
+            }
             return Token(TokenType::Less, value, startRow, startColumn);
         }
         case '>': {
             if (this->is.peek() == '=') {
                 this->advance();
                 return Token(TokenType::GreaterEqual, ">=", startRow, startColumn);
+            }
+            if (this->is.peek() == '>') {
+                this->advance();
+                return Token(TokenType::Input, ">>", startRow, startColumn);
             }
             return Token(TokenType::Greater, value, startRow, startColumn);
         }
