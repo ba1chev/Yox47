@@ -1,0 +1,10 @@
+func_t float_t castToFloat(const int_t number) {
+    var float_t castedNumber = (float_t)number;
+    return castedNumber;
+}
+
+funct_t int_t main() {
+    const int_t number = 47;
+    var float_t result = castToFloat(number);
+    return 0;
+}
