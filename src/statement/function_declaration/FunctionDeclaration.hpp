@@ -22,7 +22,7 @@ public:
         const HeterogeneousVector<StatementBase>& functionBody,
         VariableBase<T>* returnVariable);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -42,7 +42,7 @@ FunctionDeclaration<T>::FunctionDeclaration(const HeterogeneousVector<ParameterB
 }
 
 template <class T>
-StatementResult FunctionDeclaration<T>::execute() {
+StatementResult FunctionDeclaration<T>::execute(SemanticCallStack& stack) {
     // declaring a function does not 
     // execute its body, only calling it does
     return StatementResult::Normal;
