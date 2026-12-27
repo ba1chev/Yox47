@@ -12,7 +12,7 @@ private:
 public:
     Block(const HeterogeneousVector<StatementBase>& blockBody);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
