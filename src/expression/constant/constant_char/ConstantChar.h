@@ -8,6 +8,7 @@
 class ConstantBool;
 class ConstantFloat;
 class ConstantInt;
+class ConstantSize;
 
 class ConstantChar: public ConstantBase<char> {
 public:
@@ -17,6 +18,7 @@ public:
     operator ConstantInt() const;
     operator ConstantFloat() const;
     operator ConstantBool() const;
+    operator ConstantSize() const;
 
     char evaluate(SemanticCallStack& stack) const override;
     void write(std::ostream& os) const override;
