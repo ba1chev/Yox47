@@ -39,23 +39,27 @@ enum class TokenType {
     Star = 25,
     Slash = 26,
     Assign = 27,
-    Equal = 28,
-    NotEqual = 29,
-    Less = 30,
-    LessEqual = 31,
-    Greater = 32,
-    GreaterEqual = 33,
-    Not = 34,
+    PlusAssign = 28,
+    MinusAssign = 29,
+    StarAssign = 30,
+    SlashAssign = 31,
+    Equal = 32,
+    NotEqual = 33,
+    Less = 34,
+    LessEqual = 35,
+    Greater = 36,
+    GreaterEqual = 37,
+    Not = 38,
 
     // punctuation
-    LeftParen = 35,
-    RightParen = 36,
-    LeftBrace = 37,
-    RightBrace = 38,
-    Comma = 39,
-    Colon = 40,
-    Semicolon = 41,
+    LeftParen = 39,
+    RightParen = 40,
+    LeftBrace = 41,
+    RightBrace = 42,
+    Comma = 43,
+    Colon = 44,
+    Semicolon = 45,
 
     // end of the source code
-    EndOfFile = 42
+    EndOfFile = 46
 };
