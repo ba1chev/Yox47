@@ -284,7 +284,7 @@ private:
     template <class T>
     ParsedExpression createInputOfType(const ParsedExpression& stream,
         VariableBase<T>* variable);
-    // cin or cout
+    // the stream of the console, for a declaration without a value
     ParsedExpression createConsoleStream(const ParsedExpressionType type);
     ParsedExpression addStream(ExpressionBase<const StreamBase*>* stream,
         const ParsedExpressionType type);
