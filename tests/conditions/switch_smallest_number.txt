@@ -1,0 +1,12 @@
+func_t int_t main() {
+    const int_t a = -2147483648;
+    switch (a) {
+        case 2147483647: {
+            cout << "biggest\n";
+        }
+        case -2147483648: {
+            cout << "smallest\n";
+        }
+    }
+    return 0;
+}
