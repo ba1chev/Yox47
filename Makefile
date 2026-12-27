@@ -1,5 +1,6 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -I. -MMD -MP
+# without -fsigned-char a char has no negative values on Linux
+CXXFLAGS := -std=c++17 -Wall -fsigned-char -I. -MMD -MP
 
 TARGET := build/yox47
 # linked to every compiled program
