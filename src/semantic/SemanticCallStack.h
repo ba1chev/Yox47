@@ -24,6 +24,8 @@ public:
     void popFrame();
 
     void pushVariable(const SemanticVariableBase& variable);
+    // the stack deletes the given variable
+    void pushVariable(SemanticVariableBase* variable);
     // the index is counted from the start of the current function
     SemanticVariableBase& getVariable(const size_t index);
 
