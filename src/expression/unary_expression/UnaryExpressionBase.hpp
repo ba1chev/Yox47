@@ -9,9 +9,12 @@
 #include "src/expression/unary_expression/UnaryExpressionType.h"
 
 
+// T is the type of the operand
+// R is the type of the result
 template <class T, class R = T>
 class UnaryExpressionBase: public ExpressionBase<R> {
 protected:
+    // the operand is not owned by the expression
     ExpressionBase<T>* operand = nullptr;
     std::string unaryOperator;
 
