@@ -19,7 +19,8 @@ private:
     size_t arraySize = 0;
     bool isConstant = false;
     // the values of the field in every new structure
-    // empty for a structure and one if the field is not an array
+    // one if the field is not an array
+    // empty for a structure which takes the first values of its own fields
     std::vector<ParsedExpression> values;
     // how many bytes are before the field
     size_t offset = 0;
@@ -37,4 +38,5 @@ public:
     const std::vector<ParsedExpression>& getValues() const;
     size_t getOffset() const;
     void setOffset(const size_t offset);
+    void setValues(const std::vector<ParsedExpression>& values);
 };
