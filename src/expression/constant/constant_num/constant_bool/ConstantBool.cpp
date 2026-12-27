@@ -7,7 +7,11 @@ ConstantBool::ConstantBool(const bool constantValue):
     ConstantNumBase(constantValue) {}
 
 void ConstantBool::printMethod() const {
-    std::cout << "[CONST_BOOL][VALUE=" << (this->constantValue ? "true" : "false") << "]" << std::endl;
+    if (this->constantValue) {
+        std::cout << "[CONST_BOOL][VALUE=true]" << std::endl;
+    } else {
+        std::cout << "[CONST_BOOL][VALUE=false]" << std::endl;
+    }
 }
 
 ExpressionBase<bool>* ConstantBool::clone() const {
