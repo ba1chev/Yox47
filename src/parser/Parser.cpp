@@ -1,9 +1,15 @@
 #include <type_traits>
 
 #include "src/parser/Parser.h"
+#include "src/statement/block/Block.h"
+#include "src/statement/assignment/Assignment.hpp"
+#include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
+#include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
+#include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
 #include "src/expression/constant/constant_num/constant_float/ConstantFloat.h"
 #include "src/expression/unary_expression/unary_expression_not/UnaryExpressionNot.hpp"
 #include "src/expression/unary_expression/unary_expression_cast/UnaryExpressionCast.hpp"
@@ -89,6 +95,109 @@ ParsedExpressionType Parser::parseType() {
     }
 }
 
+HeterogeneousVector<StatementBase> Parser::parseStatements() {
+    HeterogeneousVector<StatementBase> statements;
+    while (this->peek().getTokenType() != TokenType::EndOfFile) {
+        statements.pushBack(this->parseStatement());
+    }
+    return statements;
+}
+
+HeterogeneousVector<StatementBase> Parser::parseBlock() {
+    HeterogeneousVector<StatementBase> statements;
+    this->expect(TokenType::LeftBrace, "'{'");
+    this->scope.enterBlock();
+    while (this->peek().getTokenType() != TokenType::RightBrace &&
+        this->peek().getTokenType() != TokenType::EndOfFile) {
+        statements.pushBack(this->parseStatement());
+    }
+    this->scope.leaveBlock();
+    this->expect(TokenType::RightBrace, "'}'");
+    return statements;
+}
+
+StatementBase* Parser::parseStatement() {
+    switch (this->peek().getTokenType()) {
+        case TokenType::LeftBrace: {
+            return new Block(this->parseBlock());
+        }
+        case TokenType::Var:
+        case TokenType::Const: {
+            return this->parseDeclaration();
+        }
+        case TokenType::Identifier: {
+            return this->parseAssignment();
+        }
+        default: {
+            throw this->createError("Expected a statement", this->peek());
+        }
+    }
+}
+
+StatementBase* Parser::parseDeclaration() {
+    const bool isConstant = this->advance().getTokenType() == TokenType::Const;
+    const ParsedExpressionType type = this->parseType();
+    const Token& nameToken = this->expect(TokenType::Identifier, "a name");
+    const std::string& name = nameToken.getTokenValue();
+    if (this->scope.isDeclaredInBlock(name)) {
+        throw this->createError("The name '" + name + "' is already declared", nameToken);
+    }
+
+    this->expect(TokenType::Assign, "'='");
+    const ParsedExpression expression = this->parseExpression();
+    this->expect(TokenType::Semicolon, "';'");
+    // declaring after the expression so it cannot use the new name
+    this->scope.declare(name, type, isConstant);
+    return this->createAssignment(this->findSymbol(nameToken), expression, true);
+}
+
+StatementBase* Parser::parseAssignment() {
+    const Token& nameToken = this->advance();
+    const SemanticSymbol& symbol = this->findSymbol(nameToken);
+    if (symbol.getIsConstant()) {
+        throw this->createError("Cannot change the constant '" +
+            symbol.getName() + "'", nameToken);
+    }
+
+    const Token& operatorToken = this->advance();
+    TokenType binaryType = TokenType::Assign;
+    switch (operatorToken.getTokenType()) {
+        case TokenType::Assign: {
+            break;
+        }
+        case TokenType::PlusAssign: {
+            binaryType = TokenType::Plus;
+            break;
+        }
+        case TokenType::MinusAssign: {
+            binaryType = TokenType::Minus;
+            break;
+        }
+        case TokenType::StarAssign: {
+            binaryType = TokenType::Star;
+            break;
+        }
+        case TokenType::SlashAssign: {
+            binaryType = TokenType::Slash;
+            break;
+        }
+        default: {
+            throw this->createError("Expected '='", operatorToken);
+        }
+    }
+
+    ParsedExpression expression = this->parseExpression();
+    if (binaryType != TokenType::Assign) {
+        // a += 1 is the same as a = a + 1
+        const Token binaryToken(binaryType, operatorToken.getTokenValue(),
+            operatorToken.getRow(), operatorToken.getColumn());
+        expression = this->createBinary(binaryToken,
+            this->createVariable(symbol), expression);
+    }
+    this->expect(TokenType::Semicolon, "';'");
+    return this->createAssignment(symbol, expression, false);
+}
+
 ParsedExpression Parser::parseExpression() {
     return this->parseEquality();
 }
@@ -172,6 +281,9 @@ ParsedExpression Parser::parsePrimary() {
         case TokenType::BoolLiteral: {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
+        case TokenType::Identifier: {
+            return this->createVariable(this->findSymbol(token));
+        }
         case TokenType::LeftParen: {
             // a type in the brackets means a cast
             if (this->isTypeNext()) {
@@ -186,6 +298,85 @@ ParsedExpression Parser::parsePrimary() {
         }
         default: {
             throw this->createError("Expected an expression", token);
+        }
+    }
+}
+
+const SemanticSymbol& Parser::findSymbol(const Token& nameToken) const {
+    const SemanticSymbol* symbol = this->scope.find(nameToken.getTokenValue());
+    if (!symbol) {
+        throw this->createError("Unknown name '" +
+            nameToken.getTokenValue() + "'", nameToken);
+    }
+    return *symbol;
+}
+
+ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
+    switch (symbol.getType()) {
+        case ParsedExpressionType::Int: {
+            return this->addExpression<int>(
+                new VariableInt(symbol.getName(), symbol.getIndex()));
+        }
+        case ParsedExpressionType::Float: {
+            return this->addExpression<float>(
+                new VariableFloat(symbol.getName(), symbol.getIndex()));
+        }
+        case ParsedExpressionType::Char: {
+            return this->addExpression<char>(
+                new VariableChar(symbol.getName(), symbol.getIndex()));
+        }
+        default: {
+            return this->addExpression<bool>(
+                new VariableBool(symbol.getName(), symbol.getIndex()));
+        }
+    }
+}
+
+StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
+    const ParsedExpression& expression, const bool isDeclaration) {
+    switch (symbol.getType()) {
+        case ParsedExpressionType::Int: {
+            VariableInt* variable = new VariableInt(symbol.getName(), symbol.getIndex());
+            this->addExpression<int>(variable);
+            return this->createAssignmentOfType<int>(variable, expression, isDeclaration);
+        }
+        case ParsedExpressionType::Float: {
+            VariableFloat* variable = new VariableFloat(symbol.getName(), symbol.getIndex());
+            this->addExpression<float>(variable);
+            return this->createAssignmentOfType<float>(variable, expression, isDeclaration);
+        }
+        case ParsedExpressionType::Char: {
+            VariableChar* variable = new VariableChar(symbol.getName(), symbol.getIndex());
+            this->addExpression<char>(variable);
+            return this->createAssignmentOfType<char>(variable, expression, isDeclaration);
+        }
+        default: {
+            VariableBool* variable = new VariableBool(symbol.getName(), symbol.getIndex());
+            this->addExpression<bool>(variable);
+            return this->createAssignmentOfType<bool>(variable, expression, isDeclaration);
+        }
+    }
+}
+
+template <class T>
+StatementBase* Parser::createAssignmentOfType(VariableBase<T>* variable,
+    const ParsedExpression& expression, const bool isDeclaration) {
+    switch (expression.getType()) {
+        case ParsedExpressionType::Int: {
+            return new Assignment<T, int>(variable,
+                expression.getIntExpression(), isDeclaration);
+        }
+        case ParsedExpressionType::Float: {
+            return new Assignment<T, float>(variable,
+                expression.getFloatExpression(), isDeclaration);
+        }
+        case ParsedExpressionType::Char: {
+            return new Assignment<T, char>(variable,
+                expression.getCharExpression(), isDeclaration);
+        }
+        default: {
+            return new Assignment<T, bool>(variable,
+                expression.getBoolExpression(), isDeclaration);
         }
     }
 }
