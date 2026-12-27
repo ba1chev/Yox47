@@ -4,9 +4,19 @@
 #include "src/expression/constant/constant_num/ConstantNumBase.hpp"
 
 
+// avoiding circular includes between the constants
+class ConstantBool;
+class ConstantChar;
+class ConstantInt;
+
 class ConstantFloat: public ConstantNumBase<float> {
 public:
     ConstantFloat(const float constantValue);
+
+    // casting to the other constant types
+    operator ConstantInt() const;
+    operator ConstantBool() const;
+    operator ConstantChar() const;
 
     void printMethod() const override;
     ExpressionBase* clone() const override;
