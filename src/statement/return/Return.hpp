@@ -19,7 +19,7 @@ public:
     Return(VariableBase<T>* returnVariable,
         ExpressionBase<T>* expression);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -36,8 +36,8 @@ Return<T>::Return(VariableBase<T>* returnVariable,
 }
 
 template <class T>
-StatementResult Return<T>::execute() {
-    this->returnVariable->setVariableValue(this->expression->evaluate());
+StatementResult Return<T>::execute(SemanticCallStack& stack) {
+    this->returnVariable->setVariableValue(this->expression->evaluate(stack));
     return StatementResult::Return;
 }
 
@@ -55,12 +55,12 @@ StatementType Return<T>::getStatementType() const {
 template <>
 class Return<void>: public StatementBase {
 public:
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
 
-inline StatementResult Return<void>::execute() {
+inline StatementResult Return<void>::execute(SemanticCallStack& stack) {
     return StatementResult::Return;
 }
 
