@@ -12,5 +12,6 @@ enum class StatementType {
     FunctionDeclaration = 7,
     FunctionCall = 8,
     Expression = 9,
-    StreamOpen = 10
+    StreamOpen = 10,
+    ArrayDeclaration = 11
 };
