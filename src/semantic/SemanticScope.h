@@ -21,7 +21,8 @@ public:
     void leaveBlock();
 
     void declare(const std::string& name, const ParsedExpressionType type,
-        const bool isConstant);
+        const bool isConstant, const ParsedStruct* structure = nullptr,
+        const size_t arraySize = 0);
     bool isDeclaredInBlock(const std::string& name) const;
     // returning nullptr if the name is not visible
     const SemanticSymbol* find(const std::string& name) const;
