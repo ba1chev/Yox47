@@ -1,0 +1,14 @@
+func_t int_t main() {
+    for (var int_t i = 0; i < 5; i++) {
+        cout << i;
+    }
+    for (var int_t i = 5; i > 0; i--) {
+        cout << i;
+    }
+    cout << '\n';
+    for (var char_t c = 'a'; c <= 'z'; c++) {
+        cout << c;
+    }
+    cout << '\n';
+    return 0;
+}
