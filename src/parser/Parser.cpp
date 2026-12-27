@@ -16,7 +16,9 @@
 #include "src/statement/array_declaration/ArrayDeclaration.hpp"
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/expression/constant/constant_array/ConstantArray.h"
 #include "src/expression/variable/variable_array/VariableArray.h"
+#include "src/expression/stream_expression/StreamExpressionCheck.h"
 #include "src/expression/variable/variable_stream/VariableStream.h"
 #include "src/expression/stream_expression/StreamExpressionInput.hpp"
 #include "src/statement/expression_statement/ExpressionStatement.hpp"
@@ -771,9 +773,18 @@ StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
 
 ExpressionBase<bool>* Parser::parseCondition() {
     const Token& token = this->peek();
-    const ParsedExpression expression = this->parseExpression();
+    return this->convertToBool(this->parseExpression(), token).getBoolExpression();
+}
+
+ParsedExpression Parser::convertToBool(const ParsedExpression& expression, const Token& token) {
+    // cin >> a can be checked but cin alone cannot
+    if (isInputStream(expression.getType()) &&
+        expression.getStreamExpression()->getExpessionType() == ExpressionType::StreamExpression) {
+        return this->addExpression<bool>(
+            new StreamExpressionCheck(expression.getStreamExpression()));
+    }
     this->checkConversion(expression, ParsedExpressionType::Bool, token);
-    return this->createCast(expression, ParsedExpressionType::Bool).getBoolExpression();
+    return this->createCast(expression, ParsedExpressionType::Bool);
 }
 
 StatementBase* Parser::parseIf() {
@@ -1054,11 +1065,10 @@ ParsedExpression Parser::parseOr() {
     const Token& leftToken = this->peek();
     ParsedExpression left = this->parseAnd();
     while (this->peek().getTokenType() == TokenType::Or) {
-        this->checkConversion(left, ParsedExpressionType::Bool, leftToken);
+        left = this->convertToBool(left, leftToken);
         this->advance();
         const Token& rightToken = this->peek();
-        const ParsedExpression right = this->parseAnd();
-        this->checkConversion(right, ParsedExpressionType::Bool, rightToken);
+        const ParsedExpression right = this->convertToBool(this->parseAnd(), rightToken);
         left = this->createLogical(TokenType::Or, left, right);
     }
     return left;
@@ -1068,11 +1078,10 @@ ParsedExpression Parser::parseAnd() {
     const Token& leftToken = this->peek();
     ParsedExpression left = this->parseEquality();
     while (this->peek().getTokenType() == TokenType::And) {
-        this->checkConversion(left, ParsedExpressionType::Bool, leftToken);
+        left = this->convertToBool(left, leftToken);
         this->advance();
         const Token& rightToken = this->peek();
-        const ParsedExpression right = this->parseEquality();
-        this->checkConversion(right, ParsedExpressionType::Bool, rightToken);
+        const ParsedExpression right = this->convertToBool(this->parseEquality(), rightToken);
         left = this->createLogical(TokenType::And, left, right);
     }
     return left;
@@ -1144,8 +1153,8 @@ ParsedExpression Parser::parseUnary() {
         this->advance();
         const Token& valueToken = this->peek();
         const ParsedExpression operand = this->parseUnary();
-        this->checkConversion(operand, ParsedExpressionType::Bool, valueToken);
-        return this->createNot(operand);
+        return this->addExpression<bool>(new UnaryExpressionNot<bool>(
+            this->convertToBool(operand, valueToken).getBoolExpression()));
     }
     return this->parsePrimary();
 }
@@ -1176,7 +1185,9 @@ ParsedExpression Parser::parsePrimary() {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
         case TokenType::StringLiteral: {
-            throw this->createError("A text can be used only in open or as a value of an array", token);
+            ConstantArray* text = new ConstantArray(value);
+            this->program.addExpression(text);
+            return ParsedExpression(text, ParsedExpressionType::CharArray, true);
         }
         case TokenType::Open: {
             throw this->createError("open can be used only when a stream is declared", token);
@@ -1824,10 +1835,8 @@ ParsedExpression Parser::addStream(ExpressionBase<const StreamBase*>* stream,
 
 ParsedExpression Parser::createLogical(const TokenType operatorType,
     const ParsedExpression& left, const ParsedExpression& right) {
-    ExpressionBase<bool>* leftBool =
-        this->createCast(left, ParsedExpressionType::Bool).getBoolExpression();
-    ExpressionBase<bool>* rightBool =
-        this->createCast(right, ParsedExpressionType::Bool).getBoolExpression();
+    ExpressionBase<bool>* leftBool = left.getBoolExpression();
+    ExpressionBase<bool>* rightBool = right.getBoolExpression();
     if (operatorType == TokenType::And) {
         return this->addExpression<bool>(new BinaryExpressionAnd(leftBool, rightBool));
     }
@@ -1850,31 +1859,6 @@ ParsedExpression Parser::createNegation(const Token& operatorToken,
         }
         default: {
             throw this->createError("'-' works only with numbers", operatorToken);
-        }
-    }
-}
-
-ParsedExpression Parser::createNot(const ParsedExpression& operand) {
-    switch (operand.getType()) {
-        case ParsedExpressionType::Int: {
-            return this->addExpression<bool>(
-                new UnaryExpressionNot<int>(operand.getIntExpression()));
-        }
-        case ParsedExpressionType::Size: {
-            return this->addExpression<bool>(
-                new UnaryExpressionNot<size_t>(operand.getSizeExpression()));
-        }
-        case ParsedExpressionType::Float: {
-            return this->addExpression<bool>(
-                new UnaryExpressionNot<float>(operand.getFloatExpression()));
-        }
-        case ParsedExpressionType::Char: {
-            return this->addExpression<bool>(
-                new UnaryExpressionNot<char>(operand.getCharExpression()));
-        }
-        default: {
-            return this->addExpression<bool>(
-                new UnaryExpressionNot<bool>(operand.getBoolExpression()));
         }
     }
 }
