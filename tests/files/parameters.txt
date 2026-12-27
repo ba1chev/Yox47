@@ -16,6 +16,7 @@ func_t int_t readSum(var istream_t in) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     {
         var ofstream_t out = open("build/tests/parameters");
         printToFile(out);

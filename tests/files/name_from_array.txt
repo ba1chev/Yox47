@@ -6,6 +6,7 @@ func_t int_t read(const arr_t char_t name) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     const arr_t char_t name[] = "build/tests/name_from_array";
     {
         var ofstream_t out = open(name);

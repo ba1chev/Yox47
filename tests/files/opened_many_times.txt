@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     {
         var ofstream_t out = open("build/tests/many_times");
         out << 1;
