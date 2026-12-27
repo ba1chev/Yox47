@@ -18,7 +18,7 @@ public:
     operator ConstantFloat() const;
     operator ConstantChar() const;
 
-    void printMethod() const override;
+    void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
     ConstantNumType getConstantNumType() const override;
 };
