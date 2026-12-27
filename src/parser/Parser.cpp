@@ -790,7 +790,7 @@ StatementBase* Parser::parseIf() {
     HeterogeneousVector<StatementBase> elseBody;
     if (this->peek().getTokenType() == TokenType::If) {
         // else if is an if placed in the else body
-        elseBody.pushBack(this->parseIf());
+        elseBody.pushBack(this->parseStatement());
     } else {
         elseBody = this->parseBlock();
     }
