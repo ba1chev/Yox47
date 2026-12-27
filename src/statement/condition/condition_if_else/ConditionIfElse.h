@@ -5,6 +5,8 @@
 
 class ConditionIfElse: public ConditionIf {
 protected:
+    // else if is made by placing
+    // another condition in this body
     HeterogeneousVector<StatementBase> elseBody;
 
 public:
