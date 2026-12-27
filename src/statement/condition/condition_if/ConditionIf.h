@@ -6,6 +6,7 @@
 
 class ConditionIf: public ConditionBase {
 protected:
+    // the condition is not owned by the statement
     ExpressionBase<bool>* condition = nullptr;
 
 public:
