@@ -4,6 +4,7 @@ struct_t Point {
 };
 
 func_t void_t print(const struct_t Point p) {
+    var ostream_t cout;
     cout << p.x << ',' << p.y << ' ';
 }
 
@@ -14,6 +15,7 @@ func_t struct_t Point move(var struct_t Point p, const int_t x) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Point a = {5, 10};
     const struct_t Point b = {a.x + 1};
     const struct_t Point c = {};

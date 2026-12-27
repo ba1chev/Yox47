@@ -16,6 +16,7 @@ func_t void_t forward(var struct_t Layer layer, const arr_t float_t inputs) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Layer layer;
     const arr_t float_t inputs[] = {1, 2, 3};
     forward(layer, inputs);

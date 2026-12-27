@@ -26,6 +26,7 @@ func_t int_t fall(const struct_t Point p) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     for (var struct_t Point p = {0, 3}; sum({{p.x}}) < 14; p = {p.x + 1, p.y}) {
         cout << p.x << p.y << ' ' << sum({{1}}) << ' ';
     }

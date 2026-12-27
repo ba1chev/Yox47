@@ -13,6 +13,7 @@ func_t int_t sum(const struct_t Point p) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Point a;
     move(a, 10);
     move(a, 1);

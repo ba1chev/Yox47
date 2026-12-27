@@ -14,6 +14,8 @@ func_t void_t move(var struct_t Point p) {
 }
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var struct_t Line line;
     line.end.y = 5;
     line.end.x += line.start.x;

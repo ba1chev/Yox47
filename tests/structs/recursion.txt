@@ -21,6 +21,7 @@ func_t int_t count(const int_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << calculate(90).last << ' ' << count(20) << '\n';
     return 0;
 }

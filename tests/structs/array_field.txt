@@ -17,6 +17,8 @@ func_t void_t change(var arr_t int_t numbers) {
 }
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var struct_t Student a;
     a.grades[2] = 4;
     a.grades[a.grades[2] - 3] *= 2;

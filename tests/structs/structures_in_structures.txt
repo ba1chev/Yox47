@@ -28,6 +28,7 @@ func_t struct_t Picture create() {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var arr_t struct_t Picture all[2] = {create()};
     all[1].shapes[0].points[2].y += all[0].shapes[1].points[1].x;
     all[1].shapes[1] = all[0].shapes[1];

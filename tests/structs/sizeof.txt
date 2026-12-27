@@ -17,6 +17,7 @@ struct_t Small {
 };
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Bad bad;
     var arr_t int_t numbers[3] = {};
     const arr_t char_t text[] = "Yox47";

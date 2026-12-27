@@ -20,6 +20,7 @@ func_t struct_t Point change(var struct_t Point p) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Point a = create(3, 4);
     const struct_t Point b = add(a, add(create(10, 20), a));
     cout << b.x << ' ' << b.y << ' ' << create(7, 8).y << ' ' << add(a, b).x << '\n';

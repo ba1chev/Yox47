@@ -3,6 +3,7 @@ struct_t Settings {
 };
 
 func_t int_t main() {
+    var ostream_t cout;
     const struct_t Settings settings;
     {
         var ofstream_t out = open(settings.name);

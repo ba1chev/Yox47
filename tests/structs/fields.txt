@@ -4,6 +4,7 @@ struct_t Point {
 };
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Point p;
     var struct_t Point q;
     p.x = 10;

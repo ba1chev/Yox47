@@ -7,6 +7,8 @@ struct_t Types {
 };
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var struct_t Types t;
     cout << t.flag << ' ' << t.half << ' ' << t.letter << ' ' << t.big << ' ' << t.small << '\n';
     cin >> t.flag >> t.half >> t.letter >> t.big >> t.small;

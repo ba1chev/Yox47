@@ -9,6 +9,7 @@ func_t struct_t Point next(var struct_t Point p) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t Point a;
     var arr_t int_t numbers[3] = {next(a).x, next(a).x};
     while (next(a).x < 6) {

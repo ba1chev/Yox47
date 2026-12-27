@@ -8,6 +8,7 @@ func_t int_t a(const struct_t a a) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t a a;
     a.a = 1.5 * 4;
     cout << a(a) << '\n';

@@ -18,6 +18,8 @@ func_t void_t swap(var struct_t Point a, var struct_t Point b) {
 }
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var struct_t Point p;
     p.x = 7;
     var arr_t struct_t Point points[4] = {p, p};

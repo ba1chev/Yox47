@@ -11,6 +11,7 @@ struct_t Shape {
 };
 
 func_t void_t print(const struct_t Shape s) {
+    var ostream_t cout;
     cout << s.name << ' ' << s.center.x << s.center.y;
     for (var int_t i = 0; i < 3; i++) {
         cout << ' ' << s.points[i].x << s.points[i].y << ' ' << s.weights[i];
@@ -23,6 +24,7 @@ func_t struct_t Shape create(const int_t x) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     const struct_t Point p = {8, 9};
     print({});
     print({"abc", p, {p, {1, 1}, p}, {2}});
