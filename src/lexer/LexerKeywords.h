@@ -18,6 +18,8 @@ static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"void_t", TokenType::VoidType},
     {"istream_t", TokenType::IstreamType},
     {"ostream_t", TokenType::OstreamType},
+    {"ifstream_t", TokenType::IfstreamType},
+    {"ofstream_t", TokenType::OfstreamType},
     {"true", TokenType::BoolLiteral},
     {"false", TokenType::BoolLiteral},
     {"if", TokenType::If},
@@ -31,5 +33,6 @@ static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"continue", TokenType::Continue},
     {"return", TokenType::Return},
     {"cin", TokenType::Cin},
-    {"cout", TokenType::Cout}
+    {"cout", TokenType::Cout},
+    {"open", TokenType::Open}
 };
