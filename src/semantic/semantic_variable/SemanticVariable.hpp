@@ -93,7 +93,7 @@ void SemanticVariable<T>::write(std::ostream& os) const {
             os << "false";
         }
     } else if constexpr (std::is_pointer<T>::value) {
-        throw std::runtime_error("A stream cannot be printed");
+        throw std::runtime_error("The value cannot be printed");
     } else {
         os << this->value;
     }
@@ -102,7 +102,7 @@ void SemanticVariable<T>::write(std::ostream& os) const {
 template <class T>
 void SemanticVariable<T>::read(std::istream& is) {
     if constexpr (std::is_pointer<T>::value) {
-        throw std::runtime_error("A stream cannot be read");
+        throw std::runtime_error("The value cannot be read");
     } else {
         // reading in a new value so the old one
         // stays the same if the input is wrong
