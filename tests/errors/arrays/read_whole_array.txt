@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var istream_t cin;
     var arr_t int_t a[] = {1};
     cin >> a;
     return 0;
