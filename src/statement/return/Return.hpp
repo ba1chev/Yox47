@@ -50,3 +50,24 @@ template <class T>
 StatementType Return<T>::getStatementType() const {
     return StatementType::Return;
 }
+
+// a void function returns without a value
+template <>
+class Return<void>: public StatementBase {
+public:
+    StatementResult execute() override;
+    StatementBase* clone() const override;
+    StatementType getStatementType() const override;
+};
+
+inline StatementResult Return<void>::execute() {
+    return StatementResult::Return;
+}
+
+inline StatementBase* Return<void>::clone() const {
+    return new Return<void>(*this);
+}
+
+inline StatementType Return<void>::getStatementType() const {
+    return StatementType::Return;
+}
