@@ -1,0 +1,4 @@
+func_t int_t main() {
+    var arr_t char_t a[] = "ab\q";
+    return 0;
+}
