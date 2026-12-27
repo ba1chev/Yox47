@@ -1,0 +1,21 @@
+func_t void_t multiply(const arr_t int_t a, const arr_t int_t b, var arr_t int_t result, const size_t size) {
+    // the rows are placed one after another
+    for (var size_t i = 0; i < size; i += 1) {
+        for (var size_t j = 0; j < size; j += 1) {
+            result[i * size + j] = 0;
+            for (var size_t k = 0; k < size; k += 1) {
+                result[i * size + j] += a[i * size + k] * b[k * size + j];
+            }
+        }
+    }
+}
+
+func_t int_t main() {
+    const arr_t int_t a[] = {1, 2, 3, 4};
+    const arr_t int_t b[] = {5, 6, 7, 8};
+    var arr_t int_t result[4] = {};
+    multiply(a, b, result, 2);
+    cout << result[0] << ' ' << result[1] << '\n';
+    cout << result[2] << ' ' << result[3] << '\n';
+    return 0;
+}

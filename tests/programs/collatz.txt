@@ -1,0 +1,18 @@
+func_t int_t steps(const int_t start) {
+    var int_t n = start;
+    var int_t count = 0;
+    while (n != 1) {
+        if (n % 2 == 0) {
+            n /= 2;
+        } else {
+            n = 3 * n + 1;
+        }
+        count += 1;
+    }
+    return count;
+}
+
+func_t int_t main() {
+    cout << steps(1) << ' ' << steps(6) << ' ' << steps(27) << '\n';
+    return 0;
+}

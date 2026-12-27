@@ -1,0 +1,25 @@
+func_t size_t length(const arr_t char_t text, const size_t size) {
+    var size_t result = 0;
+    while (result < size && text[result] != '\0') {
+        result += 1;
+    }
+    return result;
+}
+
+func_t bool_t isPalindrome(const arr_t char_t text, const size_t size) {
+    const size_t count = length(text, size);
+    for (var size_t i = 0; i < count / 2; i += 1) {
+        if (text[i] != text[count - 1 - i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+func_t int_t main() {
+    const arr_t char_t a[] = "level";
+    const arr_t char_t b[20] = "abba";
+    const arr_t char_t c[] = "yox47";
+    cout << isPalindrome(a, 5) << isPalindrome(b, 20) << isPalindrome(c, 5) << '\n';
+    return 0;
+}

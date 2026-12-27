@@ -1,0 +1,16 @@
+func_t int_t main() {
+    const arr_t char_t text[] = "hello world";
+    var arr_t int_t counts[26] = {};
+    for (var size_t i = 0; i < 11; i += 1) {
+        if (text[i] >= 'a' && text[i] <= 'z') {
+            counts[(int_t)text[i] - (int_t)'a'] += 1;
+        }
+    }
+    for (var int_t i = 0; i < 26; i += 1) {
+        if (counts[i] > 1) {
+            cout << (char_t)(i + (int_t)'a') << counts[i] << ' ';
+        }
+    }
+    cout << '\n';
+    return 0;
+}

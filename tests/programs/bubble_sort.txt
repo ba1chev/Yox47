@@ -1,0 +1,26 @@
+func_t void_t sort(var arr_t int_t numbers, const size_t size) {
+    for (var size_t i = 0; i < size; i += 1) {
+        for (var size_t j = 0; j + 1 < size - i; j += 1) {
+            if (numbers[j] > numbers[j + 1]) {
+                const int_t old = numbers[j];
+                numbers[j] = numbers[j + 1];
+                numbers[j + 1] = old;
+            }
+        }
+    }
+}
+
+func_t int_t main() {
+    var arr_t int_t numbers[100] = {};
+    var size_t size = 0;
+    cin >> size;
+    for (var size_t i = 0; i < size; i += 1) {
+        cin >> numbers[i];
+    }
+    sort(numbers, size);
+    for (var size_t i = 0; i < size; i += 1) {
+        cout << numbers[i] << ' ';
+    }
+    cout << '\n';
+    return 0;
+}

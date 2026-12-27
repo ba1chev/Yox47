@@ -1,0 +1,20 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/average");
+        out << 4 << '\n';
+        for (var int_t i = 1; i <= 4; i += 1) {
+            out << i * 1.5 << ' ';
+        }
+    }
+    var ifstream_t in = open("build/tests/average");
+    var int_t count = 0;
+    in >> count;
+    var float_t sum = 0;
+    for (var int_t i = 0; i < count; i += 1) {
+        var float_t number = 0;
+        in >> number;
+        sum += number;
+    }
+    cout << sum / count << '\n';
+    return 0;
+}
