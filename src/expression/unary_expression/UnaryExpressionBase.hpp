@@ -1,7 +1,6 @@
 #pragma once
 
 #include <string>
-#include <iostream>
 #include <stdexcept>
 
 #include "src/expression/ExpressionType.h"
@@ -22,7 +21,7 @@ public:
     UnaryExpressionBase(const std::string& unaryOperator,
         ExpressionBase<T>* operand);
 
-    void printMethod() const override;
+    void write(std::ostream& os) const override;
     ExpressionType getExpessionType() const override;
     virtual UnaryExpressionType getUnaryExpressionType() const = 0;
 };
@@ -39,9 +38,8 @@ UnaryExpressionBase<T, R>::UnaryExpressionBase(const std::string& unaryOperator,
 }
 
 template <class T, class R>
-void UnaryExpressionBase<T, R>::printMethod() const {
-    std::cout << this->unaryOperator;
-    this->operand->printMethod();
+void UnaryExpressionBase<T, R>::write(std::ostream& os) const {
+    os << this->unaryOperator << *this->operand;
 }
 
 template <class T, class R>
