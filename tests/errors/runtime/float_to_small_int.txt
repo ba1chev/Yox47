@@ -1,0 +1,5 @@
+func_t int_t main() {
+    const float_t a = -3000000000.0;
+    cout << (int_t)a;
+    return 0;
+}

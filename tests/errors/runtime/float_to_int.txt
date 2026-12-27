@@ -1,0 +1,4 @@
+func_t int_t main() {
+    const int_t a = 3000000000.0;
+    return 0;
+}

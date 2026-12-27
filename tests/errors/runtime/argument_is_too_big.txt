@@ -1,0 +1,6 @@
+func_t void_t f(const int_t a) { }
+func_t int_t main() {
+    const size_t s = 5000000000;
+    f(s);
+    return 0;
+}
