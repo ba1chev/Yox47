@@ -3,6 +3,8 @@
 #include <string>
 
 
+// not a template so parameters of different
+// types can be stored in the same vector
 class ParameterBase {
 public:
     virtual const std::string getParameterName() const = 0;
