@@ -227,15 +227,31 @@ Token Lexer::readSymbol() {
             return Token(TokenType::Greater, value, startRow, startColumn);
         }
         case '+': {
+            if (this->is.peek() == '=') {
+                this->advance();
+                return Token(TokenType::PlusAssign, "+=", startRow, startColumn);
+            }
             return Token(TokenType::Plus, value, startRow, startColumn);
         }
         case '-': {
+            if (this->is.peek() == '=') {
+                this->advance();
+                return Token(TokenType::MinusAssign, "-=", startRow, startColumn);
+            }
             return Token(TokenType::Minus, value, startRow, startColumn);
         }
         case '*': {
+            if (this->is.peek() == '=') {
+                this->advance();
+                return Token(TokenType::StarAssign, "*=", startRow, startColumn);
+            }
             return Token(TokenType::Star, value, startRow, startColumn);
         }
         case '/': {
+            if (this->is.peek() == '=') {
+                this->advance();
+                return Token(TokenType::SlashAssign, "/=", startRow, startColumn);
+            }
             return Token(TokenType::Slash, value, startRow, startColumn);
         }
         case '(': {
