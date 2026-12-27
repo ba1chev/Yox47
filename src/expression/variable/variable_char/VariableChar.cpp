@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
@@ -9,9 +7,9 @@
 VariableChar::VariableChar(const std::string& variableName,
     const size_t variableIndex): VariableBase<char>(variableName, variableIndex) {}
 
-void VariableChar::printMethod() const {
-    std::cout << "[CHAR][NAME=" << this->variableName << "]";
-    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
+void VariableChar::write(std::ostream& os) const {
+    os << "[CHAR][NAME=" << this->variableName << "]";
+    os << "[INDEX=" << this->variableIndex << "]";
 }
 
 char VariableChar::evaluate(SemanticCallStack& stack) const {
