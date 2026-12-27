@@ -1,4 +1,3 @@
-#include <string>
 #include <fstream>
 #include <iostream>
 
@@ -7,14 +6,13 @@
 
 
 int main(int argc, char** argv) {
-    try {
-        // the program can be given as an argument
-        std::string fileName = "src/test.txt";
-        if (argc > 1) {
-            fileName = argv[1];
-        }
+    if (argc != 2) {
+        std::cerr << "Usage: yox47 <file>" << std::endl;
+        return 1;
+    }
 
-        std::ifstream ifs(fileName);
+    try {
+        std::ifstream ifs(argv[1]);
         if (!ifs.is_open()) {
             throw std::runtime_error("File cannot be opened");
         }
