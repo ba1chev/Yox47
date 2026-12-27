@@ -9,6 +9,7 @@
 #include "src/statement/continue/Continue.h"
 #include "src/statement/loop/loop_for/LoopFor.h"
 #include "src/statement/stream_open/StreamOpen.h"
+#include "src/expression/struct_part/StructPart.h"
 #include "src/expression/struct_copy/StructCopy.h"
 #include "src/statement/assignment/Assignment.hpp"
 #include "src/statement/loop/loop_while/LoopWhile.h"
@@ -21,18 +22,23 @@
 #include "src/expression/constant/constant_char/ConstantChar.h"
 #include "src/expression/constant/constant_array/ConstantArray.h"
 #include "src/expression/variable/variable_array/VariableArray.h"
+#include "src/expression/struct_array_element/StructArrayElement.h"
 #include "src/expression/variable/variable_struct/VariableStruct.h"
 #include "src/expression/stream_expression/StreamExpressionCheck.h"
 #include "src/expression/variable/variable_stream/VariableStream.h"
+#include "src/statement/struct_initialization/StructInitialization.h"
 #include "src/expression/stream_expression/StreamExpressionInput.hpp"
 #include "src/statement/expression_statement/ExpressionStatement.hpp"
 #include "src/statement/function_declaration/parameter/Parameter.hpp"
 #include "src/expression/stream_expression/StreamExpressionOutput.hpp"
 #include "src/statement/condition/condition_if_else/ConditionIfElse.h"
 #include "src/statement/condition/condition_switch/ConditionSwitch.hpp"
+#include "src/statement/array_view_declaration/ArrayViewDeclaration.hpp"
+#include "src/statement/struct_array_declaration/StructArrayDeclaration.h"
 #include "src/statement/function_call_statement/FunctionCallStatement.hpp"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
+#include "src/expression/variable/variable_array_field/VariableArrayField.h"
 #include "src/expression/variable/variable_num/variable_size/VariableSize.h"
 #include "src/expression/constant/constant_num/constant_size/ConstantSize.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
@@ -59,6 +65,8 @@
 
 // stopping a wrong size before the memory is over
 static const size_t MAX_ARRAY_SIZE = 1000000;
+// in bytes, also for a whole array of structures
+static const size_t MAX_STRUCT_SIZE = 100000000;
 // the hidden parameter where a returned structure is copied
 // the brackets make it different from every name in the source code
 static const std::string RESULT_NAME = "[result]";
@@ -109,7 +117,8 @@ static bool isArray(const ParsedExpressionType type) {
         case ParsedExpressionType::SizeArray:
         case ParsedExpressionType::FloatArray:
         case ParsedExpressionType::CharArray:
-        case ParsedExpressionType::BoolArray: {
+        case ParsedExpressionType::BoolArray:
+        case ParsedExpressionType::StructArray: {
             return true;
         }
         default: {
@@ -118,31 +127,13 @@ static bool isArray(const ParsedExpressionType type) {
     }
 }
 
-static ParsedExpressionType getElementType(const ParsedExpressionType arrayType) {
-    switch (arrayType) {
-        case ParsedExpressionType::IntArray: {
-            return ParsedExpressionType::Int;
-        }
-        case ParsedExpressionType::SizeArray: {
-            return ParsedExpressionType::Size;
-        }
-        case ParsedExpressionType::FloatArray: {
-            return ParsedExpressionType::Float;
-        }
-        case ParsedExpressionType::CharArray: {
-            return ParsedExpressionType::Char;
-        }
-        case ParsedExpressionType::BoolArray: {
-            return ParsedExpressionType::Bool;
-        }
-        default: {
-            throw std::runtime_error("The type is not an array");
-        }
-    }
-}
-
 static bool isStruct(const ParsedExpressionType type) {
     return type == ParsedExpressionType::Struct;
+}
+
+// these types have the name of the structure after them
+static bool hasStructName(const ParsedExpressionType type) {
+    return isStruct(type) || type == ParsedExpressionType::StructArray;
 }
 
 static bool isInputStream(const ParsedExpressionType type) {
@@ -279,9 +270,13 @@ ParsedExpressionType Parser::parseElementType() {
         case TokenType::BoolType: {
             return ParsedExpressionType::BoolArray;
         }
+        case TokenType::StructType: {
+            // the caller reads the name of the structure
+            return ParsedExpressionType::StructArray;
+        }
         default: {
             throw this->createError("An array can hold only int_t, size_t, float_t, "
-                "char_t or bool_t", token);
+                "char_t, bool_t or struct_t", token);
         }
     }
 }
@@ -305,7 +300,7 @@ ParsedExpressionType Parser::parseReturnType() {
 void Parser::checkConversion(const ParsedExpression& expression,
     const ParsedExpressionType newType, const Token& token,
     const ParsedStruct* structure) const {
-    if (isStruct(expression.getType()) && isStruct(newType)) {
+    if (hasStructName(newType) && expression.getType() == newType) {
         if (expression.getStructure() != structure) {
             throw this->createError("Expected the structure '" + structure->getName() +
                 "' and not '" + expression.getStructure()->getName() + "'", token);
@@ -400,22 +395,44 @@ void Parser::parseStructField(ParsedStruct& structure) {
     }
     const Token& typeToken = this->peek();
     const ParsedExpressionType type = this->parseType();
-    if (getTypeSize(type) == 0) {
-        throw this->createError("A field can be only int_t, size_t, float_t, "
-            "char_t or bool_t", typeToken);
+    if (isStream(type)) {
+        throw this->createError("A stream cannot be a field", typeToken);
+    }
+    const ParsedStruct* fieldStructure = nullptr;
+    if (hasStructName(type)) {
+        fieldStructure = this->parseStructName();
     }
     const Token& nameToken = this->expect(TokenType::Identifier, "a name");
     if (structure.findField(nameToken.getTokenValue())) {
         throw this->createError("The field '" + nameToken.getTokenValue() +
             "' is already declared", nameToken);
     }
-    this->expect(TokenType::Assign, "'='");
-    const Token& valueToken = this->peek();
-    const ParsedExpression value = this->parseExpression();
-    this->checkConversion(value, type, valueToken);
+
+    std::vector<ParsedExpression> values;
+    size_t arraySize = 0;
+    if (isArray(type)) {
+        arraySize = this->parseArraySize();
+        this->expect(TokenType::Assign, "'='");
+        values = this->parseArrayValues(getElementType(type), fieldStructure);
+        arraySize = this->getArraySize(arraySize, values.size(), nameToken);
+    } else if (!isStruct(type)) {
+        // a structure takes the first values of its own fields
+        this->expect(TokenType::Assign, "'='");
+        const Token& valueToken = this->peek();
+        values.push_back(this->parseExpression());
+        this->checkConversion(values.back(), type, valueToken);
+    }
     this->expect(TokenType::Semicolon, "';'");
-    structure.addField(nameToken.getTokenValue(), type,
-        token.getTokenType() == TokenType::Const, value);
+    structure.addField(ParsedField(nameToken.getTokenValue(), type, fieldStructure, arraySize,
+        token.getTokenType() == TokenType::Const, values));
+    this->checkStructSize(structure.getSize(), nameToken);
+}
+
+void Parser::checkStructSize(const size_t size, const Token& token) const {
+    if (size > MAX_STRUCT_SIZE) {
+        throw this->createError("The structures cannot be more than " +
+            std::to_string(MAX_STRUCT_SIZE) + " bytes", token);
+    }
 }
 
 void Parser::parseFunctionHeader() {
@@ -461,7 +478,7 @@ std::vector<SemanticSymbol> Parser::parseParameters() {
         }
         const ParsedExpressionType type = this->parseType();
         const ParsedStruct* structure = nullptr;
-        if (isStruct(type)) {
+        if (hasStructName(type)) {
             structure = this->parseStructName();
         }
         const Token& nameToken = this->expect(TokenType::Identifier, "a name");
@@ -540,7 +557,7 @@ void Parser::parseFunctionBody(const ParsedFunction& function) {
             break;
         }
         case ParsedExpressionType::Struct: {
-            static_cast<FunctionDeclaration<SemanticStruct*>*>(
+            static_cast<FunctionDeclaration<StructAddress>*>(
                 function.getFunction())->setFunctionBody(body);
             break;
         }
@@ -651,7 +668,7 @@ StatementBase* Parser::parseDeclaration() {
     const bool isConstant = this->advance().getTokenType() == TokenType::Const;
     const ParsedExpressionType type = this->parseType();
     const ParsedStruct* structure = nullptr;
-    if (isStruct(type)) {
+    if (hasStructName(type)) {
         structure = this->parseStructName();
     }
     const Token& nameToken = this->expect(TokenType::Identifier, "a name");
@@ -664,7 +681,7 @@ StatementBase* Parser::parseDeclaration() {
         return this->parseStructDeclaration(nameToken, structure, isConstant);
     }
     if (isArray(type)) {
-        return this->parseArrayDeclaration(nameToken, type, isConstant);
+        return this->parseArrayDeclaration(nameToken, type, structure, isConstant);
     }
     // a file is opened every time when the declaration is executed
     if (this->peek().getTokenType() == TokenType::Assign &&
@@ -700,13 +717,8 @@ StatementBase* Parser::parseStructDeclaration(const Token& nameToken,
     if (this->peek().getTokenType() == TokenType::Semicolon) {
         this->advance();
         this->scope.declare(name, ParsedExpressionType::Struct, isConstant, structure);
-        VariableBase<SemanticStruct*>* variable =
-            this->createVariableOfType<SemanticStruct*>(this->findSymbol(nameToken));
-        for (size_t i = 0; i < structure->getFields().size(); i++) {
-            const ParsedField& field = structure->getFields()[i];
-            fieldValues.pushBack(this->createFieldAssignment(
-                this->createField(variable, field), field.getValue()));
-        }
+        this->addFieldValues(this->createVariableOfType<StructAddress>(
+            this->findSymbol(nameToken)), 0, *structure, fieldValues);
         return new StructDeclaration(structure->getSize(), fieldValues);
     }
 
@@ -717,8 +729,8 @@ StatementBase* Parser::parseStructDeclaration(const Token& nameToken,
     this->expect(TokenType::Semicolon, "';'");
     // declaring after the expression so it cannot use the new name
     this->scope.declare(name, ParsedExpressionType::Struct, isConstant, structure);
-    fieldValues.pushBack(new ExpressionStatement<SemanticStruct*>(
-        this->createStructCopy(this->findSymbol(nameToken), expression)));
+    fieldValues.pushBack(this->createStructCopyStatement(
+        this->createVariableOfType<StructAddress>(this->findSymbol(nameToken)), expression));
     return new StructDeclaration(structure->getSize(), fieldValues);
 }
 
@@ -733,45 +745,41 @@ StatementBase* Parser::parseOpen(const ParsedExpressionType type) {
     }
 
     this->expect(TokenType::LeftParen, "'('");
-    const Token& nameToken = this->advance();
-    if (nameToken.getTokenType() != TokenType::StringLiteral &&
-        nameToken.getTokenType() != TokenType::Identifier) {
+    const Token& nameToken = this->peek();
+    if (nameToken.getTokenType() == TokenType::StringLiteral) {
+        this->advance();
+        this->expect(TokenType::RightParen, "')'");
+        this->expect(TokenType::Semicolon, "';'");
+        return new StreamOpen(nameToken.getTokenValue(), streamType);
+    }
+    if (nameToken.getTokenType() != TokenType::Identifier) {
         throw this->createError("Expected a file name in quotes or an array of char_t",
             nameToken);
     }
+    // the name can also be a field of a structure
+    const ParsedExpression name = this->parsePostfix();
     this->expect(TokenType::RightParen, "')'");
     this->expect(TokenType::Semicolon, "';'");
-    if (nameToken.getTokenType() == TokenType::StringLiteral) {
-        return new StreamOpen(nameToken.getTokenValue(), streamType);
-    }
-    const SemanticSymbol& symbol = this->findSymbol(nameToken);
-    if (symbol.getType() != ParsedExpressionType::CharArray) {
+    if (name.getType() != ParsedExpressionType::CharArray) {
         throw this->createError("The file name must be an array of char_t", nameToken);
     }
-    return new StreamOpen(this->createVariableOfType<SemanticArrayBase*>(symbol), streamType);
+    return new StreamOpen(name.getArrayExpression(), streamType);
 }
 
 StatementBase* Parser::parseArrayDeclaration(const Token& nameToken,
-    const ParsedExpressionType type, const bool isConstant) {
-    size_t size = this->parseArraySize();
+    const ParsedExpressionType type, const ParsedStruct* structure, const bool isConstant) {
+    const size_t parsedSize = this->parseArraySize();
     this->expect(TokenType::Assign, "'='");
     const std::vector<ParsedExpression> values =
-        this->parseArrayValues(getElementType(type));
+        this->parseArrayValues(getElementType(type), structure);
     this->expect(TokenType::Semicolon, "';'");
 
-    if (size == 0) {
-        size = values.size();
-    }
-    if (size == 0) {
-        throw this->createError("An array must have at least one element", nameToken);
-    }
-    if (values.size() > size) {
-        throw this->createError("The array '" + nameToken.getTokenValue() + "' has size " +
-            std::to_string(size) + " but " + std::to_string(values.size()) +
-            " values", nameToken);
+    const size_t size = this->getArraySize(parsedSize, values.size(), nameToken);
+    if (structure) {
+        this->checkStructSize(size * structure->getSize(), nameToken);
     }
     // declaring after the values so they cannot use the new name
-    this->scope.declare(nameToken.getTokenValue(), type, isConstant, nullptr, size);
+    this->scope.declare(nameToken.getTokenValue(), type, isConstant, structure, size);
     switch (type) {
         case ParsedExpressionType::IntArray: {
             return this->createArrayOfType<int>(size, values);
@@ -785,10 +793,30 @@ StatementBase* Parser::parseArrayDeclaration(const Token& nameToken,
         case ParsedExpressionType::CharArray: {
             return this->createArrayOfType<char>(size, values);
         }
+        case ParsedExpressionType::StructArray: {
+            return this->createStructArray(this->findSymbol(nameToken), values);
+        }
         default: {
             return this->createArrayOfType<bool>(size, values);
         }
     }
+}
+
+size_t Parser::getArraySize(const size_t parsedSize, const size_t valuesCount,
+    const Token& nameToken) const {
+    size_t size = parsedSize;
+    if (size == 0) {
+        size = valuesCount;
+    }
+    if (size == 0) {
+        throw this->createError("An array must have at least one element", nameToken);
+    }
+    if (valuesCount > size) {
+        throw this->createError("The array '" + nameToken.getTokenValue() + "' has size " +
+            std::to_string(size) + " but " + std::to_string(valuesCount) +
+            " values", nameToken);
+    }
+    return size;
 }
 
 size_t Parser::parseArraySize() {
@@ -817,7 +845,8 @@ size_t Parser::parseArraySize() {
     return size;
 }
 
-std::vector<ParsedExpression> Parser::parseArrayValues(const ParsedExpressionType elementType) {
+std::vector<ParsedExpression> Parser::parseArrayValues(const ParsedExpressionType elementType,
+    const ParsedStruct* structure) {
     std::vector<ParsedExpression> values;
     if (this->peek().getTokenType() == TokenType::StringLiteral) {
         const Token& token = this->advance();
@@ -838,7 +867,7 @@ std::vector<ParsedExpression> Parser::parseArrayValues(const ParsedExpressionTyp
         }
         const Token& valueToken = this->peek();
         const ParsedExpression value = this->parseExpression();
-        this->checkConversion(value, elementType, valueToken);
+        this->checkConversion(value, elementType, valueToken, structure);
         values.push_back(this->createCast(value, elementType));
     }
     this->advance();
@@ -857,11 +886,14 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
         throw this->createError("Cannot change the stream '" +
             symbol.getName() + "'", nameToken);
     }
-    if (this->peek().getTokenType() == TokenType::LeftBracket) {
-        return this->parseArrayAssignment(symbol, endType, end);
+    const bool isElement = this->peek().getTokenType() == TokenType::LeftBracket;
+    if (this->peek().getTokenType() == TokenType::Dot ||
+        (isStruct(symbol.getType()) && !isElement) ||
+        (symbol.getType() == ParsedExpressionType::StructArray && isElement)) {
+        return this->parsePlaceAssignment(symbol, endType, end);
     }
-    if (this->peek().getTokenType() == TokenType::Dot) {
-        return this->parseFieldAssignment(symbol, endType, end);
+    if (isElement) {
+        return this->parseArrayAssignment(symbol, endType, end);
     }
     if (isArray(symbol.getType())) {
         throw this->createError("Only one element of the array '" +
@@ -872,7 +904,7 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
     const TokenType binaryType = this->getBinaryType(operatorToken);
     const Token& valueToken = this->peek();
     ParsedExpression expression = this->parseAssignedValue(operatorToken);
-    this->checkConversion(expression, symbol.getType(), valueToken, symbol.getStructure());
+    this->checkConversion(expression, symbol.getType(), valueToken);
     if (binaryType != TokenType::Assign) {
         // a += 1 is the same as a = a + 1
         const Token binaryToken(binaryType, operatorToken.getTokenValue(),
@@ -881,14 +913,6 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
             this->createVariable(symbol), expression);
     }
     this->expect(endType, end);
-    if (isStruct(symbol.getType())) {
-        if (symbol.getStructure()->hasConstantField()) {
-            throw this->createError("The structure '" + symbol.getName() +
-                "' has a constant field and cannot be changed", nameToken);
-        }
-        return new ExpressionStatement<SemanticStruct*>(
-            this->createStructCopy(symbol, expression));
-    }
     return this->createAssignment(symbol, expression, false);
 }
 
@@ -931,7 +955,7 @@ ParsedExpression Parser::parseAssignedValue(const Token& operatorToken) {
 
 StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
     const TokenType endType, const std::string& end) {
-    ExpressionBase<size_t>* index = this->parseArrayIndex(symbol);
+    ExpressionBase<size_t>* index = this->parseArrayIndex(symbol.getName(), symbol.getType());
     const ParsedExpressionType elementType = getElementType(symbol.getType());
     const Token& operatorToken = this->advance();
     const TokenType binaryType = this->getBinaryType(operatorToken);
@@ -947,9 +971,8 @@ StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
     // is kept in a hidden variable in its own block
     const HeterogeneousVector<StatementBase> outerStatements = this->takeHiddenStatements();
     this->scope.enterBlock();
-    this->scope.declare("[index]", ParsedExpressionType::Size, true);
     VariableBase<size_t>* hiddenIndex =
-        this->createVariableOfType<size_t>(*this->scope.find("[index]"));
+        this->declareHiddenVariable<size_t>("[index]", ParsedExpressionType::Size);
 
     const Token& valueToken = this->peek();
     ParsedExpression expression = this->parseAssignedValue(operatorToken);
@@ -969,22 +992,70 @@ StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
     return new Block(statements);
 }
 
-StatementBase* Parser::parseFieldAssignment(const SemanticSymbol& symbol,
+StatementBase* Parser::parsePlaceAssignment(const SemanticSymbol& symbol,
     const TokenType endType, const std::string& end) {
-    const ParsedExpression field = this->parseChangedField(symbol);
+    const Token& nameToken = this->tokens[this->position - 1];
+    const ParsedPlace place = this->parseSymbolPlace(symbol, true);
+    if (isArray(place.type)) {
+        throw this->createError("Only one element of the array '" +
+            place.name + "' can be changed at a time", nameToken);
+    }
+
     const Token& operatorToken = this->advance();
     const TokenType binaryType = this->getBinaryType(operatorToken);
+    if (isStruct(place.type)) {
+        if (place.structure->hasConstantField()) {
+            throw this->createError("The structure '" + place.name +
+                "' has a constant field and cannot be changed", nameToken);
+        }
+        StatementBase* structCopy = this->parseStructCopy(place, operatorToken);
+        this->expect(endType, end);
+        return structCopy;
+    }
+    if (binaryType == TokenType::Assign) {
+        const Token& valueToken = this->peek();
+        const ParsedExpression expression = this->parseExpression();
+        this->checkConversion(expression, place.type, valueToken);
+        this->expect(endType, end);
+        return this->createPlaceAssignment(place, expression);
+    }
+
+    // a[f()].b += 1 must call f only once, so the address
+    // is kept in a hidden variable in its own block
+    const HeterogeneousVector<StatementBase> outerStatements = this->takeHiddenStatements();
+    this->scope.enterBlock();
+    ParsedPlace hiddenPlace = place;
+    VariableBase<StructAddress>* hiddenAddress =
+        this->declareHiddenVariable<StructAddress>("[address]", ParsedExpressionType::Struct);
+    hiddenPlace.address = hiddenAddress;
+
     const Token& valueToken = this->peek();
     ParsedExpression expression = this->parseAssignedValue(operatorToken);
-    this->checkConversion(expression, field.getType(), valueToken);
-    if (binaryType != TokenType::Assign) {
-        // a.b += 1 is the same as a.b = a.b + 1
-        const Token binaryToken(binaryType, operatorToken.getTokenValue(),
-            operatorToken.getRow(), operatorToken.getColumn());
-        expression = this->createBinary(binaryToken, field, expression);
-    }
+    this->checkConversion(expression, place.type, valueToken);
+    const Token binaryToken(binaryType, operatorToken.getTokenValue(),
+        operatorToken.getRow(), operatorToken.getColumn());
+    expression = this->createBinary(binaryToken,
+        this->createPlaceValue(hiddenPlace), expression);
     this->expect(endType, end);
-    return this->createFieldAssignment(field, expression);
+    this->scope.leaveBlock();
+
+    HeterogeneousVector<StatementBase> statements;
+    statements.pushBack(new Assignment<StructAddress>(hiddenAddress, place.address, true));
+    this->placeHiddenStatements(statements);
+    statements.pushBack(this->createPlaceAssignment(hiddenPlace, expression));
+    this->hiddenStatements = outerStatements;
+    return new Block(statements);
+}
+
+StatementBase* Parser::parseStructCopy(const ParsedPlace& place, const Token& operatorToken) {
+    if (operatorToken.getTokenType() != TokenType::Assign) {
+        throw this->createError("'" + operatorToken.getTokenValue() +
+            "' does not work with streams, arrays and structures", operatorToken);
+    }
+    const Token& valueToken = this->peek();
+    const ParsedExpression expression = this->parseExpression();
+    this->checkConversion(expression, place.type, valueToken, place.structure);
+    return this->createStructCopyStatement(this->createPlaceAddress(place), expression);
 }
 
 ExpressionBase<bool>* Parser::parseCondition() {
@@ -1232,9 +1303,10 @@ StatementBase* Parser::parseReturn() {
         case ParsedExpressionType::Struct: {
             // the variables of the function die, so the result is
             // copied in the structure given by the caller
-            return new Return<SemanticStruct*>(
-                this->createVariableOfType<SemanticStruct*>(symbol),
-                this->createStructCopy(*this->scope.find(RESULT_NAME), expression));
+            return new Return<StructAddress>(
+                this->createVariableOfType<StructAddress>(symbol),
+                this->createStructCopy(this->createVariableOfType<StructAddress>(
+                    *this->scope.find(RESULT_NAME)), expression));
         }
         default: {
             return this->createReturnOfType<bool>(symbol, expression);
@@ -1271,8 +1343,8 @@ StatementBase* Parser::parseCallStatement() {
                 this->createCallOfType<bool>(function, arguments));
         }
         case ParsedExpressionType::Struct: {
-            return new FunctionCallStatement<SemanticStruct*>(
-                this->createCallOfType<SemanticStruct*>(function, arguments));
+            return new FunctionCallStatement<StructAddress>(
+                this->createCallOfType<StructAddress>(function, arguments));
         }
         default: {
             return new FunctionCallStatement<void>(
@@ -1397,11 +1469,12 @@ ParsedExpression Parser::parseUnary() {
 }
 
 ParsedExpression Parser::parsePostfix() {
-    ParsedExpression expression = this->parsePrimary();
-    while (this->peek().getTokenType() == TokenType::Dot) {
-        expression = this->parseField(expression);
+    const Token& token = this->peek();
+    const ParsedExpression expression = this->parsePrimary();
+    if (this->peek().getTokenType() != TokenType::Dot) {
+        return expression;
     }
-    return expression;
+    return this->createPlaceValue(this->parsePlace(expression, token.getTokenValue(), false));
 }
 
 ParsedExpression Parser::parsePrimary() {
@@ -1453,7 +1526,11 @@ ParsedExpression Parser::parsePrimary() {
             // a copy because a hidden variable can be declared after it
             const SemanticSymbol symbol = this->findSymbol(token);
             if (this->peek().getTokenType() == TokenType::LeftBracket) {
-                return this->createElement(symbol, this->parseArrayIndex(symbol));
+                if (symbol.getType() == ParsedExpressionType::StructArray) {
+                    return this->createStructElement(symbol,
+                        this->parseArrayIndex(symbol.getName(), symbol.getType()));
+                }
+                return this->createElement(symbol, this->parseArrayIndex(symbol.getName(), symbol.getType()));
             }
             return this->createVariable(symbol);
         }
@@ -1483,29 +1560,71 @@ ParsedExpression Parser::parsePrimary() {
     }
 }
 
-ParsedExpression Parser::parseField(const ParsedExpression& structure) {
-    const Token& token = this->expect(TokenType::Dot, "'.'");
-    if (!isStruct(structure.getType())) {
+ParsedPlace Parser::parsePlace(const ParsedExpression& structure,
+    const std::string& name, const bool isChanged) {
+    ParsedPlace place;
+    place.name = name;
+    place.type = structure.getType();
+    place.structure = structure.getStructure();
+    place.address = structure.getStructExpression();
+    place.isConstant = structure.getIsConstant();
+    while (true) {
+        if (this->peek().getTokenType() == TokenType::Dot) {
+            this->parsePlaceField(place, isChanged);
+        } else if (this->peek().getTokenType() == TokenType::LeftBracket) {
+            this->parsePlaceElement(place);
+        } else {
+            return place;
+        }
+    }
+}
+
+void Parser::parsePlaceField(ParsedPlace& place, const bool isChanged) {
+    const Token& token = this->advance();
+    if (!isStruct(place.type)) {
         throw this->createError("'.' needs a structure on its left side", token);
     }
     const Token& nameToken = this->expect(TokenType::Identifier, "the name of a field");
-    const ParsedField* field = structure.getStructure()->findField(nameToken.getTokenValue());
+    const ParsedField* field = place.structure->findField(nameToken.getTokenValue());
     if (!field) {
-        throw this->createError("The structure '" + structure.getStructure()->getName() +
+        throw this->createError("The structure '" + place.structure->getName() +
             "' has no field '" + nameToken.getTokenValue() + "'", nameToken);
     }
-    return this->createField(structure.getStructExpression(), *field);
+    if (field->getIsConstant() && isChanged) {
+        throw this->createError("Cannot change the constant '" + field->getName() +
+            "'", nameToken);
+    }
+    place.name = field->getName();
+    place.type = field->getType();
+    place.structure = field->getStructure();
+    place.arraySize = field->getArraySize();
+    place.offset += field->getOffset();
+    // everything in a constant is a constant too
+    if (field->getIsConstant()) {
+        place.isConstant = true;
+    }
 }
 
-ParsedExpression Parser::parseChangedField(const SemanticSymbol& symbol) {
-    const ParsedExpression field = this->parseField(this->createVariable(symbol));
-    // the name of the field is the last read token
-    const Token& nameToken = this->tokens[this->position - 1];
-    if (symbol.getStructure()->findField(nameToken.getTokenValue())->getIsConstant()) {
-        throw this->createError("Cannot change the constant '" +
-            nameToken.getTokenValue() + "'", nameToken);
+void Parser::parsePlaceElement(ParsedPlace& place) {
+    ExpressionBase<size_t>* index = this->parseArrayIndex(place.name, place.type);
+    const ParsedExpressionType elementType = getElementType(place.type);
+    StructPart* element = new StructPart(place.address, place.offset, index,
+        place.arraySize, getTypeSize(elementType, place.structure));
+    this->program.addExpression(element);
+    place.address = element;
+    place.offset = 0;
+    place.type = elementType;
+    place.arraySize = 0;
+}
+
+ParsedPlace Parser::parseSymbolPlace(const SemanticSymbol& symbol, const bool isChanged) {
+    if (symbol.getType() == ParsedExpressionType::StructArray &&
+        this->peek().getTokenType() == TokenType::LeftBracket) {
+        return this->parsePlace(this->createStructElement(symbol,
+            this->parseArrayIndex(symbol.getName(), symbol.getType())),
+            symbol.getName(), isChanged);
     }
-    return field;
+    return this->parsePlace(this->createVariable(symbol), symbol.getName(), isChanged);
 }
 
 ParsedExpression Parser::parseSizeof() {
@@ -1526,6 +1645,7 @@ size_t Parser::parseSizeofType() {
     if (isStruct(type)) {
         return this->parseStructName()->getSize();
     }
+    // an array type has no count of elements
     const size_t size = getTypeSize(type);
     if (size == 0) {
         throw this->createError("sizeof does not work with this type", token);
@@ -1537,34 +1657,39 @@ size_t Parser::parseSizeofVariable() {
     const Token& nameToken = this->expect(TokenType::Identifier, "a type or a name");
     // a copy because a hidden variable can be declared after it
     const SemanticSymbol symbol = this->findSymbol(nameToken);
-    ParsedExpression expression = this->createVariable(symbol);
-    if (this->peek().getTokenType() == TokenType::LeftBracket) {
-        expression = this->createElement(symbol, this->parseArrayIndex(symbol));
-    }
-    if (this->peek().getTokenType() == TokenType::Dot) {
-        expression = this->parseField(expression);
+    ParsedExpressionType type = symbol.getType();
+    const ParsedStruct* structure = symbol.getStructure();
+    size_t arraySize = symbol.getArraySize();
+    if (this->peek().getTokenType() == TokenType::Dot || isStruct(type) ||
+        (type == ParsedExpressionType::StructArray &&
+            this->peek().getTokenType() == TokenType::LeftBracket)) {
+        const ParsedPlace place = this->parseSymbolPlace(symbol, false);
+        type = place.type;
+        structure = place.structure;
+        arraySize = place.arraySize;
+    } else if (this->peek().getTokenType() == TokenType::LeftBracket) {
+        this->parseArrayIndex(symbol.getName(), type);
+        type = getElementType(type);
     }
 
-    if (isStruct(expression.getType())) {
-        return expression.getStructure()->getSize();
-    }
-    if (isStream(expression.getType())) {
+    if (isStream(type)) {
         throw this->createError("sizeof does not work with streams", nameToken);
     }
-    if (!isArray(expression.getType())) {
-        return getTypeSize(expression.getType());
+    if (!isArray(type)) {
+        return getTypeSize(type, structure);
     }
-    if (symbol.getArraySize() == 0) {
+    if (arraySize == 0) {
         throw this->createError("The size of the parameter '" + symbol.getName() +
             "' is not known", nameToken);
     }
-    return symbol.getArraySize() * getTypeSize(getElementType(expression.getType()));
+    return arraySize * getTypeSize(getElementType(type), structure);
 }
 
-ExpressionBase<size_t>* Parser::parseArrayIndex(const SemanticSymbol& symbol) {
+ExpressionBase<size_t>* Parser::parseArrayIndex(const std::string& name,
+    const ParsedExpressionType type) {
     const Token& token = this->expect(TokenType::LeftBracket, "'['");
-    if (!isArray(symbol.getType())) {
-        throw this->createError("'" + symbol.getName() + "' is not an array", token);
+    if (!isArray(type)) {
+        throw this->createError("'" + name + "' is not an array", token);
     }
     const Token& indexToken = this->peek();
     const ParsedExpression index = this->parseExpression();
@@ -1610,7 +1735,7 @@ ParsedExpression Parser::parseCall(const Token& nameToken) {
             return ParsedExpression(this->createCallOfType<char>(function, arguments));
         }
         case ParsedExpressionType::Struct: {
-            return ParsedExpression(this->createCallOfType<SemanticStruct*>(function, arguments),
+            return ParsedExpression(this->createCallOfType<StructAddress>(function, arguments),
                 function.getReturnStructure(), false);
         }
         default: {
@@ -1677,9 +1802,9 @@ StatementBase* Parser::createHiddenArgument(const ParsedFunction& function,
     declaration->setPosition(nameToken.getRow(), nameToken.getColumn());
     this->hiddenStatements.pushBack(declaration);
 
-    VariableBase<SemanticStruct*>* variable =
-        this->createVariableOfType<SemanticStruct*>(*this->scope.find(name));
-    return new Assignment<SemanticStruct*>(variable, variable, true);
+    VariableBase<StructAddress>* variable =
+        this->createVariableOfType<StructAddress>(*this->scope.find(name));
+    return new Assignment<StructAddress>(variable, variable, true);
 }
 
 const ParsedFunction* Parser::findFunction(const std::string& name) const {
@@ -1736,7 +1861,7 @@ StatementBase* Parser::createFunction(const ParsedExpressionType returnType,
             return this->createFunctionOfType<bool>(functionParameters);
         }
         case ParsedExpressionType::Struct: {
-            return this->createFunctionOfType<SemanticStruct*>(functionParameters);
+            return this->createFunctionOfType<StructAddress>(functionParameters);
         }
         default: {
             return this->createFunctionOfType<void>(functionParameters);
@@ -1788,13 +1913,14 @@ ParameterBase* Parser::createParameter(const SemanticSymbol& symbol) {
         case ParsedExpressionType::SizeArray:
         case ParsedExpressionType::FloatArray:
         case ParsedExpressionType::CharArray:
-        case ParsedExpressionType::BoolArray: {
+        case ParsedExpressionType::BoolArray:
+        case ParsedExpressionType::StructArray: {
             return new Parameter<SemanticArrayBase*>(
                 this->createVariableOfType<SemanticArrayBase*>(symbol), symbol.getIsConstant());
         }
         case ParsedExpressionType::Struct: {
-            return new Parameter<SemanticStruct*>(
-                this->createVariableOfType<SemanticStruct*>(symbol), symbol.getIsConstant());
+            return new Parameter<StructAddress>(
+                this->createVariableOfType<StructAddress>(symbol), symbol.getIsConstant());
         }
         default: {
             return new Parameter<bool>(this->createVariableOfType<bool>(symbol),
@@ -1860,12 +1986,13 @@ ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
         case ParsedExpressionType::SizeArray:
         case ParsedExpressionType::FloatArray:
         case ParsedExpressionType::CharArray:
-        case ParsedExpressionType::BoolArray: {
+        case ParsedExpressionType::BoolArray:
+        case ParsedExpressionType::StructArray: {
             return ParsedExpression(this->createVariableOfType<SemanticArrayBase*>(symbol),
-                symbol.getType(), symbol.getIsConstant());
+                symbol.getType(), symbol.getIsConstant(), symbol.getStructure());
         }
         case ParsedExpressionType::Struct: {
-            return ParsedExpression(this->createVariableOfType<SemanticStruct*>(symbol),
+            return ParsedExpression(this->createVariableOfType<StructAddress>(symbol),
                 symbol.getStructure(), symbol.getIsConstant());
         }
         default: {
@@ -1887,7 +2014,7 @@ VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
         variable = new VariableChar(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, SemanticArrayBase*>::value) {
         variable = new VariableArray(symbol.getName(), symbol.getIndex());
-    } else if constexpr (std::is_same<T, SemanticStruct*>::value) {
+    } else if constexpr (std::is_same<T, StructAddress>::value) {
         variable = new VariableStruct(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, const StreamBase*>::value) {
         variable = new VariableStream(symbol.getName(), symbol.getIndex());
@@ -1896,6 +2023,13 @@ VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
     }
     this->program.addExpression(variable);
     return variable;
+}
+
+template <class T>
+VariableBase<T>* Parser::declareHiddenVariable(const std::string& name,
+    const ParsedExpressionType type) {
+    this->scope.declare(name, type, true);
+    return this->createVariableOfType<T>(*this->scope.find(name));
 }
 
 ParsedExpression Parser::createElement(const SemanticSymbol& symbol,
@@ -1928,69 +2062,198 @@ VariableArrayElement<T>* Parser::createElementOfType(const SemanticSymbol& symbo
     return element;
 }
 
-ParsedExpression Parser::createField(ExpressionBase<SemanticStruct*>* structure,
-    const ParsedField& field) {
-    switch (field.getType()) {
+ParsedExpression Parser::createStructElement(const SemanticSymbol& symbol,
+    ExpressionBase<size_t>* index) {
+    StructArrayElement* element = new StructArrayElement(
+        this->createVariableOfType<SemanticArrayBase*>(symbol), index,
+        symbol.getStructure()->getSize());
+    this->program.addExpression(element);
+    return ParsedExpression(element, symbol.getStructure(), symbol.getIsConstant());
+}
+
+ParsedExpression Parser::createPlaceValue(const ParsedPlace& place) {
+    if (isStruct(place.type)) {
+        return ParsedExpression(this->createPlaceAddress(place),
+            place.structure, place.isConstant);
+    }
+    if (isArray(place.type)) {
+        return this->createArrayView(place);
+    }
+    switch (place.type) {
         case ParsedExpressionType::Int: {
-            return ParsedExpression(this->createFieldOfType<int>(structure, field));
+            return ParsedExpression(this->createFieldOfType<int>(place));
         }
         case ParsedExpressionType::Size: {
-            return ParsedExpression(this->createFieldOfType<size_t>(structure, field));
+            return ParsedExpression(this->createFieldOfType<size_t>(place));
         }
         case ParsedExpressionType::Float: {
-            return ParsedExpression(this->createFieldOfType<float>(structure, field));
+            return ParsedExpression(this->createFieldOfType<float>(place));
         }
         case ParsedExpressionType::Char: {
-            return ParsedExpression(this->createFieldOfType<char>(structure, field));
+            return ParsedExpression(this->createFieldOfType<char>(place));
         }
         default: {
-            return ParsedExpression(this->createFieldOfType<bool>(structure, field));
+            return ParsedExpression(this->createFieldOfType<bool>(place));
         }
     }
 }
 
 template <class T>
-VariableStructField<T>* Parser::createFieldOfType(ExpressionBase<SemanticStruct*>* structure,
-    const ParsedField& field) {
-    VariableStructField<T>* variable = new VariableStructField<T>(
-        field.getName(), field.getOffset(), structure);
-    this->program.addExpression(variable);
-    return variable;
+VariableStructField<T>* Parser::createFieldOfType(const ParsedPlace& place) {
+    VariableStructField<T>* field = new VariableStructField<T>(
+        place.name, place.offset, place.address);
+    this->program.addExpression(field);
+    return field;
 }
 
-StatementBase* Parser::createFieldAssignment(const ParsedExpression& field,
-    const ParsedExpression& expression) {
-    switch (field.getType()) {
-        case ParsedExpressionType::Int: {
-            return this->createAssignmentOfType<int>(static_cast<VariableStructField<int>*>(
-                field.getIntExpression()), expression, false);
+ExpressionBase<StructAddress>* Parser::createPlaceAddress(const ParsedPlace& place) {
+    if (place.offset == 0) {
+        return place.address;
+    }
+    StructPart* part = new StructPart(place.address, place.offset);
+    this->program.addExpression(part);
+    return part;
+}
+
+ParsedExpression Parser::createArrayView(const ParsedPlace& place) {
+    this->hiddenCount += 1;
+    const std::string name = "[array " + std::to_string(this->hiddenCount) + "]";
+    this->scope.declare(name, place.type, place.isConstant, place.structure, place.arraySize);
+    this->hiddenStatements.pushBack(this->createArrayViewStatement(place));
+    VariableArrayField* array = new VariableArrayField(place.name,
+        this->scope.find(name)->getIndex(), place.address, place.offset, place.arraySize);
+    this->program.addExpression(array);
+    return ParsedExpression(array, place.type, place.isConstant, place.structure);
+}
+
+StatementBase* Parser::createArrayViewStatement(const ParsedPlace& place) {
+    const size_t elementSize = getTypeSize(getElementType(place.type), place.structure);
+    switch (place.type) {
+        case ParsedExpressionType::IntArray: {
+            return new ArrayViewDeclaration<int>(place.arraySize, elementSize);
         }
-        case ParsedExpressionType::Size: {
-            return this->createAssignmentOfType<size_t>(static_cast<VariableStructField<size_t>*>(
-                field.getSizeExpression()), expression, false);
+        case ParsedExpressionType::SizeArray: {
+            return new ArrayViewDeclaration<size_t>(place.arraySize, elementSize);
         }
-        case ParsedExpressionType::Float: {
-            return this->createAssignmentOfType<float>(static_cast<VariableStructField<float>*>(
-                field.getFloatExpression()), expression, false);
+        case ParsedExpressionType::FloatArray: {
+            return new ArrayViewDeclaration<float>(place.arraySize, elementSize);
         }
-        case ParsedExpressionType::Char: {
-            return this->createAssignmentOfType<char>(static_cast<VariableStructField<char>*>(
-                field.getCharExpression()), expression, false);
+        case ParsedExpressionType::CharArray: {
+            return new ArrayViewDeclaration<char>(place.arraySize, elementSize);
+        }
+        case ParsedExpressionType::StructArray: {
+            return new ArrayViewDeclaration<StructAddress>(place.arraySize, elementSize);
         }
         default: {
-            return this->createAssignmentOfType<bool>(static_cast<VariableStructField<bool>*>(
-                field.getBoolExpression()), expression, false);
+            return new ArrayViewDeclaration<bool>(place.arraySize, elementSize);
         }
     }
 }
 
-ExpressionBase<SemanticStruct*>* Parser::createStructCopy(const SemanticSymbol& symbol,
+StatementBase* Parser::createPlaceAssignment(const ParsedPlace& place,
     const ParsedExpression& expression) {
-    StructCopy* structCopy = new StructCopy(
-        this->createVariableOfType<SemanticStruct*>(symbol),
-        expression.getStructExpression(), symbol.getStructure()->getSize());
+    switch (place.type) {
+        case ParsedExpressionType::Int: {
+            return this->createAssignmentOfType<int>(
+                this->createFieldOfType<int>(place), expression, false);
+        }
+        case ParsedExpressionType::Size: {
+            return this->createAssignmentOfType<size_t>(
+                this->createFieldOfType<size_t>(place), expression, false);
+        }
+        case ParsedExpressionType::Float: {
+            return this->createAssignmentOfType<float>(
+                this->createFieldOfType<float>(place), expression, false);
+        }
+        case ParsedExpressionType::Char: {
+            return this->createAssignmentOfType<char>(
+                this->createFieldOfType<char>(place), expression, false);
+        }
+        default: {
+            return this->createAssignmentOfType<bool>(
+                this->createFieldOfType<bool>(place), expression, false);
+        }
+    }
+}
+
+ExpressionBase<StructAddress>* Parser::createStructCopy(
+    ExpressionBase<StructAddress>* destination, const ParsedExpression& source) {
+    StructCopy* structCopy = new StructCopy(destination,
+        source.getStructExpression(), source.getStructure()->getSize());
     this->program.addExpression(structCopy);
     return structCopy;
+}
+
+StatementBase* Parser::createStructCopyStatement(
+    ExpressionBase<StructAddress>* destination, const ParsedExpression& source) {
+    return new ExpressionStatement<StructAddress>(
+        this->createStructCopy(destination, source));
+}
+
+void Parser::addFieldValues(ExpressionBase<StructAddress>* address, const size_t offset,
+    const ParsedStruct& structure, HeterogeneousVector<StatementBase>& statements) {
+    for (size_t i = 0; i < structure.getFields().size(); i++) {
+        const ParsedField& field = structure.getFields()[i];
+        ParsedPlace place;
+        place.name = field.getName();
+        place.type = field.getType();
+        place.structure = field.getStructure();
+        place.address = address;
+        place.offset = offset + field.getOffset();
+        if (isStruct(place.type)) {
+            this->addFieldValues(address, place.offset, *place.structure, statements);
+            continue;
+        }
+        if (place.type == ParsedExpressionType::StructArray) {
+            statements.pushBack(this->createStructInitialization(
+                this->createPlaceAddress(place), field.getArraySize(), *place.structure));
+            continue;
+        }
+
+        if (isArray(place.type)) {
+            place.type = getElementType(place.type);
+        }
+        // the elements without a value stay zero
+        for (size_t j = 0; j < field.getValues().size(); j++) {
+            statements.pushBack(this->createPlaceAssignment(place, field.getValues()[j]));
+            place.offset += getTypeSize(place.type);
+        }
+    }
+}
+
+StatementBase* Parser::createStructInitialization(ExpressionBase<StructAddress>* firstStruct,
+    const size_t count, const ParsedStruct& structure) {
+    this->scope.enterBlock();
+    VariableBase<StructAddress>* current =
+        this->declareHiddenVariable<StructAddress>("[current]", ParsedExpressionType::Struct);
+    VariableBase<StructAddress>* end =
+        this->declareHiddenVariable<StructAddress>("[end]", ParsedExpressionType::Struct);
+    HeterogeneousVector<StatementBase> fieldValues;
+    this->addFieldValues(current, 0, structure, fieldValues);
+    this->scope.leaveBlock();
+    return new StructInitialization(firstStruct, current, end,
+        count, structure.getSize(), fieldValues);
+}
+
+StatementBase* Parser::createStructArray(const SemanticSymbol symbol,
+    const std::vector<ParsedExpression>& values) {
+    HeterogeneousVector<StatementBase> elementValues;
+    for (size_t i = 0; i < values.size(); i++) {
+        ExpressionBase<size_t>* index =
+            this->addExpression<size_t>(new ConstantSize(i)).getSizeExpression();
+        elementValues.pushBack(this->createStructCopyStatement(
+            this->createStructElement(symbol, index).getStructExpression(), values[i]));
+    }
+    // the other elements take the first values of the fields
+    if (values.size() < symbol.getArraySize()) {
+        ExpressionBase<size_t>* index =
+            this->addExpression<size_t>(new ConstantSize(values.size())).getSizeExpression();
+        elementValues.pushBack(this->createStructInitialization(
+            this->createStructElement(symbol, index).getStructExpression(),
+            symbol.getArraySize() - values.size(), *symbol.getStructure()));
+    }
+    return new StructArrayDeclaration(symbol.getArraySize(),
+        symbol.getStructure()->getSize(), elementValues);
 }
 
 template <class T>
@@ -2060,7 +2323,8 @@ StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
         case ParsedExpressionType::SizeArray:
         case ParsedExpressionType::FloatArray:
         case ParsedExpressionType::CharArray:
-        case ParsedExpressionType::BoolArray: {
+        case ParsedExpressionType::BoolArray:
+        case ParsedExpressionType::StructArray: {
             // only a parameter can point to an array of another function
             return new Assignment<SemanticArrayBase*>(
                 this->createVariableOfType<SemanticArrayBase*>(symbol),
@@ -2068,8 +2332,8 @@ StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
         }
         case ParsedExpressionType::Struct: {
             // only a parameter can point to a structure of another function
-            return new Assignment<SemanticStruct*>(
-                this->createVariableOfType<SemanticStruct*>(symbol),
+            return new Assignment<StructAddress>(
+                this->createVariableOfType<StructAddress>(symbol),
                 expression.getStructExpression(), isDeclaration);
         }
         default: {
@@ -2204,11 +2468,23 @@ ParsedExpression Parser::createInput(const Token& operatorToken,
         throw this->createError("Cannot change the constant '" +
             symbol.getName() + "'", nameToken);
     }
-    if (this->peek().getTokenType() == TokenType::LeftBracket) {
-        return this->createInputElement(stream, symbol);
+    const bool isElement = this->peek().getTokenType() == TokenType::LeftBracket;
+    if (this->peek().getTokenType() == TokenType::Dot ||
+        (isStruct(symbol.getType()) && !isElement) ||
+        (symbol.getType() == ParsedExpressionType::StructArray && isElement)) {
+        const ParsedPlace place = this->parseSymbolPlace(symbol, true);
+        if (isStruct(place.type)) {
+            throw this->createError("Only one field of the structure '" +
+                place.name + "' can be read at a time", nameToken);
+        }
+        if (isArray(place.type)) {
+            throw this->createError("Only one element of the array '" +
+                place.name + "' can be read at a time", nameToken);
+        }
+        return this->createInputPlace(stream, place);
     }
-    if (this->peek().getTokenType() == TokenType::Dot) {
-        return this->createInputField(stream, this->parseChangedField(symbol));
+    if (isElement) {
+        return this->createInputElement(stream, symbol);
     }
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
@@ -2236,10 +2512,6 @@ ParsedExpression Parser::createInput(const Token& operatorToken,
                 throw this->createError("Only one element of the array '" +
                     symbol.getName() + "' can be read at a time", nameToken);
             }
-            if (isStruct(symbol.getType())) {
-                throw this->createError("Only one field of the structure '" +
-                    symbol.getName() + "' can be read at a time", nameToken);
-            }
             throw this->createError("A stream cannot be read", nameToken);
         }
     }
@@ -2247,7 +2519,7 @@ ParsedExpression Parser::createInput(const Token& operatorToken,
 
 ParsedExpression Parser::createInputElement(const ParsedExpression& stream,
     const SemanticSymbol& symbol) {
-    ExpressionBase<size_t>* index = this->parseArrayIndex(symbol);
+    ExpressionBase<size_t>* index = this->parseArrayIndex(symbol.getName(), symbol.getType());
     switch (symbol.getType()) {
         case ParsedExpressionType::IntArray: {
             return this->createInputOfType<int>(stream,
@@ -2272,28 +2544,28 @@ ParsedExpression Parser::createInputElement(const ParsedExpression& stream,
     }
 }
 
-ParsedExpression Parser::createInputField(const ParsedExpression& stream,
-    const ParsedExpression& field) {
-    switch (field.getType()) {
+ParsedExpression Parser::createInputPlace(const ParsedExpression& stream,
+    const ParsedPlace& place) {
+    switch (place.type) {
         case ParsedExpressionType::Int: {
             return this->createInputOfType<int>(stream,
-                static_cast<VariableStructField<int>*>(field.getIntExpression()));
+                this->createFieldOfType<int>(place));
         }
         case ParsedExpressionType::Size: {
             return this->createInputOfType<size_t>(stream,
-                static_cast<VariableStructField<size_t>*>(field.getSizeExpression()));
+                this->createFieldOfType<size_t>(place));
         }
         case ParsedExpressionType::Float: {
             return this->createInputOfType<float>(stream,
-                static_cast<VariableStructField<float>*>(field.getFloatExpression()));
+                this->createFieldOfType<float>(place));
         }
         case ParsedExpressionType::Char: {
             return this->createInputOfType<char>(stream,
-                static_cast<VariableStructField<char>*>(field.getCharExpression()));
+                this->createFieldOfType<char>(place));
         }
         default: {
             return this->createInputOfType<bool>(stream,
-                static_cast<VariableStructField<bool>*>(field.getBoolExpression()));
+                this->createFieldOfType<bool>(place));
         }
     }
 }
