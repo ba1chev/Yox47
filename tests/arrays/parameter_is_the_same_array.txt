@@ -10,6 +10,7 @@ func_t void_t fillAndAdd(var arr_t int_t numbers, const size_t size) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var arr_t int_t a[4] = {};
     fillAndAdd(a, 4);
     for (var size_t i = 0; i < 4; i += 1) {

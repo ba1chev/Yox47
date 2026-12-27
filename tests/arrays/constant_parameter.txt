@@ -7,6 +7,7 @@ func_t int_t sum(const arr_t int_t numbers, const size_t size) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     const arr_t int_t a[3] = {1, 2, 3};
     var arr_t int_t b[] = {10, 20};
     cout << sum(a, 3) << ' ' << sum(b, 2) << '\n';

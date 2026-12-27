@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     const int_t n = 3;
     const arr_t int_t a[] = {n, n * n, -n, 'A', true, 1.9};
     const arr_t int_t b[] = {a[1], a[0] + 1};
