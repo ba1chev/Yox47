@@ -17,3 +17,7 @@ StatementBase* Block::clone() const {
 StatementType Block::getStatementType() const {
     return StatementType::Block;
 }
+
+void Block::compile(CodeGenerator& generator) {
+    this->compileStatements(this->blockBody, generator);
+}
