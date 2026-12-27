@@ -1,0 +1,6 @@
+func_t void_t f(const int_t a) {
+    a = 1;
+}
+func_t int_t main() {
+    return 0;
+}
