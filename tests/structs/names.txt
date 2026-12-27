@@ -1,0 +1,19 @@
+struct_t a {
+    var int_t a = 1;
+    var int_t y = 2;
+};
+
+func_t int_t a(const struct_t a a) {
+    return a.a;
+}
+
+func_t int_t main() {
+    var struct_t a a;
+    a.a = 1.5 * 4;
+    cout << a(a) << '\n';
+    {
+        var int_t a = 3;
+        cout << a << '\n';
+    }
+    return 0;
+}

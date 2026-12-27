@@ -1,0 +1,18 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t int_t main() {
+    var struct_t Point p;
+    var struct_t Point q;
+    p.x = 10;
+    p.y += p.x * 2;
+    p.x++;
+    q.y--;
+    cout << p.x << ' ' << p.y << ' ' << q.x << ' ' << q.y << '\n';
+    if (p.x > q.x && p.y == 22) {
+        cout << (p.x + q.x) / 2 << ' ' << -p.y << ' ' << (float_t)p.x / 2 << '\n';
+    }
+    return 0;
+}

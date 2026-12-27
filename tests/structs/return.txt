@@ -1,0 +1,32 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t struct_t Point create(const int_t x, const int_t y) {
+    var struct_t Point p;
+    p.x = x;
+    p.y = y;
+    return p;
+}
+
+func_t struct_t Point add(const struct_t Point a, const struct_t Point b) {
+    return create(a.x + b.x, a.y + b.y);
+}
+
+func_t struct_t Point change(var struct_t Point p) {
+    p.x = 100;
+    return p;
+}
+
+func_t int_t main() {
+    var struct_t Point a = create(3, 4);
+    const struct_t Point b = add(a, add(create(10, 20), a));
+    cout << b.x << ' ' << b.y << ' ' << create(7, 8).y << ' ' << add(a, b).x << '\n';
+    create(1, 1);
+    var struct_t Point c = change(a);
+    c.x++;
+    a = add(a, a);
+    cout << a.x << ' ' << a.y << ' ' << c.x << '\n';
+    return 0;
+}

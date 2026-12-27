@@ -1,0 +1,31 @@
+struct_t Bad {
+    var char_t a = 'a';
+    var size_t b = 0;
+    var char_t c = 'c';
+};
+
+struct_t Good {
+    var size_t b = 0;
+    var char_t a = 'a';
+    var char_t c = 'c';
+};
+
+struct_t Small {
+    var char_t a = 'a';
+    var bool_t b = true;
+    var char_t c = 'c';
+};
+
+func_t int_t main() {
+    var struct_t Bad bad;
+    var arr_t int_t numbers[3] = {};
+    const arr_t char_t text[] = "Yox47";
+    cout << sizeof(int_t) << sizeof(size_t) << sizeof(float_t) << sizeof(char_t) << sizeof(bool_t) << '\n';
+    cout << sizeof(struct_t Bad) << ' ' << sizeof(struct_t Good) << ' ' << sizeof(struct_t Small) << '\n';
+    cout << sizeof(bad) << ' ' << sizeof(bad.b) << ' ' << sizeof(bad.c) << '\n';
+    cout << sizeof(numbers) / sizeof(numbers[0]) << ' ' << sizeof(numbers) << ' ' << sizeof(text) << '\n';
+    var int_t size = sizeof(numbers[100]);
+    size += sizeof(size);
+    cout << size << '\n';
+    return 0;
+}

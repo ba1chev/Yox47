@@ -1,0 +1,15 @@
+struct_t Types {
+    var bool_t flag = 5 > 3;
+    var float_t half = 1 / 2.0;
+    var char_t letter = 65;
+    var size_t big = 10000000000;
+    var int_t small = -2147483648;
+};
+
+func_t int_t main() {
+    var struct_t Types t;
+    cout << t.flag << ' ' << t.half << ' ' << t.letter << ' ' << t.big << ' ' << t.small << '\n';
+    cin >> t.flag >> t.half >> t.letter >> t.big >> t.small;
+    cout << t.flag << ' ' << t.half << ' ' << t.letter << ' ' << t.big << ' ' << t.small << '\n';
+    return 0;
+}
