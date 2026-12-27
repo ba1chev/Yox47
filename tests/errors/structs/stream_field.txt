@@ -1,5 +1,5 @@
 struct_t A {
-    var istream_t a = cin;
+    var istream_t a;
 };
 
 func_t int_t main() {

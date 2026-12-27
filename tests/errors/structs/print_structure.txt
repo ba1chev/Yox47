@@ -4,6 +4,7 @@ struct_t A {
 };
 
 func_t int_t main() {
+    var ostream_t cout;
     var struct_t A a;
     cout << a;
     return 0;

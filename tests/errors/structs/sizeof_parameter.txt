@@ -1,4 +1,5 @@
 func_t void_t f(const arr_t int_t a) {
+    var ostream_t cout;
     cout << sizeof(a);
 }
 

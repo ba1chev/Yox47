@@ -1,2 +1,2 @@
-Expected a type or a name at row 2, column 20
+sizeof does not work with streams at row 3, column 20
 [exit 1]

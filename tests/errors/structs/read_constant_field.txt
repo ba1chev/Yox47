@@ -4,6 +4,7 @@ struct_t A {
 };
 
 func_t int_t main() {
+    var istream_t cin;
     var struct_t A a;
     cin >> a.str;
     return 0;
