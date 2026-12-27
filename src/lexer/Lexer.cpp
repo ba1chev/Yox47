@@ -296,6 +296,31 @@ Token Lexer::readSymbol() {
             }
             return Token(TokenType::Slash, value, startRow, startColumn);
         }
+        case '%': {
+            if (this->is.peek() == '=') {
+                this->advance();
+                return Token(TokenType::PercentAssign, "%=", startRow, startColumn);
+            }
+            return Token(TokenType::Percent, value, startRow, startColumn);
+        }
+        case '&': {
+            // a single & has no meaning in the language
+            if (this->is.peek() == '&') {
+                this->advance();
+                return Token(TokenType::And, "&&", startRow, startColumn);
+            }
+            throw createError("Unexpected symbol '" + value + "'",
+                startRow, startColumn);
+        }
+        case '|': {
+            // a single | has no meaning in the language
+            if (this->is.peek() == '|') {
+                this->advance();
+                return Token(TokenType::Or, "||", startRow, startColumn);
+            }
+            throw createError("Unexpected symbol '" + value + "'",
+                startRow, startColumn);
+        }
         case '(': {
             return Token(TokenType::LeftParen, value, startRow, startColumn);
         }
