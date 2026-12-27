@@ -23,6 +23,9 @@ private:
     const Token& expect(const TokenType tokenType, const std::string& expected);
     std::runtime_error createError(const std::string& message, const Token& token) const;
 
+    bool isTypeNext() const;
+    ParsedExpressionType parseType();
+
     // every method handles one priority
     // and calls the next one which is stronger
     ParsedExpression parseEquality();
@@ -37,10 +40,15 @@ private:
     ParsedExpression createNegation(const Token& operatorToken,
         const ParsedExpression& operand);
     ParsedExpression createNot(const ParsedExpression& operand);
+    ParsedExpression createCast(const ParsedExpression& operand,
+        const ParsedExpressionType newType);
 
     template <class T>
     ParsedExpression createBinaryOfType(const Token& operatorToken,
         ExpressionBase<T>* left, ExpressionBase<T>* right);
+    template <class T>
+    ParsedExpression createCastOfType(ExpressionBase<T>* operand,
+        const ParsedExpressionType newType);
     // giving the expression to the program
     template <class T>
     ParsedExpression addExpression(ExpressionBase<T>* expression);
