@@ -35,8 +35,6 @@ static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"break", TokenType::Break},
     {"continue", TokenType::Continue},
     {"return", TokenType::Return},
-    {"cin", TokenType::Cin},
-    {"cout", TokenType::Cout},
     {"open", TokenType::Open},
     {"sizeof", TokenType::Sizeof}
 };
