@@ -74,7 +74,7 @@ void Assignment<T, E>::compile(CodeGenerator& generator) {
     this->expression->compile(generator);
     generator.cast(getValueType<E>(), getValueType<T>());
     if (this->isDeclaration) {
-        generator.declareVariable(this->variable->getVariableIndex());
+        generator.declareVariable();
     } else {
         this->variable->compileAssignment(generator);
     }
