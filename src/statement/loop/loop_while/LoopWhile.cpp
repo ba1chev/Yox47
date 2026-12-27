@@ -5,9 +5,9 @@ LoopWhile::LoopWhile(ExpressionBase<bool>* conditionExpression,
     const HeterogeneousVector<StatementBase>& loopBody):
         LoopBase(conditionExpression, loopBody) {}
 
-StatementResult LoopWhile::execute() {
-    while (this->conditionExpression->evaluate()) {
-        const StatementResult result = this->executeStatements(this->loopBody);
+StatementResult LoopWhile::execute(SemanticCallStack& stack) {
+    while (this->conditionExpression->evaluate(stack)) {
+        const StatementResult result = this->executeStatements(this->loopBody, stack);
         // a continue needs no handling because the
         // rest of the body is already skipped
         if (result == StatementResult::Break) {
