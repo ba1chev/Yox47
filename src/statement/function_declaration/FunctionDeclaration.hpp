@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdexcept>
+#include <type_traits>
 
 #include "src/statement/StatementBase.h"
 #include "src/expression/variable/VariableBase.hpp"
@@ -31,7 +32,8 @@ FunctionDeclaration<T>::FunctionDeclaration(const HeterogeneousVector<ParameterB
     const HeterogeneousVector<StatementBase>& functionBody,
     VariableBase<T>* returnVariable):
         StatementBase() {
-    if (!returnVariable) {
+    // only a void function has no return variable
+    if (!std::is_void<T>::value && !returnVariable) {
         throw std::runtime_error("Nullptr detected");
     }
     this->parameters = parameters;
