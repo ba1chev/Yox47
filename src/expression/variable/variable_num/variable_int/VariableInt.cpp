@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
@@ -9,9 +7,9 @@
 VariableInt::VariableInt(const std::string& variableName,
     const size_t variableIndex): VariableNumBase(variableName, variableIndex) {}
     
-void VariableInt::printMethod() const {
-    std::cout << "[INT][NAME=" << this->variableName << "]";
-    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
+void VariableInt::write(std::ostream& os) const {
+    os << "[INT][NAME=" << this->variableName << "]";
+    os << "[INDEX=" << this->variableIndex << "]";
 }
 
 ExpressionBase<int>* VariableInt::clone() const {
