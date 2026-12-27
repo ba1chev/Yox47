@@ -9,9 +9,14 @@ func_t void_t iterativeDummyFunction(const int_t countOfIterations) {
     }
 }
 
+func_t float_t function1() {
+    return (float_t)3.14;
+}
+
 funct_t int_t main() {
     const int_t number = 47;
     var float_t result = castToFloat(number);
+    var int_t number1 = function1();
     iterativeDummyFunction((int_t)result);
     return 0;
 }
