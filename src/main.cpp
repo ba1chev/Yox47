@@ -1,3 +1,4 @@
+#include <string>
 #include <fstream>
 #include <iostream>
 
@@ -5,9 +6,15 @@
 #include "src/parser/Parser.h"
 
 
-int main() {
+int main(int argc, char** argv) {
     try {
-        std::ifstream ifs("src/test.txt");
+        // the program can be given as an argument
+        std::string fileName = "src/test.txt";
+        if (argc > 1) {
+            fileName = argv[1];
+        }
+
+        std::ifstream ifs(fileName);
         if (!ifs.is_open()) {
             throw std::runtime_error("File cannot be opened");
         }
