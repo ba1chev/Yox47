@@ -1,2 +1,2 @@
-'%' works only with int_t and size_t at row 2, column 17
+'%' works only with int_t and size_t at row 3, column 17
 [exit 1]

@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     cout << 99999999999999999999;
     return 0;
 }
