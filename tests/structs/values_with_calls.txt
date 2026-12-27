@@ -1,0 +1,31 @@
+func_t int_t next() {
+    cout << "next ";
+    return 7;
+}
+
+struct_t Id {
+    var int_t number = next();
+    const int_t step = 5;
+};
+
+struct_t Pair {
+    var struct_t Id first = {100};
+    var struct_t Id second;
+};
+
+func_t int_t say(const int_t x) {
+    cout << "say" << x << ' ';
+    return x;
+}
+
+func_t void_t print(const struct_t Pair p) {
+    cout << p.first.number << p.first.step << ' ' << p.second.number << p.second.step << '\n';
+}
+
+func_t int_t main() {
+    print({});
+    print({{say(1), say(2)}, {say(3)}});
+    var struct_t Pair p = {{say(4)}};
+    print(p);
+    return 0;
+}

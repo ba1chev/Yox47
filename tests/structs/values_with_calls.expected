@@ -1,0 +1,4 @@
+next 1005 75
+say1 say2 say3 12 35
+say4 next 45 75
+[exit 0]
