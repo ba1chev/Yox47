@@ -8,6 +8,7 @@
 class ConstantChar;
 class ConstantFloat;
 class ConstantInt;
+class ConstantSize;
 
 class ConstantBool: public ConstantNumBase<bool> {
 public:
@@ -17,6 +18,7 @@ public:
     operator ConstantInt() const;
     operator ConstantFloat() const;
     operator ConstantChar() const;
+    operator ConstantSize() const;
 
     void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
