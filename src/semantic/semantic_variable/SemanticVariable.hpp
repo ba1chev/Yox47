@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "src/semantic/semantic_variable/InputError.h"
 #include "src/semantic/semantic_variable/SemanticVariableBase.h"
 
 
@@ -116,7 +117,7 @@ void SemanticVariable<T>::read(std::istream& is) {
             is >> newValue;
         }
         if (!is) {
-            throw std::runtime_error("Invalid input");
+            throw InputError();
         }
         this->value = newValue;
     }
