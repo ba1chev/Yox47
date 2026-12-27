@@ -32,6 +32,8 @@ LoopFor<T>::LoopFor(const Assignment<T>& startAssignment,
 
 template <class T>
 StatementResult LoopFor<T>::execute(SemanticCallStack& stack) {
+    const size_t variablesCount = stack.getVariablesCount();
+    StatementResult loopResult = StatementResult::Normal;
     // the iterative assignment is executed after a continue as well
     for (this->startAssignment.execute(stack);
         this->conditionExpression->evaluate(stack);
@@ -41,10 +43,13 @@ StatementResult LoopFor<T>::execute(SemanticCallStack& stack) {
             break;
         }
         if (result == StatementResult::Return) {
-            return result;
+            loopResult = result;
+            break;
         }
     }
-    return StatementResult::Normal;
+    // a variable declared by the start assignment dies with the loop
+    stack.popVariablesTo(variablesCount);
+    return loopResult;
 }
 
 template <class T>
