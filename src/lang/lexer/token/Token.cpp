@@ -149,14 +149,6 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "RETURN";
             break;
         }
-        case TokenType::Cin: {
-            os << "CIN";
-            break;
-        }
-        case TokenType::Cout: {
-            os << "COUT";
-            break;
-        }
         case TokenType::Open: {
             os << "OPEN";
             break;
