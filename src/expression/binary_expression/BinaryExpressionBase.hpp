@@ -22,7 +22,7 @@ public:
     BinaryExpressionBase(ExpressionBase<T>* left, 
         const std::string& binaryOperator, ExpressionBase<T>* right);
 
-    void printMethod() const override;
+    void write(std::ostream& os) const override;
     ExpressionType getExpessionType() const override;
     virtual BinaryExpressionType getBinaryExpressionType() const = 0;
 };
@@ -40,9 +40,8 @@ BinaryExpressionBase<T, R>::BinaryExpressionBase(ExpressionBase<T>* left,
 }
 
 template <class T, class R>
-void BinaryExpressionBase<T, R>::printMethod() const {
-    this->left->printMethod();
-    this->right->printMethod();
+void BinaryExpressionBase<T, R>::write(std::ostream& os) const {
+    os << "(" << *this->left << " " << this->binaryOperator << " " << *this->right << ")";
 }
 
 template <class T, class R>
