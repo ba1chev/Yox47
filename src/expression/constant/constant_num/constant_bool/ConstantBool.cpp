@@ -1,6 +1,9 @@
 #include <iostream>
 
+#include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
+#include "src/expression/constant/constant_num/constant_float/ConstantFloat.h"
 
 
 ConstantBool::ConstantBool(const bool constantValue):
@@ -20,4 +23,16 @@ ExpressionBase<bool>* ConstantBool::clone() const {
 
 ConstantNumType ConstantBool::getConstantNumType() const {
     return ConstantNumType::Bool;
+}
+
+ConstantBool::operator ConstantInt() const {
+    return ConstantInt(int(this->constantValue));
+}
+
+ConstantBool::operator ConstantFloat() const {
+    return ConstantFloat(float(this->constantValue));
+}
+
+ConstantBool::operator ConstantChar() const {
+    return ConstantChar(char(this->constantValue));
 }
