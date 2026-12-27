@@ -637,10 +637,6 @@ StatementBase* Parser::parseStatementByToken() {
             }
             return this->parseAssignment(TokenType::Semicolon, "';'");
         }
-        case TokenType::Cin:
-        case TokenType::Cout: {
-            return this->parseStreamStatement();
-        }
         case TokenType::If: {
             return this->parseIf();
         }
@@ -1107,7 +1103,7 @@ ExpressionBase<bool>* Parser::parseCondition() {
 }
 
 ParsedExpression Parser::convertToBool(const ParsedExpression& expression, const Token& token) {
-    // cin >> a can be checked but cin alone cannot
+    // in >> a can be checked but in alone cannot
     if (isInputStream(expression.getType()) &&
         expression.getStreamExpression()->getExpessionType() == ExpressionType::StreamExpression) {
         return this->addExpression<bool>(
@@ -1551,12 +1547,6 @@ ParsedExpression Parser::parsePrimary() {
         }
         case TokenType::Open: {
             throw this->createError("open can be used only when a stream is declared", token);
-        }
-        case TokenType::Cin: {
-            return this->createConsoleStream(ParsedExpressionType::Istream);
-        }
-        case TokenType::Cout: {
-            return this->createConsoleStream(ParsedExpressionType::Ostream);
         }
         case TokenType::Sizeof: {
             return this->parseSizeof();
