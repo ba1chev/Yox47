@@ -56,6 +56,8 @@ private:
     StatementBase* parseDeclaration();
     // a stream without a value uses the console
     ParsedExpression parseDeclarationValue(const ParsedExpressionType type);
+    // reading open("...") and returning only the name of the file
+    std::string parseFileName(const ParsedExpressionType type);
     // an assignment ends with ; or with ) in the for loop
     StatementBase* parseAssignment(const TokenType endType, const std::string& end);
     StatementBase* parseIf();
