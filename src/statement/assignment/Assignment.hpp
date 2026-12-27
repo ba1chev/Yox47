@@ -19,7 +19,7 @@ public:
     Assignment(VariableBase<T>* variable,
         ExpressionBase<T>* expression);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
@@ -36,8 +36,8 @@ Assignment<T>::Assignment(VariableBase<T>* variable,
 }
 
 template <class T>
-StatementResult Assignment<T>::execute() {
-    this->variable->setVariableValue(this->expression->evaluate());
+StatementResult Assignment<T>::execute(SemanticCallStack& stack) {
+    this->variable->setVariableValue(this->expression->evaluate(stack));
     return StatementResult::Normal;
 }
 
