@@ -54,6 +54,8 @@ VariableNumBase<T>& VariableNumBase<T>::operator /= (const VariableNumBase& othe
     return *this;
 }
 
+// the operators below return a new object
+// which has to be deleted by the caller
 template <class T>
 VariableNumBase<T>* operator + (const VariableNumBase<T>& left, const VariableNumBase<T>& right) {
     VariableNumBase<T>* result = static_cast<VariableNumBase<T>*>(left.clone());
