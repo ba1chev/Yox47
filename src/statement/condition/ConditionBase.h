@@ -7,6 +7,7 @@
 
 class ConditionBase: public StatementBase {
 protected:
+    // used as a default body in the switch
     HeterogeneousVector<StatementBase> ifBody;
 
 public:
