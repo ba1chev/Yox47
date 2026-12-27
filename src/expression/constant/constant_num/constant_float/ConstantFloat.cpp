@@ -1,5 +1,8 @@
 #include <iostream>
 
+#include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
+#include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
 #include "src/expression/constant/constant_num/constant_float/ConstantFloat.h"
 
 
@@ -16,4 +19,16 @@ ExpressionBase<float>* ConstantFloat::clone() const {
 
 ConstantNumType ConstantFloat::getConstantNumType() const {
     return ConstantNumType::Float;
+}
+
+ConstantFloat::operator ConstantInt() const {
+    return ConstantInt(int(this->constantValue));
+}
+
+ConstantFloat::operator ConstantBool() const {
+    return ConstantBool(bool(this->constantValue));
+}
+
+ConstantFloat::operator ConstantChar() const {
+    return ConstantChar(char(this->constantValue));
 }
