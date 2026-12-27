@@ -1,0 +1,8 @@
+struct_t A {
+    var arr_t size_t a[1000000] = {};
+};
+
+func_t int_t main() {
+    var arr_t struct_t A b[1000] = {};
+    return 0;
+}

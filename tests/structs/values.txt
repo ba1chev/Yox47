@@ -1,0 +1,30 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t void_t print(const struct_t Point p) {
+    cout << p.x << ',' << p.y << ' ';
+}
+
+func_t struct_t Point move(var struct_t Point p, const int_t x) {
+    p.x += x;
+    print(p);
+    return {p.y, p.x};
+}
+
+func_t int_t main() {
+    var struct_t Point a = {5, 10};
+    const struct_t Point b = {a.x + 1};
+    const struct_t Point c = {};
+    print(a);
+    print(b);
+    print(c);
+    print({7, 8});
+    a = {a.y, a.x};
+    print(a);
+    print(move({1, 2}, 10));
+    print(move(move({}, 1), 1));
+    cout << move({3}, 1).y << '\n';
+    return 0;
+}

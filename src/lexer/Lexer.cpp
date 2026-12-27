@@ -351,6 +351,9 @@ Token Lexer::readSymbol() {
         case ']': {
             return Token(TokenType::RightBracket, value, startRow, startColumn);
         }
+        case '.': {
+            return Token(TokenType::Dot, value, startRow, startColumn);
+        }
         case ',': {
             return Token(TokenType::Comma, value, startRow, startColumn);
         }

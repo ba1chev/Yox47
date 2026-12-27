@@ -1,0 +1,13 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t void_t f(var struct_t Point p) {
+}
+
+func_t int_t main() {
+    const struct_t Point p;
+    f(p);
+    return 0;
+}

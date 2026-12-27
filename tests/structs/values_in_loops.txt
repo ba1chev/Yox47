@@ -1,0 +1,41 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+struct_t Row {
+    var arr_t int_t numbers[3] = {1, 1, 1};
+    var arr_t struct_t Point points[2] = {};
+};
+
+func_t int_t sum(var struct_t Row row) {
+    row.numbers[2] += 5;
+    row.points[1].x += 5;
+    return row.numbers[0] + row.numbers[1] + row.numbers[2] + row.points[1].x;
+}
+
+func_t struct_t Row same(const struct_t Row row) {
+    return row;
+}
+
+func_t int_t fall(const struct_t Point p) {
+    if (p.x == 0) {
+        return p.y;
+    }
+    return fall({p.x - 1, p.y + p.x}) + sum({{p.x}});
+}
+
+func_t int_t main() {
+    for (var struct_t Point p = {0, 3}; sum({{p.x}}) < 14; p = {p.x + 1, p.y}) {
+        cout << p.x << p.y << ' ' << sum({{1}}) << ' ';
+    }
+    var int_t i = 0;
+    while (i < 3 && sum(same({{i}, {{2}, {i}}})) + sum({}) < 100) {
+        cout << sum(same({{i}, {{2}, {i}}})) + sum({}) << ' ';
+        i++;
+    }
+    if (sum({{100}}) == 111 || sum({}) == 0) {
+        cout << fall({4, 0}) << '\n';
+    }
+    return 0;
+}

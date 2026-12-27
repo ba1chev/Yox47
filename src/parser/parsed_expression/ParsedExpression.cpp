@@ -33,9 +33,18 @@ ParsedExpression::ParsedExpression(ExpressionBase<const StreamBase*>* expression
 }
 
 ParsedExpression::ParsedExpression(ExpressionBase<SemanticArrayBase*>* expression,
-    const ParsedExpressionType type, const bool isConstant) {
+    const ParsedExpressionType type, const bool isConstant, const ParsedStruct* structure) {
     this->type = type;
     this->arrayExpression = expression;
+    this->structure = structure;
+    this->isConstant = isConstant;
+}
+
+ParsedExpression::ParsedExpression(ExpressionBase<StructAddress>* expression,
+    const ParsedStruct* structure, const bool isConstant) {
+    this->type = ParsedExpressionType::Struct;
+    this->structExpression = expression;
+    this->structure = structure;
     this->isConstant = isConstant;
 }
 
@@ -69,6 +78,14 @@ ExpressionBase<const StreamBase*>* ParsedExpression::getStreamExpression() const
 
 ExpressionBase<SemanticArrayBase*>* ParsedExpression::getArrayExpression() const {
     return this->arrayExpression;
+}
+
+ExpressionBase<StructAddress>* ParsedExpression::getStructExpression() const {
+    return this->structExpression;
+}
+
+const ParsedStruct* ParsedExpression::getStructure() const {
+    return this->structure;
 }
 
 bool ParsedExpression::getIsConstant() const {

@@ -1,0 +1,17 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+struct_t A {
+    const arr_t int_t numbers[2] = {1, 2};
+    var arr_t int_t values[2] = {};
+};
+
+func_t void_t f(const arr_t struct_t Point p) {
+}
+
+func_t int_t main() {
+    var arr_t struct_t A a[3] = {};
+    f(a);
+    return 0;
+}

@@ -8,6 +8,8 @@
 static const size_t MAX_FRAMES_COUNT = 1000;
 // the biggest offset which fits in one instruction
 static const size_t MAX_SHORT_OFFSET = 256;
+// the biggest offset from an address which every ldr and str can use
+static const size_t MAX_FIELD_OFFSET = 4095;
 
 static const std::string ZERO_ERROR = "Cannot divide by zero";
 static const std::string INT_ERROR = "Too big or too small number for int_t";
@@ -207,6 +209,11 @@ void CodeGenerator::jumpIfFalse(const std::string& label) {
     this->write("cbz w0, " + label);
 }
 
+void CodeGenerator::jumpIfDifferent(const std::string& label) {
+    this->write("cmp x0, x1");
+    this->write("b.ne " + label);
+}
+
 void CodeGenerator::jumpIfEqual(const ValueType type, const size_t number,
     const std::string& label) {
     // the value stays in x0 for the next case
@@ -308,23 +315,8 @@ void CodeGenerator::deleteOwners(const size_t count) {
     this->write("bl _yox47_delete_owners");
 }
 
-size_t CodeGenerator::createArray(const ValueType elementType, const size_t size) {
-    this->writeNumber("x0", size);
-    this->writeNumber("x1", size_t(1) << getElementShift(elementType));
-    this->write("bl _yox47_create_array");
-    this->declareVariable();
-    this->openOwners += 1;
-    return this->openVariables - 1;
-}
-
-void CodeGenerator::loadElement(const ValueType elementType, const size_t arrayIndex) {
-    this->writeVariable("ldr", "x2", arrayIndex);
-    this->write("ldr x3, [x2], #8");
-    this->write("cmp x0, x3");
-    this->write("b.hs " + this->getIndexErrorLabel());
-
-    const std::string address = getElementAddress(elementType);
-    switch (elementType) {
+void CodeGenerator::loadFrom(const ValueType type, const std::string& address) {
+    switch (type) {
         case ValueType::Size: {
             this->write("ldr x0, " + address);
             break;
@@ -345,14 +337,8 @@ void CodeGenerator::loadElement(const ValueType elementType, const size_t arrayI
     }
 }
 
-void CodeGenerator::storeElement(const ValueType elementType, const size_t arrayIndex) {
-    this->writeVariable("ldr", "x2", arrayIndex);
-    this->write("ldr x3, [x2], #8");
-    this->write("cmp x0, x3");
-    this->write("b.hs " + this->getIndexErrorLabel());
-
-    const std::string address = getElementAddress(elementType);
-    switch (elementType) {
+void CodeGenerator::storeTo(const ValueType type, const std::string& address) {
+    switch (type) {
         case ValueType::Size: {
             this->write("str x1, " + address);
             break;
@@ -367,6 +353,119 @@ void CodeGenerator::storeElement(const ValueType elementType, const size_t array
             break;
         }
     }
+}
+
+size_t CodeGenerator::createArray(const ValueType elementType, const size_t size) {
+    this->writeNumber("x0", size);
+    this->writeNumber("x1", size_t(1) << getElementShift(elementType));
+    this->write("bl _yox47_create_array");
+    this->declareVariable();
+    this->openOwners += 1;
+    return this->openVariables - 1;
+}
+
+void CodeGenerator::loadElement(const ValueType elementType, const size_t arrayIndex) {
+    this->writeVariable("ldr", "x2", arrayIndex);
+    // the size of the array and the address of its elements
+    this->write("ldp x3, x2, [x2]");
+    this->write("cmp x0, x3");
+    this->write("b.hs " + this->getIndexErrorLabel());
+    this->loadFrom(elementType, getElementAddress(elementType));
+}
+
+void CodeGenerator::storeElement(const ValueType elementType, const size_t arrayIndex) {
+    this->writeVariable("ldr", "x2", arrayIndex);
+    // the size of the array and the address of its elements
+    this->write("ldp x3, x2, [x2]");
+    this->write("cmp x0, x3");
+    this->write("b.hs " + this->getIndexErrorLabel());
+    this->storeTo(elementType, getElementAddress(elementType));
+}
+
+void CodeGenerator::createStruct(const size_t size) {
+    // the same memory as for an array of bytes
+    this->writeNumber("x0", size);
+    this->writeNumber("x1", 1);
+    this->write("bl _yox47_create_array");
+    // only the address is needed
+    this->write("ldr x0, [x0, #8]");
+    this->declareVariable();
+    this->openOwners += 1;
+}
+
+void CodeGenerator::createStructArray(const size_t size, const size_t structSize) {
+    this->writeNumber("x0", size);
+    this->writeNumber("x1", structSize);
+    this->write("bl _yox47_create_array");
+    this->declareVariable();
+    this->openOwners += 1;
+}
+
+void CodeGenerator::loadElementAddress(const size_t elementSize) {
+    this->write("cmp x0, x3");
+    this->write("b.hs " + this->getIndexErrorLabel());
+    this->writeNumber("x2", elementSize);
+    this->write("madd x0, x0, x2, x1");
+}
+
+void CodeGenerator::loadStructElement(const size_t structSize) {
+    this->write("ldp x3, x1, [x1]");
+    this->loadElementAddress(structSize);
+}
+
+void CodeGenerator::loadPartElement(const size_t arraySize, const size_t elementSize) {
+    this->writeNumber("x3", arraySize);
+    this->loadElementAddress(elementSize);
+}
+
+void CodeGenerator::addOffset(const size_t offset) {
+    if (offset == 0) {
+        return;
+    }
+    if (offset <= MAX_FIELD_OFFSET) {
+        this->write("add x0, x0, #" + std::to_string(offset));
+        return;
+    }
+    this->writeNumber("x9", offset);
+    this->write("add x0, x0, x9");
+}
+
+void CodeGenerator::createArrayView() {
+    // a place for the size and for the address
+    this->createStruct(16);
+}
+
+void CodeGenerator::loadArrayView(const size_t index, const size_t arraySize) {
+    this->write("mov x1, x0");
+    this->loadVariable(index);
+    this->writeNumber("x2", arraySize);
+    this->write("stp x2, x1, [x0]");
+}
+
+std::string CodeGenerator::getFieldAddress(const size_t offset) {
+    if (offset <= MAX_FIELD_OFFSET) {
+        return "[x0, #" + std::to_string(offset) + "]";
+    }
+    this->writeNumber("x9", offset);
+    return "[x0, x9]";
+}
+
+void CodeGenerator::loadField(const ValueType type, const size_t offset) {
+    this->loadFrom(type, this->getFieldAddress(offset));
+}
+
+void CodeGenerator::storeField(const ValueType type, const size_t offset) {
+    this->storeTo(type, this->getFieldAddress(offset));
+}
+
+void CodeGenerator::copyStruct(const size_t size) {
+    this->writeNumber("x2", size);
+    this->write("bl _memmove");
+}
+
+void CodeGenerator::clearStruct(const size_t size) {
+    this->writeNumber("x1", size);
+    this->write("bl _bzero");
 }
 
 void CodeGenerator::loadText(const std::string& text) {
@@ -906,11 +1005,12 @@ void CodeGenerator::finish(const void* mainFunction) {
     this->os << this->code;
     this->code = "";
 
-    // the size of every text and then its characters
-    this->os << "\n.section __TEXT,__const\n";
+    // every text is an array, its characters are after the address
+    this->os << "\n.section __DATA,__const\n";
     for (const std::pair<const std::string, std::string>& text : this->textLabels) {
         this->os << ".p2align 3\n" << text.second << ":\n";
         this->os << "    .quad " << text.first.size() << "\n";
+        this->os << "    .quad " << text.second << " + 16\n";
         for (size_t i = 0; i < text.first.size(); i++) {
             this->os << "    .byte " << int(text.first[i]) << "\n";
         }

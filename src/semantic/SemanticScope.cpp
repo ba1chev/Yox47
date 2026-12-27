@@ -18,12 +18,12 @@ void SemanticScope::leaveBlock() {
 }
 
 void SemanticScope::declare(const std::string& name, const ParsedExpressionType type,
-    const bool isConstant) {
+    const bool isConstant, const ParsedStruct* structure, const size_t arraySize) {
     if (this->isDeclaredInBlock(name)) {
         throw std::runtime_error("The name '" + name + "' is already declared");
     }
     this->symbols.push_back(SemanticSymbol(name, type,
-        isConstant, this->symbols.size()));
+        isConstant, this->symbols.size(), structure, arraySize));
 }
 
 bool SemanticScope::isDeclaredInBlock(const std::string& name) const {

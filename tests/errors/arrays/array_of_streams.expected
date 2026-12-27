@@ -1,2 +1,2 @@
-An array can hold only int_t, size_t, float_t, char_t or bool_t at row 2, column 15
+An array can hold only int_t, size_t, float_t, char_t, bool_t or struct_t at row 2, column 15
 [exit 1]

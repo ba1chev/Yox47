@@ -1,0 +1,16 @@
+struct_t Settings {
+    var arr_t char_t name[] = "build/tests/settings";
+};
+
+func_t int_t main() {
+    const struct_t Settings settings;
+    {
+        var ofstream_t out = open(settings.name);
+        out << 5 << ' ' << settings.name;
+    }
+    var ifstream_t in = open(settings.name);
+    var int_t number = 0;
+    in >> number;
+    cout << number << '\n';
+    return 0;
+}

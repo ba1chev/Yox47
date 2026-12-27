@@ -1,2 +1,2 @@
-Expected int_t, size_t, float_t, char_t, bool_t, istream_t, ostream_t, ifstream_t, ofstream_t or arr_t at row 2, column 9
+Expected int_t, size_t, float_t, char_t, bool_t, istream_t, ostream_t, ifstream_t, ofstream_t, arr_t or struct_t at row 2, column 9
 [exit 1]

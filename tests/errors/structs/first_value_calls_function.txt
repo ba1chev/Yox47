@@ -1,0 +1,18 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t struct_t Point f() {
+    var struct_t Point p;
+    return p;
+}
+
+struct_t B {
+    var int_t a = f().x;
+};
+
+func_t int_t main() {
+
+    return 0;
+}

@@ -1,0 +1,21 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+struct_t Shape {
+    var arr_t struct_t Point points[3] = {};
+};
+
+func_t int_t ask(const int_t index) {
+    cout << "ask" << index << ' ';
+    return index;
+}
+
+func_t int_t main() {
+    var arr_t struct_t Shape shapes[2] = {};
+    shapes[ask(1)].points[ask(2)].x += ask(5);
+    shapes[ask(0)].points[ask(1)].y++;
+    cout << shapes[1].points[2].x << shapes[0].points[1].y << '\n';
+    return 0;
+}

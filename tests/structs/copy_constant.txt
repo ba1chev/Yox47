@@ -1,0 +1,14 @@
+struct_t A {
+    var int_t number = 0;
+    const char_t str = 'a';
+};
+
+func_t int_t main() {
+    var struct_t A a;
+    a.number = 3;
+    const struct_t A b = a;
+    a.number = 4;
+    var struct_t A c = b;
+    cout << a.number << b.number << c.number << b.str << '\n';
+    return 0;
+}

@@ -1,0 +1,14 @@
+struct_t A {
+    var int_t number = 0;
+    const char_t str = 'a';
+};
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t int_t main() {
+    var struct_t A a;
+    var struct_t Point p = a;
+    return 0;
+}

@@ -1,0 +1,40 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t struct_t Point next(var struct_t Point p) {
+    p.x++;
+    return p;
+}
+
+func_t int_t main() {
+    var struct_t Point a;
+    var arr_t int_t numbers[3] = {next(a).x, next(a).x};
+    while (next(a).x < 6) {
+        const int_t i = next(a).y;
+        cout << a.x << i << ' ';
+    }
+    if (next(a).x == 0) {
+        cout << "wrong\n";
+    } else if (next(a).x == 8 && next(a).x == 9) {
+        cout << "else if\n";
+    }
+    for (var int_t i = next(a).x; i < next(a).x; i += next(a).y) {
+        numbers[next(a).x % 3] += next(a).x;
+        cout << i << ' ' << a.x << ' ';
+        if (a.x > 20) {
+            break;
+        }
+    }
+    switch (next(a).x % 2) {
+        case 0: {
+            cout << next(a).x;
+        }
+        default: {
+            cout << -next(a).x;
+        }
+    }
+    cout << '\n' << numbers[0] << ' ' << numbers[1] << ' ' << numbers[2] << '\n';
+    return 0;
+}

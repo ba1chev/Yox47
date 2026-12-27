@@ -1,0 +1,12 @@
+struct_t A {
+    var int_t number = 0;
+    const char_t str = 'a';
+};
+
+func_t int_t main() {
+    var struct_t A a;
+    var istream_t is;
+    is >> a.number;
+    cout << a.number << ' ' << a.str << ' ' << sizeof(a) << '\n';
+    return 0;
+}

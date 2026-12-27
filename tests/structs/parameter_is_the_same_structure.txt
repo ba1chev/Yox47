@@ -1,0 +1,21 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t void_t move(var struct_t Point p, const int_t step) {
+    p.x += step;
+    p.y += step;
+}
+
+func_t int_t sum(const struct_t Point p) {
+    return p.x + p.y;
+}
+
+func_t int_t main() {
+    var struct_t Point a;
+    move(a, 10);
+    move(a, 1);
+    cout << a.x << ' ' << a.y << ' ' << sum(a) << '\n';
+    return 0;
+}

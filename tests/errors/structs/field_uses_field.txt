@@ -1,0 +1,9 @@
+struct_t A {
+    var int_t a = 0;
+    var int_t b = a;
+};
+
+func_t int_t main() {
+
+    return 0;
+}

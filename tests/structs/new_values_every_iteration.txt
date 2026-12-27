@@ -1,0 +1,21 @@
+func_t int_t ask() {
+    cout << "ask ";
+    return 3;
+}
+
+struct_t Counter {
+    var int_t count = ask() + 1;
+};
+
+func_t int_t main() {
+    for (var int_t i = 0; i < 3; i++) {
+        var struct_t Counter counter;
+        counter.count += i;
+        cout << counter.count << '\n';
+    }
+    for (var struct_t Counter c; c.count > 2; c.count--) {
+        cout << c.count << ' ';
+    }
+    cout << '\n';
+    return 0;
+}

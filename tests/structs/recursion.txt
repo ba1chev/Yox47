@@ -1,0 +1,26 @@
+struct_t Fibonacci {
+    var size_t last = 0;
+    var size_t current = 1;
+};
+
+func_t struct_t Fibonacci calculate(const int_t n) {
+    var struct_t Fibonacci result;
+    if (n > 0) {
+        const struct_t Fibonacci previous = calculate(n - 1);
+        result.last = previous.current;
+        result.current = previous.last + previous.current;
+    }
+    return result;
+}
+
+func_t int_t count(const int_t n) {
+    if (n < 2) {
+        return calculate(n).last;
+    }
+    return count(n - 1) + calculate(n - 2).last;
+}
+
+func_t int_t main() {
+    cout << calculate(90).last << ' ' << count(20) << '\n';
+    return 0;
+}

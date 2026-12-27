@@ -4,6 +4,7 @@
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/stream/StreamBase.h"
+#include "src/semantic/semantic_struct/SemanticStruct.hpp"
 #include "src/semantic/semantic_array/SemanticArrayBase.h"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 #include "src/statement/function_declaration/FunctionDeclaration.hpp"
@@ -20,6 +21,7 @@ private:
     HeterogeneousVector<ExpressionBase<void>> voidExpressions;
     HeterogeneousVector<ExpressionBase<const StreamBase*>> streamExpressions;
     HeterogeneousVector<ExpressionBase<SemanticArrayBase*>> arrayExpressions;
+    HeterogeneousVector<ExpressionBase<StructAddress>> structExpressions;
     HeterogeneousVector<StatementBase> functions;
     // one of the functions above
     FunctionDeclaration<int>* mainFunction = nullptr;
@@ -41,6 +43,7 @@ public:
     void addExpression(ExpressionBase<void>* expression);
     void addExpression(ExpressionBase<const StreamBase*>* expression);
     void addExpression(ExpressionBase<SemanticArrayBase*>* expression);
+    void addExpression(ExpressionBase<StructAddress>* expression);
     void addFunction(StatementBase* function);
     void setMainFunction(FunctionDeclaration<int>* mainFunction);
 

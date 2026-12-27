@@ -1,2 +1,2 @@
-'+' does not work with streams and arrays at row 3, column 15
+'+' does not work with streams, arrays and structures at row 3, column 15
 [exit 1]

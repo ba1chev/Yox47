@@ -1,5 +1,6 @@
 #pragma once
 
+#include <list>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -9,12 +10,17 @@
 #include "src/lexer/token/Token.h"
 #include "src/semantic/SemanticScope.h"
 #include "src/statement/StatementBase.h"
+#include "src/parser/parsed_struct/ParsedPlace.h"
+#include "src/parser/parsed_struct/ParsedField.h"
+#include "src/parser/parsed_struct/ParsedStruct.h"
 #include "src/expression/variable/VariableBase.hpp"
 #include "src/parser/parsed_function/ParsedFunction.h"
 #include "src/expression/function_call/FunctionCall.hpp"
+#include "src/semantic/semantic_struct/SemanticStruct.hpp"
 #include "src/parser/parsed_expression/ParsedExpression.h"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 #include "src/statement/function_declaration/parameter/ParameterBase.h"
+#include "src/expression/variable/variable_struct_field/VariableStructField.hpp"
 #include "src/expression/variable/variable_array_element/VariableArrayElement.hpp"
 
 
@@ -26,6 +32,14 @@ private:
     Program program;
     SemanticScope scope;
     std::vector<ParsedFunction> functions;
+    // a list because the symbols keep pointers to the structures
+    std::list<ParsedStruct> structures;
+    // copies of the structures, their fields have the values from {1, 2}
+    std::list<ParsedStruct> structValues;
+    // the places for the structures returned by the called functions
+    // declared before the statement which needs them
+    HeterogeneousVector<StatementBase> hiddenStatements;
+    size_t hiddenCount = 0;
     // the function whose body is being read
     const ParsedFunction* currentFunction = nullptr;
     // how many loops and switches are open at the moment
@@ -43,9 +57,17 @@ private:
     // the type after arr_t
     ParsedExpressionType parseElementType();
     ParsedExpressionType parseReturnType();
-    // a stream cannot be converted to anything else
+    // the name after struct_t
+    const ParsedStruct* parseStructName();
+    // the structure is needed only if the new type is a structure
     void checkConversion(const ParsedExpression& expression,
-        const ParsedExpressionType newType, const Token& token) const;
+        const ParsedExpressionType newType, const Token& token,
+        const ParsedStruct* structure = nullptr) const;
+
+    // a structure must be written above everything which uses it
+    void parseStruct();
+    void parseStructField(ParsedStruct& structure);
+    void checkStructSize(const size_t size, const Token& token) const;
 
     // the headers are read first so a function
     // can call another one written below it
@@ -64,15 +86,32 @@ private:
     // open("...") or open(name), where name is an array of char_t
     StatementBase* parseOpen(const ParsedExpressionType type);
     StatementBase* parseArrayDeclaration(const Token& nameToken,
-        const ParsedExpressionType type, const bool isConstant);
+        const ParsedExpressionType type, const ParsedStruct* structure,
+        const bool isConstant);
+    StatementBase* parseStructDeclaration(const Token& nameToken,
+        const ParsedStruct* structure, const bool isConstant);
     // zero means that the size is the count of the values
     size_t parseArraySize();
     // the values between { and } or the symbols of a text
-    std::vector<ParsedExpression> parseArrayValues(const ParsedExpressionType elementType);
+    std::vector<ParsedExpression> parseArrayValues(const ParsedExpressionType elementType,
+        const ParsedStruct* structure);
+    // {1, 2}, the other fields take their first values
+    ParsedExpression parseStructValues(const ParsedStruct& structure);
+    // the value of a field or of a variable, it is already checked
+    // only for a structure it can be {1, 2}
+    ParsedExpression parseValue(const ParsedExpressionType type,
+        const ParsedStruct* structure);
+    // the size of an array when its values are known
+    size_t getArraySize(const size_t parsedSize, const size_t valuesCount,
+        const Token& nameToken) const;
     // an assignment ends with ; or with ) in the for loop
     StatementBase* parseAssignment(const TokenType endType, const std::string& end);
     StatementBase* parseArrayAssignment(const SemanticSymbol symbol,
         const TokenType endType, const std::string& end);
+    // changing a structure or something in it
+    StatementBase* parsePlaceAssignment(const SemanticSymbol& symbol,
+        const TokenType endType, const std::string& end);
+    StatementBase* parseStructCopy(const ParsedPlace& place, const Token& operatorToken);
     // += is Plus and so on, only = stays the same
     TokenType getBinaryType(const Token& operatorToken) const;
     // the value after = or 1 for ++ and --
@@ -108,14 +147,38 @@ private:
     ParsedExpression parseAddition();
     ParsedExpression parseMultiplication();
     ParsedExpression parseUnary();
+    // the fields and the elements after a structure
+    ParsedExpression parsePostfix();
     ParsedExpression parsePrimary();
+    // going forward while the next token is . or [
+    // an error if a constant field must be changed
+    ParsedPlace parsePlace(const ParsedExpression& structure,
+        const std::string& name, const bool isChanged);
+    void parsePlaceField(ParsedPlace& place, const bool isChanged);
+    void parsePlaceElement(ParsedPlace& place);
+    // the first name must be a structure or an array of structures
+    ParsedPlace parseSymbolPlace(const SemanticSymbol& symbol, const bool isChanged);
+    // sizeof(type) or sizeof(variable), the variable is not used
+    ParsedExpression parseSizeof();
+    size_t parseSizeofType();
+    size_t parseSizeofVariable();
     // a number which does not fit in int_t
     ParsedExpression createBigNumber(const Token& token);
     ParsedExpression parseCall(const Token& nameToken);
     // the expression between [ and ]
-    ExpressionBase<size_t>* parseArrayIndex(const SemanticSymbol& symbol);
+    ExpressionBase<size_t>* parseArrayIndex(const std::string& name,
+        const ParsedExpressionType type);
     // every argument declares one parameter
     HeterogeneousVector<StatementBase> parseArguments(const ParsedFunction& function,
+        const Token& nameToken);
+
+    // forgetting the hidden statements and returning them
+    HeterogeneousVector<StatementBase> takeHiddenStatements();
+    // moving them before the statement which needs them
+    void placeHiddenStatements(HeterogeneousVector<StatementBase>& statements);
+    // the last argument of a function which returns a structure
+    // is the place where the function copies its result
+    StatementBase* createHiddenArgument(const ParsedFunction& function,
         const Token& nameToken);
 
     const SemanticSymbol& findSymbol(const Token& nameToken) const;
@@ -132,6 +195,36 @@ private:
         ExpressionBase<size_t>* index, const ParsedExpression& expression);
     StatementBase* createAssignment(const SemanticSymbol& symbol,
         const ParsedExpression& expression, const bool isDeclaration);
+    // array[index] when the elements are structures
+    ParsedExpression createStructElement(const SemanticSymbol& symbol,
+        ExpressionBase<size_t>* index);
+    ParsedExpression createPlaceValue(const ParsedPlace& place);
+    ExpressionBase<StructAddress>* createPlaceAddress(const ParsedPlace& place);
+    // a hidden variable for a whole array from a structure
+    ParsedExpression createArrayView(const ParsedPlace& place);
+    StatementBase* createArrayViewStatement(const ParsedPlace& place);
+    StatementBase* createPlaceAssignment(const ParsedPlace& place,
+        const ParsedExpression& expression);
+    // destination = source for whole structures
+    ExpressionBase<StructAddress>* createStructCopy(ExpressionBase<StructAddress>* destination,
+        const ParsedExpression& source);
+    StatementBase* createStructCopyStatement(ExpressionBase<StructAddress>* destination,
+        const ParsedExpression& source);
+    // {1, 2} as an expression with a hidden structure
+    ExpressionBase<StructAddress>* createStructValue(const ParsedExpression& values);
+    // the statements which give all fields their first values
+    // in an expression all hidden variables must be declared before it
+    void addFieldValues(ExpressionBase<StructAddress>* address, const size_t offset,
+        const ParsedStruct& structure, const bool isInExpression,
+        HeterogeneousVector<StatementBase>& statements);
+    // the value can be {1, 2} or another structure
+    void addStructValue(const ParsedPlace& place, const ParsedExpression& value,
+        const bool isInExpression, HeterogeneousVector<StatementBase>& statements);
+    StatementBase* createStructInitialization(ExpressionBase<StructAddress>* firstStruct,
+        const size_t count, const ParsedStruct& structure, const bool isInExpression);
+    // the symbol is a copy because hidden variables are declared after it
+    StatementBase* createStructArray(const SemanticSymbol symbol,
+        const std::vector<ParsedExpression>& values);
     ParsedExpression createBinary(const Token& operatorToken,
         const ParsedExpression& left, const ParsedExpression& right);
     ParsedExpression createOutput(const Token& operatorToken,
@@ -140,6 +233,8 @@ private:
         const ParsedExpression& stream);
     ParsedExpression createInputElement(const ParsedExpression& stream,
         const SemanticSymbol& symbol);
+    ParsedExpression createInputPlace(const ParsedExpression& stream,
+        const ParsedPlace& place);
     // both sides must be bool
     ParsedExpression createLogical(const TokenType operatorType,
         const ParsedExpression& left, const ParsedExpression& right);
@@ -150,9 +245,15 @@ private:
 
     template <class T>
     VariableBase<T>* createVariableOfType(const SemanticSymbol& symbol);
+    // declaring a variable with this name and returning it
+    template <class T>
+    VariableBase<T>* declareHiddenVariable(const std::string& name,
+        const ParsedExpressionType type);
     template <class T>
     VariableArrayElement<T>* createElementOfType(const SemanticSymbol& symbol,
         ExpressionBase<size_t>* index);
+    template <class T>
+    VariableStructField<T>* createFieldOfType(const ParsedPlace& place);
     template <class T>
     StatementBase* createArrayOfType(const size_t size,
         const std::vector<ParsedExpression>& values);

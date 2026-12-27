@@ -1,0 +1,5 @@
+ask 4
+ask 5
+ask 6
+ask 4 3 
+[exit 0]

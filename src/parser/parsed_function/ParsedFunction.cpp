@@ -4,6 +4,7 @@
 
 
 ParsedFunction::ParsedFunction(const std::string& name, const ParsedExpressionType returnType,
+    const ParsedStruct* returnStructure,
     const std::vector<SemanticSymbol>& parameters,
     StatementBase* function, const size_t bodyPosition) {
     if (!function) {
@@ -11,6 +12,7 @@ ParsedFunction::ParsedFunction(const std::string& name, const ParsedExpressionTy
     }
     this->name = name;
     this->returnType = returnType;
+    this->returnStructure = returnStructure;
     this->parameters = parameters;
     this->function = function;
     this->bodyPosition = bodyPosition;
@@ -22,6 +24,10 @@ const std::string& ParsedFunction::getName() const {
 
 ParsedExpressionType ParsedFunction::getReturnType() const {
     return this->returnType;
+}
+
+const ParsedStruct* ParsedFunction::getReturnStructure() const {
+    return this->returnStructure;
 }
 
 const std::vector<SemanticSymbol>& ParsedFunction::getParameters() const {
