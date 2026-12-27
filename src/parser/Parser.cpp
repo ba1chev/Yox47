@@ -7,6 +7,7 @@
 #include "src/statement/return/Return.hpp"
 #include "src/statement/continue/Continue.h"
 #include "src/statement/loop/loop_for/LoopFor.h"
+#include "src/statement/stream_open/StreamOpen.h"
 #include "src/statement/assignment/Assignment.hpp"
 #include "src/statement/loop/loop_while/LoopWhile.h"
 #include "src/expression/stream/stream_is/StreamIs.h"
@@ -57,7 +58,19 @@ static ExpressionBase<T>* getExpressionOfType(const ParsedExpression& expression
     }
 }
 
+static bool isInputStream(const ParsedExpressionType type) {
+    return type == ParsedExpressionType::Istream || type == ParsedExpressionType::Ifstream;
+}
+
+static bool isOutputStream(const ParsedExpressionType type) {
+    return type == ParsedExpressionType::Ostream || type == ParsedExpressionType::Ofstream;
+}
+
 static bool isStream(const ParsedExpressionType type) {
+    return isInputStream(type) || isOutputStream(type);
+}
+
+static bool isConsoleStream(const ParsedExpressionType type) {
     return type == ParsedExpressionType::Istream || type == ParsedExpressionType::Ostream;
 }
 
@@ -102,7 +115,9 @@ bool Parser::isTypeNext() const {
         case TokenType::BoolType:
         case TokenType::VoidType:
         case TokenType::IstreamType:
-        case TokenType::OstreamType: {
+        case TokenType::OstreamType:
+        case TokenType::IfstreamType:
+        case TokenType::OfstreamType: {
             return true;
         }
         default: {
@@ -132,10 +147,16 @@ ParsedExpressionType Parser::parseType() {
         case TokenType::OstreamType: {
             return ParsedExpressionType::Ostream;
         }
+        case TokenType::IfstreamType: {
+            return ParsedExpressionType::Ifstream;
+        }
+        case TokenType::OfstreamType: {
+            return ParsedExpressionType::Ofstream;
+        }
         default: {
             // void_t is only a result of a function
             throw this->createError("Expected int_t, float_t, char_t, bool_t, "
-                "istream_t or ostream_t", token);
+                "istream_t, ostream_t, ifstream_t or ofstream_t", token);
         }
     }
 }
@@ -156,6 +177,11 @@ ParsedExpressionType Parser::parseReturnType() {
 void Parser::checkConversion(const ParsedExpression& expression,
     const ParsedExpressionType newType, const Token& token) const {
     if (expression.getType() == newType) {
+        return;
+    }
+    // a file can be used as any other stream in the same direction
+    if ((newType == ParsedExpressionType::Istream && isInputStream(expression.getType())) ||
+        (newType == ParsedExpressionType::Ostream && isOutputStream(expression.getType()))) {
         return;
     }
     if (isStream(expression.getType()) || isStream(newType)) {
@@ -367,6 +393,19 @@ StatementBase* Parser::parseDeclaration() {
         throw this->createError("The name '" + name + "' is already declared", nameToken);
     }
 
+    // a file is opened every time when the declaration is executed
+    if (this->peek().getTokenType() == TokenType::Assign &&
+        this->tokens[this->position + 1].getTokenType() == TokenType::Open) {
+        this->advance();
+        const std::string fileName = this->parseFileName(type);
+        this->expect(TokenType::Semicolon, "';'");
+        this->scope.declare(name, type, isConstant);
+        if (isInputStream(type)) {
+            return new StreamOpen(fileName, StreamType::Ifs);
+        }
+        return new StreamOpen(fileName, StreamType::Ofs);
+    }
+
     const ParsedExpression expression = this->parseDeclarationValue(type);
     this->expect(TokenType::Semicolon, "';'");
     // declaring after the expression so it cannot use the new name
@@ -375,7 +414,7 @@ StatementBase* Parser::parseDeclaration() {
 }
 
 ParsedExpression Parser::parseDeclarationValue(const ParsedExpressionType type) {
-    if (isStream(type) && this->peek().getTokenType() == TokenType::Semicolon) {
+    if (isConsoleStream(type) && this->peek().getTokenType() == TokenType::Semicolon) {
         return this->createConsoleStream(type);
     }
     this->expect(TokenType::Assign, "'='");
@@ -383,6 +422,18 @@ ParsedExpression Parser::parseDeclarationValue(const ParsedExpressionType type) 
     const ParsedExpression expression = this->parseExpression();
     this->checkConversion(expression, type, valueToken);
     return expression;
+}
+
+std::string Parser::parseFileName(const ParsedExpressionType type) {
+    const Token& token = this->advance();
+    if (!isStream(type) || isConsoleStream(type)) {
+        throw this->createError("open works only with ifstream_t and ofstream_t", token);
+    }
+    this->expect(TokenType::LeftParen, "'('");
+    const std::string fileName = this->expect(TokenType::StringLiteral,
+        "a file name in quotes").getTokenValue();
+    this->expect(TokenType::RightParen, "')'");
+    return fileName;
 }
 
 StatementBase* Parser::parseAssignment(const TokenType endType, const std::string& end) {
@@ -799,6 +850,12 @@ ParsedExpression Parser::parsePrimary() {
         case TokenType::BoolLiteral: {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
+        case TokenType::StringLiteral: {
+            throw this->createError("A text can be used only in open", token);
+        }
+        case TokenType::Open: {
+            throw this->createError("open can be used only when a stream is declared", token);
+        }
         case TokenType::Cin: {
             return this->createConsoleStream(ParsedExpressionType::Istream);
         }
@@ -818,6 +875,9 @@ ParsedExpression Parser::parsePrimary() {
                 this->expect(TokenType::RightParen, "')'");
                 const ParsedExpression operand = this->parseUnary();
                 this->checkConversion(operand, newType, token);
+                if (isStream(newType)) {
+                    return ParsedExpression(operand.getStreamExpression(), newType);
+                }
                 return this->createCast(operand, newType);
             }
             // the brackets start again from the weakest priority
@@ -967,7 +1027,9 @@ ParameterBase* Parser::createParameter(const SemanticSymbol& symbol) {
                 symbol.getIsConstant());
         }
         case ParsedExpressionType::Istream:
-        case ParsedExpressionType::Ostream: {
+        case ParsedExpressionType::Ostream:
+        case ParsedExpressionType::Ifstream:
+        case ParsedExpressionType::Ofstream: {
             return new Parameter<const StreamBase*>(
                 this->createVariableOfType<const StreamBase*>(symbol), symbol.getIsConstant());
         }
@@ -1019,7 +1081,9 @@ ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
             return ParsedExpression(this->createVariableOfType<char>(symbol));
         }
         case ParsedExpressionType::Istream:
-        case ParsedExpressionType::Ostream: {
+        case ParsedExpressionType::Ostream:
+        case ParsedExpressionType::Ifstream:
+        case ParsedExpressionType::Ofstream: {
             return ParsedExpression(
                 this->createVariableOfType<const StreamBase*>(symbol), symbol.getType());
         }
@@ -1063,7 +1127,9 @@ StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
                 this->createVariableOfType<char>(symbol), expression, isDeclaration);
         }
         case ParsedExpressionType::Istream:
-        case ParsedExpressionType::Ostream: {
+        case ParsedExpressionType::Ostream:
+        case ParsedExpressionType::Ifstream:
+        case ParsedExpressionType::Ofstream: {
             return new Assignment<const StreamBase*>(
                 this->createVariableOfType<const StreamBase*>(symbol),
                 expression.getStreamExpression(), isDeclaration);
@@ -1142,8 +1208,8 @@ ParsedExpression Parser::createBinary(const Token& operatorToken,
 
 ParsedExpression Parser::createOutput(const Token& operatorToken,
     const ParsedExpression& stream) {
-    if (stream.getType() != ParsedExpressionType::Ostream) {
-        throw this->createError("'<<' needs an ostream_t on its left side", operatorToken);
+    if (!isOutputStream(stream.getType())) {
+        throw this->createError("'<<' needs an output stream on its left side", operatorToken);
     }
     const Token& valueToken = this->peek();
     const ParsedExpression expression = this->parseAddition();
@@ -1168,8 +1234,8 @@ ParsedExpression Parser::createOutput(const Token& operatorToken,
 
 ParsedExpression Parser::createInput(const Token& operatorToken,
     const ParsedExpression& stream) {
-    if (stream.getType() != ParsedExpressionType::Istream) {
-        throw this->createError("'>>' needs an istream_t on its left side", operatorToken);
+    if (!isInputStream(stream.getType())) {
+        throw this->createError("'>>' needs an input stream on its left side", operatorToken);
     }
     // only a variable can keep the read value
     const Token& nameToken = this->expect(TokenType::Identifier, "a name");
