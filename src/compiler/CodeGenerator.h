@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <utility>
 #include <cstddef>
 #include <iostream>
 #include <stdexcept>
@@ -23,6 +24,11 @@ private:
     // end because the count of its variables is needed first
     std::string code = "";
     size_t variablesCount = 0;
+    // the variables and the arrays which are alive at the moment
+    size_t openVariables = 0;
+    size_t openArrays = 0;
+    // both counts at the start of every open block
+    std::vector<std::pair<size_t, size_t>> openBlocks;
     size_t labelsCount = 0;
     // more than zero while the arguments of a call are compiled
     size_t openCalls = 0;
@@ -32,12 +38,15 @@ private:
     size_t row = 0;
     size_t column = 0;
 
-    std::vector<std::string> breakLabels;
-    std::vector<std::string> continueLabels;
+    // every label with the count of the arrays which stay alive after it
+    std::vector<std::pair<std::string, size_t>> breakLabels;
+    std::vector<std::pair<std::string, size_t>> continueLabels;
     // the label of every function by its address
     std::map<const void*, std::string> functionLabels;
     // the labels of the messages of all errors
     std::map<std::string, std::string> messageLabels;
+    // the labels of the texts in quotes
+    std::map<std::string, std::string> textLabels;
     // the code of the errors in the current function
     // by the message and the position
     std::map<std::string, std::string> errorLabels;
@@ -46,10 +55,16 @@ private:
     void write(const std::string& instruction);
     // any number can be placed in a register, 16 bits at a time
     void writeNumber(const std::string& registerName, const size_t number);
-    // ldr or str for x0 and a variable
-    void writeVariable(const std::string& instruction, const size_t index);
+    void writeAddress(const std::string& registerName, const std::string& label);
+    // ldr or str for a register and a variable
+    void writeVariable(const std::string& instruction,
+        const std::string& registerName, const size_t index);
     // the place where the error is thrown
     std::string getErrorLabel(const std::string& message);
+    // the size of the array must be in x3
+    std::string getIndexErrorLabel();
+    // deleting the last arrays, x0 is changed
+    void deleteArrays(const size_t count);
     // an error if x0 does not fit in int_t
     void checkInt();
 
@@ -97,7 +112,20 @@ public:
     void loadVariable(const size_t index);
     void storeVariable(const size_t index);
     // a new variable or an argument of a call
-    void declareVariable(const size_t index);
+    void declareVariable();
+    // the variables declared in a block die at its end
+    void enterBlock();
+    void leaveBlock();
+
+    // declares a variable for the array and returns its index
+    size_t createArray(const ValueType elementType, const size_t size);
+    // the index of the element is in x0
+    void loadElement(const ValueType elementType, const size_t arrayIndex);
+    // the index of the element is in x0 and the value in x1
+    void storeElement(const ValueType elementType, const size_t arrayIndex);
+    // an array which is a part of the program and never changes
+    void loadText(const std::string& text);
+
     void cast(const ValueType oldType, const ValueType newType);
     void negate(const ValueType type);
     void invert();
@@ -115,10 +143,12 @@ public:
     void leaveSwitch();
     void jumpToBreak();
     void jumpToContinue();
+    // the result of the function is in x0
     void jumpToReturn();
 
     // the function is recognized only by its address
-    void enterFunction(const void* function, const size_t parametersCount);
+    void enterFunction(const void* function, const size_t parametersCount,
+        const bool isVoid);
     void leaveFunction(const bool isVoid);
     void enterCall();
     void leaveCall(const void* function, const size_t argumentsCount);
