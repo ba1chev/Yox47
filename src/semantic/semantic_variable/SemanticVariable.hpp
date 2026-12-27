@@ -21,6 +21,7 @@ public:
     SemanticVariable(const T& value);
 
     operator int() const override;
+    operator size_t() const override;
     operator float() const override;
     operator char() const override;
     operator bool() const override;
@@ -51,6 +52,11 @@ V SemanticVariable<T>::castValue() const {
 template <class T>
 SemanticVariable<T>::operator int() const {
     return this->template castValue<int>();
+}
+
+template <class T>
+SemanticVariable<T>::operator size_t() const {
+    return this->template castValue<size_t>();
 }
 
 template <class T>
