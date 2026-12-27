@@ -33,10 +33,13 @@
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
 #include "src/expression/variable/variable_num/variable_float/VariableFloat.h"
 #include "src/expression/constant/constant_num/constant_float/ConstantFloat.h"
+#include "src/expression/binary_expression/binary_expression_or/BinaryExpressionOr.h"
 #include "src/expression/unary_expression/unary_expression_not/UnaryExpressionNot.hpp"
+#include "src/expression/binary_expression/binary_expression_and/BinaryExpressionAnd.h"
 #include "src/expression/unary_expression/unary_expression_cast/UnaryExpressionCast.hpp"
 #include "src/expression/binary_expression/binary_expression_less/BinaryExpressionLess.hpp"
 #include "src/expression/binary_expression/binary_expression_equal/BinaryExpressionEqual.hpp"
+#include "src/expression/binary_expression/binary_expression_modulo/BinaryExpressionModulo.hpp"
 #include "src/expression/unary_expression/unary_expression_negation/UnaryExpressionNegation.hpp"
 #include "src/expression/binary_expression/binary_expression_greater/BinaryExpressionGreater.hpp"
 #include "src/expression/binary_expression/binary_expression_addition/BinaryExpressionAddition.hpp"
@@ -712,6 +715,9 @@ TokenType Parser::getBinaryType(const Token& operatorToken) const {
         case TokenType::SlashAssign: {
             return TokenType::Slash;
         }
+        case TokenType::PercentAssign: {
+            return TokenType::Percent;
+        }
         default: {
             throw this->createError("Expected '='", operatorToken);
         }
@@ -1030,7 +1036,35 @@ HeterogeneousVector<StatementBase> Parser::parseLoopBody() {
 }
 
 ParsedExpression Parser::parseExpression() {
-    return this->parseEquality();
+    return this->parseOr();
+}
+
+ParsedExpression Parser::parseOr() {
+    const Token& leftToken = this->peek();
+    ParsedExpression left = this->parseAnd();
+    while (this->peek().getTokenType() == TokenType::Or) {
+        this->checkConversion(left, ParsedExpressionType::Bool, leftToken);
+        this->advance();
+        const Token& rightToken = this->peek();
+        const ParsedExpression right = this->parseAnd();
+        this->checkConversion(right, ParsedExpressionType::Bool, rightToken);
+        left = this->createLogical(TokenType::Or, left, right);
+    }
+    return left;
+}
+
+ParsedExpression Parser::parseAnd() {
+    const Token& leftToken = this->peek();
+    ParsedExpression left = this->parseEquality();
+    while (this->peek().getTokenType() == TokenType::And) {
+        this->checkConversion(left, ParsedExpressionType::Bool, leftToken);
+        this->advance();
+        const Token& rightToken = this->peek();
+        const ParsedExpression right = this->parseEquality();
+        this->checkConversion(right, ParsedExpressionType::Bool, rightToken);
+        left = this->createLogical(TokenType::And, left, right);
+    }
+    return left;
 }
 
 ParsedExpression Parser::parseEquality() {
@@ -1082,7 +1116,8 @@ ParsedExpression Parser::parseAddition() {
 ParsedExpression Parser::parseMultiplication() {
     ParsedExpression left = this->parseUnary();
     while (this->peek().getTokenType() == TokenType::Star ||
-        this->peek().getTokenType() == TokenType::Slash) {
+        this->peek().getTokenType() == TokenType::Slash ||
+        this->peek().getTokenType() == TokenType::Percent) {
         const Token& operatorToken = this->advance();
         left = this->createBinary(operatorToken, left, this->parseUnary());
     }
@@ -1776,6 +1811,18 @@ ParsedExpression Parser::addStream(ExpressionBase<const StreamBase*>* stream,
     return ParsedExpression(stream, type);
 }
 
+ParsedExpression Parser::createLogical(const TokenType operatorType,
+    const ParsedExpression& left, const ParsedExpression& right) {
+    ExpressionBase<bool>* leftBool =
+        this->createCast(left, ParsedExpressionType::Bool).getBoolExpression();
+    ExpressionBase<bool>* rightBool =
+        this->createCast(right, ParsedExpressionType::Bool).getBoolExpression();
+    if (operatorType == TokenType::And) {
+        return this->addExpression<bool>(new BinaryExpressionAnd(leftBool, rightBool));
+    }
+    return this->addExpression<bool>(new BinaryExpressionOr(leftBool, rightBool));
+}
+
 ParsedExpression Parser::createNegation(const Token& operatorToken,
     const ParsedExpression& operand) {
     switch (operand.getType()) {
@@ -1896,6 +1943,13 @@ ParsedExpression Parser::createBinaryOfType(const Token& operatorToken,
         }
     }
 
+    if (operatorToken.getTokenType() == TokenType::Percent) {
+        if constexpr (std::is_same<T, int>::value || std::is_same<T, size_t>::value) {
+            return this->addExpression<T>(new BinaryExpressionModulo<T>(left, right));
+        }
+        throw this->createError("'" + operatorToken.getTokenValue() +
+            "' works only with int_t and size_t", operatorToken);
+    }
     if constexpr (std::is_same<T, int>::value || std::is_same<T, size_t>::value ||
         std::is_same<T, float>::value) {
         switch (operatorToken.getTokenType()) {
