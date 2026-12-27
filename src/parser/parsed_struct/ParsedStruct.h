@@ -36,6 +36,7 @@ public:
     // placed right after the other fields
     // on the first address which its type can use
     void addField(const ParsedField& field);
+    void setFieldValues(const size_t index, const std::vector<ParsedExpression>& values);
 
     const std::string& getName() const;
     const std::vector<ParsedField>& getFields() const;
