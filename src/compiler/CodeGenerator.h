@@ -12,7 +12,8 @@
 
 
 // writes assembly for arm64
-// x0 holds the result of the last expression
+// x0 holds the result of the last expression, w0 is its first half
+// a float number is there with its bits and goes to s0 only when it is needed
 // x28 holds the count of the called functions
 // x29 is the start of the variables of the current function
 class CodeGenerator {
@@ -51,6 +52,20 @@ private:
     std::string getErrorLabel(const std::string& message);
     // an error if x0 does not fit in int_t
     void checkInt();
+
+    void castToInt(const ValueType oldType);
+    void castToSize(const ValueType oldType);
+    void castToFloat(const ValueType oldType);
+    void castToChar(const ValueType oldType);
+    void castToBool(const ValueType oldType);
+    // the number becomes 64 bits long and must be checked after that
+    void castFromFloat(const std::string& error);
+
+    void compare(const ValueType type);
+    void calculateInt(const BinaryExpressionType operation);
+    void calculateSize(const BinaryExpressionType operation);
+    void calculateFloat(const BinaryExpressionType operation);
+
     const std::string& getFunctionLabel(const void* function);
 
 public:
