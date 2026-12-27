@@ -4,6 +4,7 @@
 #include <type_traits>
 
 #include "src/statement/StatementBase.h"
+#include "src/statement/StatementError.h"
 #include "src/expression/variable/VariableBase.hpp"
 #include "src/semantic/semantic_variable/SemanticVariable.hpp"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
@@ -74,7 +75,8 @@ T FunctionDeclaration<T>::call(SemanticCallStack& stack) {
         // making a place for the result right after the arguments
         stack.pushVariable(SemanticVariable<T>(T{}));
         if (this->executeStatements(this->functionBody, stack) != StatementResult::Return) {
-            throw std::runtime_error("The function has ended without a return");
+            throw StatementError("The function has ended without a return",
+                this->row, this->column);
         }
         // reading the result before its place is removed
         const T result = this->returnVariable->evaluate(stack);
