@@ -1,5 +1,6 @@
 // a comment before everything
 func_t int_t main() { // after a brace
+    var ostream_t cout;
     var int_t a = 1; // var int_t a = 2;
     // a = 3;
     cout << a << '\n'; //
