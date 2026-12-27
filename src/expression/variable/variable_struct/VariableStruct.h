@@ -5,12 +5,12 @@
 
 
 // the name of a structure, never owning its fields
-class VariableStruct: public VariableBase<SemanticStruct*> {
+class VariableStruct: public VariableBase<StructAddress> {
 public:
     VariableStruct(const std::string& variableName,
         const size_t variableIndex);
 
-    SemanticStruct* evaluate(SemanticCallStack& stack) const override;
+    StructAddress evaluate(SemanticCallStack& stack) const override;
     void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
     VariableType getVariableType() const override;
