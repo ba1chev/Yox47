@@ -21,7 +21,8 @@
 // only one of the pointers is set
 struct Owner {
 public:
-    // the size of the array and then all elements one after another
+    // the size of the array, the address of the first element
+    // and then all elements one after another
     size_t* array;
     SemanticFile* file;
 };
@@ -37,7 +38,7 @@ static void deleteLastOwner() {
 
 // the text can be shorter than the array
 static std::string getText(const size_t* array) {
-    const char* elements = (const char*)(array + 1);
+    const char* elements = (const char*)array[1];
     std::string text = "";
     for (size_t i = 0; i < array[0] && elements[i] != '\0'; i++) {
         text += elements[i];
@@ -97,12 +98,13 @@ void yox47_print_text(const StreamBase* stream, const size_t* array) {
 
 // all elements are zero at the start
 size_t* yox47_create_array(const size_t size, const size_t elementSize) {
-    size_t* array = (size_t*)std::calloc(1, sizeof(size_t) + size * elementSize);
+    size_t* array = (size_t*)std::calloc(1, 2 * sizeof(size_t) + size * elementSize);
     if (!array) {
         std::cerr << "There is no memory for the array" << std::endl;
         std::exit(1);
     }
     array[0] = size;
+    array[1] = (size_t)(array + 2);
     owners.push_back({array, nullptr});
     return array;
 }
