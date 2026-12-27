@@ -11,7 +11,7 @@ class VariableInt;
 class VariableChar: public VariableBase<char> {
 public:
     VariableChar(const std::string& variableName,
-        const char& variableValue);
+        const size_t variableIndex);
 
     // casting to the other variable types
     operator VariableInt() const;
