@@ -7,26 +7,28 @@
 #include "src/expression/variable/VariableBase.hpp"
 
 
-template <class T>
+// T is the type of the variable
+// E is the type of the expression
+template <class T, class E = T>
 class Return: public StatementBase {
 private:
     // the returned value is stored here 
     // because the statement itself may be a clone
     VariableBase<T>* returnVariable = nullptr;
-    ExpressionBase<T>* expression = nullptr;
+    ExpressionBase<E>* expression = nullptr;
 
 public:
     Return(VariableBase<T>* returnVariable,
-        ExpressionBase<T>* expression);
+        ExpressionBase<E>* expression);
 
     StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
 
-template <class T>
-Return<T>::Return(VariableBase<T>* returnVariable,
-    ExpressionBase<T>* expression):
+template <class T, class E>
+Return<T, E>::Return(VariableBase<T>* returnVariable,
+    ExpressionBase<E>* expression):
         StatementBase() {
     if (!returnVariable || !expression) {
         throw std::runtime_error("Nullptr detected");
@@ -35,19 +37,20 @@ Return<T>::Return(VariableBase<T>* returnVariable,
     this->expression = expression;
 }
 
-template <class T>
-StatementResult Return<T>::execute(SemanticCallStack& stack) {
-    this->returnVariable->setVariableValue(stack, this->expression->evaluate(stack));
+template <class T, class E>
+StatementResult Return<T, E>::execute(SemanticCallStack& stack) {
+    // casting the result to the type of the function
+    this->returnVariable->setVariableValue(stack, T(this->expression->evaluate(stack)));
     return StatementResult::Return;
 }
 
-template <class T>
-StatementBase* Return<T>::clone() const {
-    return new Return<T>(*this);
+template <class T, class E>
+StatementBase* Return<T, E>::clone() const {
+    return new Return<T, E>(*this);
 }
 
-template <class T>
-StatementType Return<T>::getStatementType() const {
+template <class T, class E>
+StatementType Return<T, E>::getStatementType() const {
     return StatementType::Return;
 }
 
