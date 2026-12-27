@@ -19,5 +19,6 @@ enum class ParsedExpressionType {
     FloatArray = 12,
     CharArray = 13,
     BoolArray = 14,
-    Struct = 15
+    Struct = 15,
+    StructArray = 16
 };
