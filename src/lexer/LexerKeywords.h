@@ -1,0 +1,29 @@
+#pragma once
+
+#include <string>
+#include <unordered_map>
+
+#include "src/lexer/token/Token.h"
+
+
+static const std::unordered_map<std::string, TokenType> KEYWORDS = {
+    {"var", TokenType::Var},
+    {"const", TokenType::Const},
+    {"func_t", TokenType::Function},
+    {"int_t", TokenType::IntType},
+    {"float_t", TokenType::FloatType},
+    {"char_t", TokenType::CharType},
+    {"bool_t", TokenType::BoolType},
+    {"true", TokenType::BoolLiteral},
+    {"false", TokenType::BoolLiteral},
+    {"if", TokenType::If},
+    {"else", TokenType::Else},
+    {"switch", TokenType::Switch},
+    {"case", TokenType::Case},
+    {"default", TokenType::Default},
+    {"for", TokenType::For},
+    {"while", TokenType::While},
+    {"break", TokenType::Break},
+    {"continue", TokenType::Continue},
+    {"return", TokenType::Return}
+};
