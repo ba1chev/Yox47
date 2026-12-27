@@ -6,5 +6,7 @@ enum class VariableType {
     Char = 1,
     Stream = 2,
     Array = 3,
-    ArrayElement = 4
+    ArrayElement = 4,
+    Struct = 5,
+    StructField = 6
 };
