@@ -1,5 +1,7 @@
 #pragma once
 
+#include <iostream>
+
 
 // not a template so variables of different
 // types can be stored in the same stack
@@ -11,6 +13,13 @@ public:
     virtual operator char() const = 0;
     virtual operator bool() const = 0;
 
+    // used by the operators << and >>
+    virtual void write(std::ostream& os) const = 0;
+    virtual void read(std::istream& is) = 0;
+
     virtual SemanticVariableBase* clone() const = 0;
     virtual ~SemanticVariableBase() = default;
+
+    friend std::ostream& operator << (std::ostream& os, const SemanticVariableBase& variable);
+    friend std::istream& operator >> (std::istream& is, SemanticVariableBase& variable);
 };
