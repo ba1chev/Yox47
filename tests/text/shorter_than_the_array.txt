@@ -1,0 +1,11 @@
+func_t int_t main() {
+    var arr_t char_t a[10] = "ab";
+    cout << a << '|' << '\n';
+    a[2] = 'c';
+    a[0] = 'X';
+    cout << a << '|' << '\n';
+    // the text ends at the first zero
+    a[1] = '\0';
+    cout << a << '|' << '\n';
+    return 0;
+}

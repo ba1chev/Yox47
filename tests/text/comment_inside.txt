@@ -1,0 +1,5 @@
+func_t int_t main() {
+    const arr_t char_t a[] = "http://yox47 // text";
+    cout << a << '\n';
+    return 0;
+}
