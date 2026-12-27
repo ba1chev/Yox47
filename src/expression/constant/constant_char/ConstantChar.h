@@ -8,7 +8,7 @@ class ConstantChar: public ConstantBase<char> {
 public:
     ConstantChar(const char constantValue);
 
-    char evaluate() const override;
+    char evaluate(SemanticCallStack& stack) const override;
     void printMethod() const override;
     ExpressionBase* clone() const override;
     ConstantType getConstantType() const override;
