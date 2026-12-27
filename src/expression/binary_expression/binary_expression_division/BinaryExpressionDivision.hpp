@@ -12,7 +12,7 @@ public:
     BinaryExpressionDivision(ExpressionBase<T>* left,
         ExpressionBase<T>* right);
   
-    T evaluate() const override;
+    T evaluate(SemanticCallStack& stack) const override;
     ExpressionBase<T>* clone() const override;
     BinaryExpressionType getBinaryExpressionType() const override;
 };
@@ -23,14 +23,14 @@ BinaryExpressionDivision<T>::BinaryExpressionDivision(ExpressionBase<T>* left,
         BinaryExpressionBase<T>(left, "/", right) {}
 
 template <class T>
-T BinaryExpressionDivision<T>::evaluate() const {
+T BinaryExpressionDivision<T>::evaluate(SemanticCallStack& stack) const {
     // evaluating the right side first
     // so it can be checked for zero
-    const T rightValue = this->right->evaluate();
+    const T rightValue = this->right->evaluate(stack);
     if (!rightValue) {
         throw std::runtime_error("Cannot divide by zero");
     }
-    return this->left->evaluate() / rightValue;
+    return this->left->evaluate(stack) / rightValue;
 }
 
 template <class T>
