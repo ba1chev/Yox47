@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 #include "src/expression/unary_expression/UnaryExpressionType.h"
 #include "src/expression/unary_expression/UnaryExpressionBase.hpp"
 
@@ -22,7 +23,7 @@ UnaryExpressionCast<T, R>::UnaryExpressionCast(ExpressionBase<T>* operand):
 
 template <class T, class R>
 R UnaryExpressionCast<T, R>::evaluate(SemanticCallStack& stack) const {
-    return R(this->operand->evaluate(stack));
+    return castNumber<R>(this->operand->evaluate(stack));
 }
 
 template <class T, class R>
