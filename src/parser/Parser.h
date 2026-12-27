@@ -21,6 +21,9 @@ private:
     size_t position = 0;
     Program program;
     SemanticScope scope;
+    // how many loops and switches are open at the moment
+    size_t openLoops = 0;
+    size_t openSwitches = 0;
 
     const Token& peek() const;
     const Token& advance();
@@ -34,9 +37,19 @@ private:
     // the caller owns the returned statement
     StatementBase* parseStatement();
     StatementBase* parseDeclaration();
-    StatementBase* parseAssignment();
+    // an assignment ends with ; or with ) in the for loop
+    StatementBase* parseAssignment(const TokenType endType, const std::string& end);
+    StatementBase* parseIf();
+    StatementBase* parseWhile();
+    StatementBase* parseFor();
+    StatementBase* parseSwitch();
+    StatementBase* parseBreak();
+    StatementBase* parseContinue();
     // the statements between { and }
     HeterogeneousVector<StatementBase> parseBlock();
+    HeterogeneousVector<StatementBase> parseLoopBody();
+    // any expression casted to bool
+    ExpressionBase<bool>* parseCondition();
 
     // every method handles one priority
     // and calls the next one which is stronger
@@ -59,6 +72,10 @@ private:
     ParsedExpression createCast(const ParsedExpression& operand,
         const ParsedExpressionType newType);
 
+    template <class T>
+    StatementBase* parseSwitchOfType(ExpressionBase<T>* expressionToCompare);
+    template <class T>
+    T parseCaseValue();
     template <class T>
     StatementBase* createAssignmentOfType(VariableBase<T>* variable,
         const ParsedExpression& expression, const bool isDeclaration);
