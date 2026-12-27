@@ -1,0 +1,14 @@
+func_t int_t main() {
+    const int_t a = 5;
+    if (a > 5) {
+        cout << 'a' << '\n';
+    } else {
+        cout << 'b' << '\n';
+    }
+    if (a == 5) {
+        cout << 'c' << '\n';
+    } else {
+        cout << 'd' << '\n';
+    }
+    return 0;
+}

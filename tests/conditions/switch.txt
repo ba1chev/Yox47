@@ -1,0 +1,22 @@
+func_t void_t check(const int_t a) {
+    switch (a) {
+        case 1: {
+            cout << 'a';
+        }
+        case -2: {
+            cout << 'b';
+        }
+        default: {
+            cout << 'd';
+        }
+    }
+}
+
+func_t int_t main() {
+    // only one case is executed
+    check(1);
+    check(-2);
+    check(3);
+    cout << '\n';
+    return 0;
+}

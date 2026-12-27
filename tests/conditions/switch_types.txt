@@ -1,0 +1,31 @@
+func_t int_t main() {
+    switch ('b') {
+        case 'a': {
+            cout << 1;
+        }
+        case 'b': {
+            cout << 2;
+        }
+    }
+    switch (1.5) {
+        case 1.5: {
+            cout << 3;
+        }
+    }
+    switch (1 > 2) {
+        case true: {
+            cout << 4;
+        }
+        case false: {
+            cout << 5;
+        }
+    }
+    const size_t s = 7;
+    switch (s) {
+        case 7: {
+            cout << 6;
+        }
+    }
+    cout << '\n';
+    return 0;
+}

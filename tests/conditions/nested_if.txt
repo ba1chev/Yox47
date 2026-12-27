@@ -1,0 +1,14 @@
+func_t int_t main() {
+    const int_t a = 1;
+    const int_t b = 2;
+    if (a == 1) {
+        if (b == 1) {
+            cout << 'x' << '\n';
+        } else {
+            if (b == 2) {
+                cout << 'y' << '\n';
+            }
+        }
+    }
+    return 0;
+}

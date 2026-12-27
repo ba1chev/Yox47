@@ -1,0 +1,11 @@
+func_t int_t main() {
+    switch (2) {
+        default: {
+            cout << 'd' << '\n';
+        }
+        case 2: {
+            cout << 'c' << '\n';
+        }
+    }
+    return 0;
+}

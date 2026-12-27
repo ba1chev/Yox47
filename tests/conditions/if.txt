@@ -1,0 +1,12 @@
+func_t int_t main() {
+    if (true) {
+        cout << 1 << '\n';
+    }
+    if (false) {
+        cout << 2 << '\n';
+    }
+    if (1 < 2) {
+        cout << 3 << '\n';
+    }
+    return 0;
+}
