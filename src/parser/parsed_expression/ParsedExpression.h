@@ -2,6 +2,7 @@
 
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/stream/StreamBase.h"
+#include "src/semantic/semantic_array/SemanticArrayBase.h"
 #include "src/parser/parsed_expression/ParsedExpressionType.h"
 
 
@@ -16,6 +17,9 @@ private:
     ExpressionBase<char>* charExpression = nullptr;
     ExpressionBase<bool>* boolExpression = nullptr;
     ExpressionBase<const StreamBase*>* streamExpression = nullptr;
+    ExpressionBase<SemanticArrayBase*>* arrayExpression = nullptr;
+    // used only for arrays, because they are never copied
+    bool isConstant = false;
 
 public:
     ParsedExpression(ExpressionBase<int>* expression);
@@ -26,6 +30,8 @@ public:
     // all streams are kept in the same way so the type is needed
     ParsedExpression(ExpressionBase<const StreamBase*>* expression,
         const ParsedExpressionType type);
+    ParsedExpression(ExpressionBase<SemanticArrayBase*>* expression,
+        const ParsedExpressionType type, const bool isConstant);
 
     ParsedExpressionType getType() const;
     ExpressionBase<int>* getIntExpression() const;
@@ -34,4 +40,6 @@ public:
     ExpressionBase<char>* getCharExpression() const;
     ExpressionBase<bool>* getBoolExpression() const;
     ExpressionBase<const StreamBase*>* getStreamExpression() const;
+    ExpressionBase<SemanticArrayBase*>* getArrayExpression() const;
+    bool getIsConstant() const;
 };
