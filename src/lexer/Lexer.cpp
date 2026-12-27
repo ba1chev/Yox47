@@ -199,6 +199,10 @@ char Lexer::readEscapeSequence(const size_t startRow, const size_t startColumn) 
             character = '\t';
             break;
         }
+        case 'r': {
+            character = '\r';
+            break;
+        }
         case '0': {
             character = '\0';
             break;
