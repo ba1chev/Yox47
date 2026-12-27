@@ -10,6 +10,8 @@
 template <class T>
 class Assignment: public StatementBase {
 private:
+    // variable = expression
+    // both are not owned by the assignment
     VariableBase<T>* variable = nullptr;
     ExpressionBase<T>* expression = nullptr;
 
