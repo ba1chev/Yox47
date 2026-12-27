@@ -4,6 +4,7 @@ func_t void_t f() {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var int_t a = 1;
     f();
     cout << a << '\n';
