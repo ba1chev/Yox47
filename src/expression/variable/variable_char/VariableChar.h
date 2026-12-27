@@ -19,7 +19,7 @@ public:
     operator VariableBool() const;
 
     char evaluate(SemanticCallStack& stack) const override;
-    void printMethod() const override;
+    void write(std::ostream& os) const override;
     ExpressionBase* clone() const override;
     VariableType getVariableType() const override;
 };
