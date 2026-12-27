@@ -11,5 +11,6 @@ enum class ParsedExpressionType {
     Istream = 5,
     Ostream = 6,
     Ifstream = 7,
-    Ofstream = 8
+    Ofstream = 8,
+    Size = 9
 };
