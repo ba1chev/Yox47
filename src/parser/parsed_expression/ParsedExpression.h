@@ -21,6 +21,8 @@ private:
     ExpressionBase<bool>* boolExpression = nullptr;
     ExpressionBase<const StreamBase*>* streamExpression = nullptr;
     ExpressionBase<SemanticArrayBase*>* arrayExpression = nullptr;
+    // nullptr for the values {1, 2} of a structure, they are kept
+    // as the first values of the fields in structure
     ExpressionBase<StructAddress>* structExpression = nullptr;
     // which structure it is, not owned
     // set for an array of structures too
