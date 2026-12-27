@@ -105,6 +105,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "OFSTREAM_TYPE";
             break;
         }
+        case TokenType::ArrayType: {
+            os << "ARRAY_TYPE";
+            break;
+        }
         case TokenType::If: {
             os << "IF";
             break;
@@ -243,6 +247,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::RightBrace: {
             os << "RIGHT_BRACE";
+            break;
+        }
+        case TokenType::LeftBracket: {
+            os << "LEFT_BRACKET";
+            break;
+        }
+        case TokenType::RightBracket: {
+            os << "RIGHT_BRACKET";
             break;
         }
         case TokenType::Comma: {
