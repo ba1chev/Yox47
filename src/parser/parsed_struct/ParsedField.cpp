@@ -2,11 +2,14 @@
 
 
 ParsedField::ParsedField(const std::string& name, const ParsedExpressionType type,
-    const bool isConstant, const ParsedExpression& value, const size_t offset): value(value) {
+    const ParsedStruct* structure, const size_t arraySize, const bool isConstant,
+    const std::vector<ParsedExpression>& values) {
     this->name = name;
     this->type = type;
+    this->structure = structure;
+    this->arraySize = arraySize;
     this->isConstant = isConstant;
-    this->offset = offset;
+    this->values = values;
 }
 
 const std::string& ParsedField::getName() const {
@@ -17,14 +20,26 @@ ParsedExpressionType ParsedField::getType() const {
     return this->type;
 }
 
+const ParsedStruct* ParsedField::getStructure() const {
+    return this->structure;
+}
+
+size_t ParsedField::getArraySize() const {
+    return this->arraySize;
+}
+
 bool ParsedField::getIsConstant() const {
     return this->isConstant;
 }
 
-const ParsedExpression& ParsedField::getValue() const {
-    return this->value;
+const std::vector<ParsedExpression>& ParsedField::getValues() const {
+    return this->values;
 }
 
 size_t ParsedField::getOffset() const {
     return this->offset;
+}
+
+void ParsedField::setOffset(const size_t offset) {
+    this->offset = offset;
 }
