@@ -1,0 +1,29 @@
+func_t void_t print(var ostream_t out, const int_t a) {
+    out << a << ' ';
+}
+
+func_t void_t printToFile(var ofstream_t out) {
+    // a file can be used as any other stream
+    print(out, 1);
+    print(out, 2);
+}
+
+func_t int_t readSum(var istream_t in) {
+    var int_t a = 0;
+    var int_t b = 0;
+    in >> a >> b;
+    return a + b;
+}
+
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/parameters");
+        printToFile(out);
+        // still opened after the call
+        print(out, 3);
+    }
+    print(cout, 5);
+    var ifstream_t in = open("build/tests/parameters");
+    cout << readSum(in) << '\n';
+    return 0;
+}

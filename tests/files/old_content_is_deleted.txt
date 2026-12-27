@@ -1,0 +1,15 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/old_content");
+        out << 12345;
+    }
+    {
+        var ofstream_t out = open("build/tests/old_content");
+        out << 6;
+    }
+    var ifstream_t in = open("build/tests/old_content");
+    var int_t a = 0;
+    in >> a;
+    cout << a << '\n';
+    return 0;
+}
