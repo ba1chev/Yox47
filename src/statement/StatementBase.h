@@ -29,7 +29,7 @@ public:
     void setPosition(const size_t row, const size_t column);
     virtual StatementResult execute(SemanticCallStack& stack) = 0;
     // writing assembly which does the same
-    virtual void compile(CodeGenerator& generator);
+    virtual void compile(CodeGenerator& generator) = 0;
     virtual StatementType getStatementType() const = 0;
     virtual StatementBase* clone() const = 0;
     virtual ~StatementBase() = default;
