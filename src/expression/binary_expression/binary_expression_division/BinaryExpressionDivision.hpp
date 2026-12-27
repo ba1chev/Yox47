@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 #include "src/expression/binary_expression/BinaryExpressionType.h"
 #include "src/expression/binary_expression/BinaryExpressionBase.hpp"
 
@@ -24,13 +25,12 @@ BinaryExpressionDivision<T>::BinaryExpressionDivision(ExpressionBase<T>* left,
 
 template <class T>
 T BinaryExpressionDivision<T>::evaluate(SemanticCallStack& stack) const {
-    // evaluating the right side first
-    // so it can be checked for zero
+    const T leftValue = this->left->evaluate(stack);
     const T rightValue = this->right->evaluate(stack);
     if (!rightValue) {
         throw std::runtime_error("Cannot divide by zero");
     }
-    return this->left->evaluate(stack) / rightValue;
+    return castNumber<T>(BiggerNumber<T>(leftValue) / BiggerNumber<T>(rightValue));
 }
 
 template <class T>
