@@ -23,6 +23,9 @@ private:
     Token readWord();
     Token readNumber();
     Token readCharacter();
+    Token readString();
+    // the symbol after the backslash
+    char readEscapeSequence(const size_t startRow, const size_t startColumn);
     Token readSymbol();
 
 public:
