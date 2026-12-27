@@ -115,6 +115,7 @@ Token Lexer::readNumber() {
         number += this->advance();
     }
 
+    // a point means that the number is a float
     if (this->is.peek() == '.') {
         tokenType = TokenType::FloatLiteral;
         number += this->advance();
@@ -139,6 +140,7 @@ Token Lexer::readCharacter() {
     const size_t startRow = this->row;
     const size_t startColumn = this->column;
 
+    // skipping the opening quote
     this->advance();
     if (this->is.peek() == '\'') {
         throw createError("Empty character", startRow, startColumn);
@@ -148,6 +150,7 @@ Token Lexer::readCharacter() {
     }
 
     char character = this->advance();
+    // replacing the escape sequence with its symbol
     if (character == '\\') {
         switch (this->is.peek()) {
             case 'n': {
@@ -177,6 +180,7 @@ Token Lexer::readCharacter() {
         this->advance();
     }
 
+    // only one symbol is allowed between the quotes
     if (this->is.peek() != '\'') {
         throw createError("Unclosed character", startRow, startColumn);
     }
@@ -192,6 +196,7 @@ Token Lexer::readSymbol() {
     const char symbol = this->advance();
     const std::string value(1, symbol);
 
+    // some symbols have a second form ending with =
     switch (symbol) {
         case '=': {
             if (this->is.peek() == '=') {
