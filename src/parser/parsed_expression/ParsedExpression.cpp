@@ -6,6 +6,11 @@ ParsedExpression::ParsedExpression(ExpressionBase<int>* expression) {
     this->intExpression = expression;
 }
 
+ParsedExpression::ParsedExpression(ExpressionBase<size_t>* expression) {
+    this->type = ParsedExpressionType::Size;
+    this->sizeExpression = expression;
+}
+
 ParsedExpression::ParsedExpression(ExpressionBase<float>* expression) {
     this->type = ParsedExpressionType::Float;
     this->floatExpression = expression;
@@ -33,6 +38,10 @@ ParsedExpressionType ParsedExpression::getType() const {
 
 ExpressionBase<int>* ParsedExpression::getIntExpression() const {
     return this->intExpression;
+}
+
+ExpressionBase<size_t>* ParsedExpression::getSizeExpression() const {
+    return this->sizeExpression;
 }
 
 ExpressionBase<float>* ParsedExpression::getFloatExpression() const {
