@@ -3,7 +3,7 @@
 #include "src/parser/parsed_struct/ParsedStruct.h"
 
 
-size_t getTypeSize(const ParsedExpressionType type) {
+size_t getTypeSize(const ParsedExpressionType type, const ParsedStruct* structure) {
     switch (type) {
         case ParsedExpressionType::Int: {
             return sizeof(int);
@@ -20,8 +20,37 @@ size_t getTypeSize(const ParsedExpressionType type) {
         case ParsedExpressionType::Bool: {
             return sizeof(bool);
         }
+        case ParsedExpressionType::Struct: {
+            return structure->getSize();
+        }
         default: {
             return 0;
+        }
+    }
+}
+
+ParsedExpressionType getElementType(const ParsedExpressionType arrayType) {
+    switch (arrayType) {
+        case ParsedExpressionType::IntArray: {
+            return ParsedExpressionType::Int;
+        }
+        case ParsedExpressionType::SizeArray: {
+            return ParsedExpressionType::Size;
+        }
+        case ParsedExpressionType::FloatArray: {
+            return ParsedExpressionType::Float;
+        }
+        case ParsedExpressionType::CharArray: {
+            return ParsedExpressionType::Char;
+        }
+        case ParsedExpressionType::BoolArray: {
+            return ParsedExpressionType::Bool;
+        }
+        case ParsedExpressionType::StructArray: {
+            return ParsedExpressionType::Struct;
+        }
+        default: {
+            throw std::runtime_error("The type is not an array");
         }
     }
 }
@@ -36,18 +65,29 @@ ParsedStruct::ParsedStruct(const std::string& name) {
     this->name = name;
 }
 
-void ParsedStruct::addField(const std::string& name, const ParsedExpressionType type,
-    const bool isConstant, const ParsedExpression& value) {
-    // the alignment of a simple type is the same as its size
-    const size_t size = getTypeSize(type);
+void ParsedStruct::addField(const ParsedField& field) {
+    ParsedExpressionType type = field.getType();
+    size_t count = 1;
+    if (field.getArraySize() != 0) {
+        type = getElementType(type);
+        count = field.getArraySize();
+    }
+    const size_t size = getTypeSize(type, field.getStructure());
     if (size == 0) {
         throw std::runtime_error("The type cannot be a field");
     }
-    const size_t offset = alignOffset(this->usedSize, size);
-    this->fields.push_back(ParsedField(name, type, isConstant, value, offset));
-    this->usedSize = offset + size;
-    if (size > this->alignment) {
-        this->alignment = size;
+    // the alignment of a simple type is the same as its size
+    size_t alignment = size;
+    if (type == ParsedExpressionType::Struct) {
+        alignment = field.getStructure()->alignment;
+    }
+
+    const size_t offset = alignOffset(this->usedSize, alignment);
+    this->fields.push_back(field);
+    this->fields.back().setOffset(offset);
+    this->usedSize = offset + size * count;
+    if (alignment > this->alignment) {
+        this->alignment = alignment;
     }
 }
 
@@ -70,7 +110,8 @@ const ParsedField* ParsedStruct::findField(const std::string& name) const {
 
 bool ParsedStruct::hasConstantField() const {
     for (size_t i = 0; i < this->fields.size(); i++) {
-        if (this->fields[i].getIsConstant()) {
+        const ParsedStruct* structure = this->fields[i].getStructure();
+        if (this->fields[i].getIsConstant() || (structure && structure->hasConstantField())) {
             return true;
         }
     }
