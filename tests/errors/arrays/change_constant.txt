@@ -1,0 +1,5 @@
+func_t int_t main() {
+    const arr_t int_t a[] = {1};
+    a[0] = 2;
+    return 0;
+}

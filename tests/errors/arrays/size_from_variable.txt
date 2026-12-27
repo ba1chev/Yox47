@@ -1,0 +1,5 @@
+func_t int_t main() {
+    const int_t n = 2;
+    var arr_t int_t a[n] = {};
+    return 0;
+}
