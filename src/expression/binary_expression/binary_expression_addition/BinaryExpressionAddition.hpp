@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 #include "src/expression/binary_expression/BinaryExpressionType.h"
 #include "src/expression/binary_expression/BinaryExpressionBase.hpp"
 
@@ -22,8 +23,9 @@ BinaryExpressionAddition<T>::BinaryExpressionAddition(ExpressionBase<T>* left,
 
 template <class T>
 T BinaryExpressionAddition<T>::evaluate(SemanticCallStack& stack) const {
-    return this->left->evaluate(stack) + 
-        this->right->evaluate(stack);
+    const T leftValue = this->left->evaluate(stack);
+    const T rightValue = this->right->evaluate(stack);
+    return castNumber<T>(BiggerNumber<T>(leftValue) + BiggerNumber<T>(rightValue));
 }
 
 template <class T>
