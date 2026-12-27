@@ -3,7 +3,7 @@ func_t float_t castToFloat(const int_t number) {
     return castedNumber;
 }
 
-func_t void iterativeDummyFunction(const int_t countOfIterations) {
+func_t void_t iterativeDummyFunction(const int_t countOfIterations) {
     for (var int_t i = 0; i < countOfIterations; i += 1) {
         const float_t dummyConstant = 0.001;
     }
