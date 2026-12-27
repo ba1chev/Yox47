@@ -16,7 +16,7 @@ void VariableChar::printMethod() const {
     std::cout << "[VALUE=" << this->variableValue << "]" << std::endl;
 }
 
-char VariableChar::evaluate() const {
+char VariableChar::evaluate(SemanticCallStack& stack) const {
     return this->variableValue;
 }
 
