@@ -69,6 +69,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "INT_TYPE";
             break;
         }
+        case TokenType::SizeType: {
+            os << "SIZE_TYPE";
+            break;
+        }
         case TokenType::FloatType: {
             os << "FLOAT_TYPE";
             break;
