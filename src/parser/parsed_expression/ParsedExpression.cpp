@@ -32,6 +32,13 @@ ParsedExpression::ParsedExpression(ExpressionBase<const StreamBase*>* expression
     this->streamExpression = expression;
 }
 
+ParsedExpression::ParsedExpression(ExpressionBase<SemanticArrayBase*>* expression,
+    const ParsedExpressionType type, const bool isConstant) {
+    this->type = type;
+    this->arrayExpression = expression;
+    this->isConstant = isConstant;
+}
+
 ParsedExpressionType ParsedExpression::getType() const {
     return this->type;
 }
@@ -58,4 +65,12 @@ ExpressionBase<bool>* ParsedExpression::getBoolExpression() const {
 
 ExpressionBase<const StreamBase*>* ParsedExpression::getStreamExpression() const {
     return this->streamExpression;
+}
+
+ExpressionBase<SemanticArrayBase*>* ParsedExpression::getArrayExpression() const {
+    return this->arrayExpression;
+}
+
+bool ParsedExpression::getIsConstant() const {
+    return this->isConstant;
 }
