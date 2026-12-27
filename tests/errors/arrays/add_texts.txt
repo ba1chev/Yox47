@@ -1,0 +1,4 @@
+func_t int_t main() {
+    cout << "a" + "b";
+    return 0;
+}

@@ -1,0 +1,18 @@
+func_t bool_t isEven(const int_t n) {
+    if (n == 0) {
+        return true;
+    }
+    return isOdd(n - 1);
+}
+
+func_t bool_t isOdd(const int_t n) {
+    if (n == 0) {
+        return false;
+    }
+    return isEven(n - 1);
+}
+
+func_t int_t main() {
+    cout << isEven(10) << isEven(7) << isOdd(7) << '\n';
+    return 0;
+}

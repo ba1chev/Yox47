@@ -1,0 +1,5 @@
+func_t int_t main() {
+    var arr_t int_t a[] = {1};
+    cout << a[0.5];
+    return 0;
+}

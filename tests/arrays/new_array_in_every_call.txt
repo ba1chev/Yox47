@@ -1,0 +1,13 @@
+func_t int_t f(const int_t n) {
+    var arr_t int_t a[2] = {n};
+    if (n > 0) {
+        a[1] = f(n - 1);
+    }
+    return a[0] * 10 + a[1];
+}
+
+func_t int_t main() {
+    // 30 + 20 + 10 + 0
+    cout << f(3) << '\n';
+    return 0;
+}

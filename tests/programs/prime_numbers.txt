@@ -1,0 +1,21 @@
+func_t bool_t isPrime(const int_t n) {
+    if (n < 2) {
+        return false;
+    }
+    for (var int_t i = 2; i * i <= n; i += 1) {
+        if (n % i == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+func_t int_t main() {
+    for (var int_t i = 0; i < 50; i += 1) {
+        if (isPrime(i)) {
+            cout << i << ' ';
+        }
+    }
+    cout << '\n';
+    return 0;
+}

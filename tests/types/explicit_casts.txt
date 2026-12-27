@@ -1,0 +1,11 @@
+func_t int_t main() {
+    cout << (int_t)3.99 << '\n';
+    cout << (int_t)-3.99 << '\n';
+    cout << (float_t)7 / 2 << '\n';
+    cout << (float_t)(7 / 2) << '\n';
+    cout << (char_t)66 << '\n';
+    cout << (int_t)'A' << '\n';
+    cout << (bool_t)0.5 << (bool_t)0 << '\n';
+    cout << (size_t)12.7 << '\n';
+    return 0;
+}

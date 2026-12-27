@@ -1,0 +1,16 @@
+func_t int_t read(var istream_t in) {
+    var int_t number = 0;
+    in >> number;
+    return number;
+}
+
+func_t void_t print(var ostream_t out, const int_t number) {
+    out << number << '\n';
+}
+
+func_t int_t main() {
+    const int_t a = read(cin);
+    const int_t b = read(cin);
+    print(cout, a * b);
+    return 0;
+}

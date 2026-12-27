@@ -1,0 +1,10 @@
+func_t int_t main() {
+    switch (5) {
+        case 1: {
+            cout << 1 << '\n';
+        }
+    }
+    switch (5) { }
+    cout << 'e' << '\n';
+    return 0;
+}

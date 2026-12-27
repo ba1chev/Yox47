@@ -1,0 +1,10 @@
+func_t int_t main() {
+    var int_t a = 0;
+    var char_t c = ' ';
+    // both must be read
+    while (cin >> a >> c) {
+        cout << a << c << ' ';
+    }
+    cout << '\n';
+    return 0;
+}

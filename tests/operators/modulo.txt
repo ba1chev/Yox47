@@ -1,0 +1,6 @@
+func_t int_t main() {
+    cout << 10 % 5 << ' ' << -7 % 3 << ' ' << 7 % -3 << ' ' << 3 % 10 << '\n';
+    const size_t s = 10;
+    cout << s % 4 << '\n';
+    return 0;
+}

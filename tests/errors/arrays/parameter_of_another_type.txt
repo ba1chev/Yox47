@@ -1,0 +1,6 @@
+func_t void_t f(const arr_t int_t a) { }
+func_t int_t main() {
+    const arr_t float_t a[] = {1};
+    f(a);
+    return 0;
+}

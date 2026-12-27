@@ -1,0 +1,4 @@
+func_t int_t main() {
+    const char_t a = 'a' + 'b';
+    return 0;
+}

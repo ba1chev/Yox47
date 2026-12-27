@@ -1,0 +1,7 @@
+func_t int_t main() {
+    var arr_t int_t a[3] = {};
+    var size_t i = 0;
+    cin >> i >> a[i] >> a[0];
+    cout << a[0] << ' ' << a[1] << ' ' << a[2] << '\n';
+    return 0;
+}

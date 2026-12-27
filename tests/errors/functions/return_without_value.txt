@@ -1,0 +1,6 @@
+func_t int_t f() {
+    return;
+}
+func_t int_t main() {
+    return 0;
+}

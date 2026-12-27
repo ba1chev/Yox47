@@ -1,0 +1,1 @@
+func_t arr_t int_t f() { }

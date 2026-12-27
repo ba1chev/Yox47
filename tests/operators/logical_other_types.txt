@@ -1,0 +1,7 @@
+func_t int_t main() {
+    const bool_t a = 5 && 0.5;
+    const bool_t b = 0 || 0.0;
+    const bool_t c = 'a' && 1;
+    cout << a << b << c << '\n';
+    return 0;
+}

@@ -1,0 +1,7 @@
+func_t int_t main() {
+    {
+        var int_t a = 1;
+    }
+    cout << a;
+    return 0;
+}

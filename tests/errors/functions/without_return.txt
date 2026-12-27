@@ -1,0 +1,7 @@
+func_t int_t f() {
+    cout << 1;
+}
+func_t int_t main() {
+    f();
+    return 0;
+}

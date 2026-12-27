@@ -1,0 +1,4 @@
+func_t int_t main() {
+    cout << cin;
+    return 0;
+}

@@ -1,0 +1,6 @@
+func_t int_t f(const int_t a, const int_t b) {
+    return a + b;
+}
+func_t int_t main() {
+    return f(1);
+}

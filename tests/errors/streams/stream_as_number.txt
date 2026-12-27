@@ -1,0 +1,4 @@
+func_t int_t main() {
+    var int_t a = cin;
+    return 0;
+}

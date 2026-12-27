@@ -1,0 +1,12 @@
+func_t int_t main() {
+    var int_t n = 3;
+    while (n) {
+        cout << n;
+        n -= 1;
+    }
+    while (false) {
+        cout << 'x';
+    }
+    cout << '\n';
+    return 0;
+}

@@ -1,0 +1,15 @@
+func_t int_t main() {
+    var arr_t bool_t isCrossed[1000] = {};
+    var int_t count = 0;
+    for (var size_t i = 2; i < 1000; i += 1) {
+        if (!isCrossed[i]) {
+            count += 1;
+            for (var size_t j = i * i; j < 1000; j += i) {
+                isCrossed[j] = true;
+            }
+        }
+    }
+    // the prime numbers up to 1000
+    cout << count << '\n';
+    return 0;
+}

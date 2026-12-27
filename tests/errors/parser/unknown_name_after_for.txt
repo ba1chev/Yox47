@@ -1,0 +1,5 @@
+func_t int_t main() {
+    for (var int_t i = 0; i < 2; i += 1) { }
+    cout << i;
+    return 0;
+}

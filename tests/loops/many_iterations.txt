@@ -1,0 +1,9 @@
+func_t int_t main() {
+    var int_t sum = 0;
+    for (var int_t i = 0; i < 200000; i += 1) {
+        const int_t rest = i % 10;
+        sum += rest;
+    }
+    cout << sum << '\n';
+    return 0;
+}

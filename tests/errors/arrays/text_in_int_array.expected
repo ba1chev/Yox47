@@ -1,0 +1,2 @@
+Only an array of char_t can keep a text at row 2, column 27
+[exit 1]

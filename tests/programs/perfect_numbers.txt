@@ -1,0 +1,15 @@
+func_t int_t main() {
+    for (var int_t n = 2; n < 500; n += 1) {
+        var int_t sum = 1;
+        for (var int_t i = 2; i <= n / 2; i += 1) {
+            if (n % i == 0) {
+                sum += i;
+            }
+        }
+        if (sum == n) {
+            cout << n << ' ';
+        }
+    }
+    cout << '\n';
+    return 0;
+}

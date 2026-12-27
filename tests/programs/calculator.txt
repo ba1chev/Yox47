@@ -1,0 +1,30 @@
+func_t float_t calculate(const float_t a, const char_t operation, const float_t b) {
+    switch (operation) {
+        case '+': {
+            return a + b;
+        }
+        case '-': {
+            return a - b;
+        }
+        case '*': {
+            return a * b;
+        }
+        case '/': {
+            return a / b;
+        }
+    }
+    return 0;
+}
+
+func_t int_t main() {
+    var int_t count = 0;
+    cin >> count;
+    for (var int_t i = 0; i < count; i += 1) {
+        var float_t a = 0;
+        var char_t operation = ' ';
+        var float_t b = 0;
+        cin >> a >> operation >> b;
+        cout << calculate(a, operation, b) << '\n';
+    }
+    return 0;
+}

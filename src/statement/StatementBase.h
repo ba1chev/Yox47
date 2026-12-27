@@ -1,0 +1,30 @@
+#pragma once
+
+#include <cstddef>
+
+#include "src/statement/StatementType.h"
+#include "src/statement/StatementResult.h"
+#include "src/semantic/SemanticCallStack.h"
+#include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
+
+
+class StatementBase {
+protected:
+    // the place in the source code, zero if it is not known
+    size_t row = 0;
+    size_t column = 0;
+
+    // executing the statements one by one until
+    // one of them does not finish normally
+    // the variables declared by them die at the end
+    // an error gets the position of the statement it comes from
+    StatementResult executeStatements(HeterogeneousVector<StatementBase>& statements,
+        SemanticCallStack& stack);
+
+public:
+    void setPosition(const size_t row, const size_t column);
+    virtual StatementResult execute(SemanticCallStack& stack) = 0;
+    virtual StatementType getStatementType() const = 0;
+    virtual StatementBase* clone() const = 0;
+    virtual ~StatementBase() = default;
+};

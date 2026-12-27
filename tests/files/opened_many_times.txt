@@ -1,0 +1,16 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/many_times");
+        out << 1;
+    }
+    // more than the files which can be opened at the same time
+    var int_t sum = 0;
+    for (var int_t i = 0; i < 1000; i += 1) {
+        var ifstream_t in = open("build/tests/many_times");
+        var int_t a = 0;
+        in >> a;
+        sum += a;
+    }
+    cout << sum << '\n';
+    return 0;
+}

@@ -1,0 +1,12 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/empty");
+    }
+    var ifstream_t in = open("build/tests/empty");
+    var int_t number = 0;
+    while (in >> number) {
+        cout << 'x';
+    }
+    cout << "end\n";
+    return 0;
+}

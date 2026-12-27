@@ -1,0 +1,8 @@
+func_t int_t main() {
+    const int_t a = 5;
+    {
+        const int_t a = a + 1;
+        cout << a << '\n';
+    }
+    return 0;
+}

@@ -1,0 +1,7 @@
+func_t int_t main() {
+    var arr_t int_t a[4] = {7};
+    var arr_t float_t f[2] = {};
+    var arr_t bool_t b[2] = {true};
+    cout << a[0] << a[1] << a[2] << a[3] << ' ' << f[0] << f[1] << ' ' << b[1] << '\n';
+    return 0;
+}

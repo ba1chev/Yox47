@@ -1,0 +1,11 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/end_of_file");
+        out << 1;
+    }
+    var ifstream_t in = open("build/tests/end_of_file");
+    var int_t a = 0;
+    in >> a;
+    in >> a;
+    return 0;
+}

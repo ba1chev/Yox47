@@ -1,0 +1,2 @@
+open works only with ifstream_t and ofstream_t at row 2, column 23
+[exit 1]

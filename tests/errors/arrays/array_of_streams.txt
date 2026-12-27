@@ -1,0 +1,4 @@
+func_t int_t main() {
+    var arr_t ostream_t a[] = {cout};
+    return 0;
+}

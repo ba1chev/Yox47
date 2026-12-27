@@ -1,0 +1,73 @@
+#pragma once
+
+#include <stdexcept>
+
+#include "src/expression/variable/VariableBase.hpp"
+#include "src/semantic/semantic_array/SemanticArray.hpp"
+#include "src/expression/variable/variable_array/VariableArray.h"
+
+
+// array[index] is a variable which lives in the array
+// T is the type of the elements
+template <class T>
+class ArrayElement: public VariableBase<T> {
+private:
+    VariableArray array;
+    // not owned by the element
+    ExpressionBase<size_t>* index = nullptr;
+
+    SemanticArray<T>& getArray(SemanticCallStack& stack) const;
+
+public:
+    // the name and the index of the whole array in the stack
+    // and then the index of the element in the array
+    ArrayElement(const std::string& variableName,
+        const size_t variableIndex, ExpressionBase<size_t>* index);
+
+    T evaluate(SemanticCallStack& stack) const override;
+    void setVariableValue(SemanticCallStack& stack, const T& variableValue) override;
+    void write(std::ostream& os) const override;
+    ExpressionBase<T>* clone() const override;
+    VariableType getVariableType() const override;
+};
+
+template <class T>
+ArrayElement<T>::ArrayElement(const std::string& variableName,
+    const size_t variableIndex, ExpressionBase<size_t>* index):
+        VariableBase<T>(variableName, variableIndex), array(variableName, variableIndex) {
+    if (!index) {
+        throw std::runtime_error("Nullptr detected");
+    }
+    this->index = index;
+}
+
+template <class T>
+SemanticArray<T>& ArrayElement<T>::getArray(SemanticCallStack& stack) const {
+    // throwing an error if the array is of another type
+    return dynamic_cast<SemanticArray<T>&>(*this->array.evaluate(stack));
+}
+
+template <class T>
+T ArrayElement<T>::evaluate(SemanticCallStack& stack) const {
+    return this->getArray(stack).getElement(this->index->evaluate(stack));
+}
+
+template <class T>
+void ArrayElement<T>::setVariableValue(SemanticCallStack& stack, const T& variableValue) {
+    this->getArray(stack).setElement(this->index->evaluate(stack), variableValue);
+}
+
+template <class T>
+void ArrayElement<T>::write(std::ostream& os) const {
+    os << this->array << "[" << *this->index << "]";
+}
+
+template <class T>
+ExpressionBase<T>* ArrayElement<T>::clone() const {
+    return new ArrayElement<T>(*this);
+}
+
+template <class T>
+VariableType ArrayElement<T>::getVariableType() const {
+    return VariableType::ArrayElement;
+}

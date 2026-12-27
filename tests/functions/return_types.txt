@@ -1,0 +1,24 @@
+func_t int_t i() {
+    return 5;
+}
+
+func_t float_t f() {
+    return 2.5;
+}
+
+func_t char_t c() {
+    return 'c';
+}
+
+func_t bool_t b() {
+    return true;
+}
+
+func_t size_t s() {
+    return 5000000000;
+}
+
+func_t int_t main() {
+    cout << i() << ' ' << f() << ' ' << c() << ' ' << b() << ' ' << s() << '\n';
+    return 0;
+}

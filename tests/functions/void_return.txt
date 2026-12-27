@@ -1,0 +1,14 @@
+func_t void_t f(const int_t a) {
+    if (a < 0) {
+        cout << 'n';
+        return;
+    }
+    cout << 'p';
+}
+
+func_t int_t main() {
+    f(-1);
+    f(1);
+    cout << '\n';
+    return 0;
+}

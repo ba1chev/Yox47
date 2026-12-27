@@ -1,0 +1,8 @@
+func_t void_t f() {
+    cout << a;
+}
+func_t int_t main() {
+    var int_t a = 1;
+    f();
+    return 0;
+}

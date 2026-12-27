@@ -1,0 +1,13 @@
+func_t int_t main() {
+    switch (1) {
+        case 1: {
+            cout << 'a';
+            if (true) {
+                break;
+            }
+            cout << 'b';
+        }
+    }
+    cout << 'c' << '\n';
+    return 0;
+}

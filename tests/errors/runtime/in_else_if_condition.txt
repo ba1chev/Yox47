@@ -1,0 +1,9 @@
+func_t int_t main() {
+    const int_t a = 0;
+    if (a == 1) {
+        cout << 1;
+    } else if (1 / a == 1) {
+        cout << 2;
+    }
+    return 0;
+}

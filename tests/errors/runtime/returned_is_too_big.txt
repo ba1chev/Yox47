@@ -1,0 +1,6 @@
+func_t int_t f(const size_t a) {
+    return a;
+}
+func_t int_t main() {
+    return f(5000000000);
+}

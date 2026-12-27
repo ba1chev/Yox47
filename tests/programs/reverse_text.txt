@@ -1,0 +1,14 @@
+func_t void_t reverse(var arr_t char_t text, const size_t size) {
+    for (var size_t i = 0; i < size / 2; i += 1) {
+        const char_t old = text[i];
+        text[i] = text[size - 1 - i];
+        text[size - 1 - i] = old;
+    }
+}
+
+func_t int_t main() {
+    var arr_t char_t text[] = "Yox47";
+    reverse(text, 5);
+    cout << text << '\n';
+    return 0;
+}

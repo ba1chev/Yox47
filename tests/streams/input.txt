@@ -1,0 +1,10 @@
+func_t int_t main() {
+    var int_t i = 0;
+    var float_t f = 0;
+    var char_t c = ' ';
+    var bool_t b = false;
+    var size_t s = 0;
+    cin >> i >> f >> c >> b >> s;
+    cout << i << ' ' << f << ' ' << c << ' ' << b << ' ' << s << '\n';
+    return 0;
+}

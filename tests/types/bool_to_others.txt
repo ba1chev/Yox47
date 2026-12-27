@@ -1,0 +1,8 @@
+func_t int_t main() {
+    const bool_t b = true;
+    const int_t i = b;
+    const float_t f = b;
+    const size_t s = false;
+    cout << i + 1 << ' ' << f / 2 << ' ' << s << '\n';
+    return 0;
+}

@@ -1,0 +1,5 @@
+func_t int_t main() {
+    var ostream_t a = cout;
+    a = cout;
+    return 0;
+}

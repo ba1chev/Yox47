@@ -1,0 +1,7 @@
+func_t int_t main() {
+    const arr_t int_t a[3] = {4, 5, 6};
+    const int_t i = 1;
+    const size_t s = 2;
+    cout << a[0] << a[i] << a[s] << a[i - 1] << a[a[0] - 3] << '\n';
+    return 0;
+}

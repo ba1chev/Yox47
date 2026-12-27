@@ -1,0 +1,6 @@
+func_t int_t main() {
+    switch (1) {
+        case 'a': { }
+    }
+    return 0;
+}

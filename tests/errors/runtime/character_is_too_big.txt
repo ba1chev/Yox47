@@ -1,0 +1,6 @@
+func_t int_t main() {
+    var char_t a = 126;
+    a++;
+    a++;
+    return 0;
+}

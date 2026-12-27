@@ -1,0 +1,18 @@
+#pragma once
+
+#include "src/expression/stream/StreamBase.h"
+
+
+class StreamIs: public StreamBase {
+private:
+    // not owned by the class, for example std::cin
+    std::istream& is;
+
+public:
+    StreamIs(std::istream& is);
+
+    void readValue(SemanticVariableBase& value) const override;
+    void write(std::ostream& os) const override;
+    ExpressionBase* clone() const override;
+    StreamType getStreamType() const override;
+};

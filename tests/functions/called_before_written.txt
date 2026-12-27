@@ -1,0 +1,8 @@
+func_t int_t main() {
+    cout << later(4) << '\n';
+    return 0;
+}
+
+func_t int_t later(const int_t a) {
+    return a * 2;
+}

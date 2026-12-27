@@ -1,0 +1,21 @@
+func_t void_t print(const arr_t char_t text) {
+    cout << '[' << text << ']';
+}
+
+func_t int_t count(const arr_t char_t text, const size_t size, const char_t wanted) {
+    var int_t result = 0;
+    for (var size_t i = 0; i < size; i += 1) {
+        if (text[i] == wanted) {
+            result += 1;
+        }
+    }
+    return result;
+}
+
+func_t int_t main() {
+    print("Yoan");
+    print("");
+    print("Yox47");
+    cout << count("banana", 6, 'a') << '\n';
+    return 0;
+}

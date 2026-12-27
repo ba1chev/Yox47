@@ -1,0 +1,22 @@
+func_t int_t slow(const int_t n) {
+    if (n < 2) {
+        return n;
+    }
+    return slow(n - 1) + slow(n - 2);
+}
+
+func_t size_t fast(const int_t n) {
+    var size_t a = 0;
+    var size_t b = 1;
+    for (var int_t i = 0; i < n; i += 1) {
+        const size_t next = a + b;
+        a = b;
+        b = next;
+    }
+    return a;
+}
+
+func_t int_t main() {
+    cout << slow(15) << ' ' << fast(15) << ' ' << fast(90) << '\n';
+    return 0;
+}

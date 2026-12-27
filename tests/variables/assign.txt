@@ -1,0 +1,10 @@
+func_t int_t main() {
+    var int_t a = 1;
+    var int_t b = 2;
+    a = b;
+    b = 5;
+    cout << a << b << '\n';
+    a = a + b * a;
+    cout << a << '\n';
+    return 0;
+}

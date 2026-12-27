@@ -1,0 +1,20 @@
+func_t void_t check(const int_t a) {
+    if (a < 0) {
+        cout << 'n';
+    } else if (a == 0) {
+        cout << 'z';
+    } else if (a < 10) {
+        cout << 's';
+    } else {
+        cout << 'b';
+    }
+}
+
+func_t int_t main() {
+    check(-1);
+    check(0);
+    check(9);
+    check(10);
+    cout << '\n';
+    return 0;
+}

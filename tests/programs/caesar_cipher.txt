@@ -1,0 +1,19 @@
+func_t char_t move(const char_t symbol, const int_t key) {
+    if (symbol >= 'a' && symbol <= 'z') {
+        return 'a' + (symbol - 'a' + key) % 26;
+    }
+    return symbol;
+}
+
+func_t int_t main() {
+    var arr_t char_t text[] = "hello xyz";
+    for (var size_t i = 0; i < 9; i++) {
+        text[i] = move(text[i], 3);
+    }
+    cout << text << '\n';
+    for (var size_t i = 0; i < 9; i++) {
+        text[i] = move(text[i], 23);
+    }
+    cout << text << '\n';
+    return 0;
+}

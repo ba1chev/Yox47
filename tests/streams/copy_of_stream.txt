@@ -1,0 +1,13 @@
+func_t int_t main() {
+    const ostream_t a = cout;
+    var ostream_t b = a;
+    a << 1;
+    b << 2 << '\n';
+    var istream_t in = cin;
+    var int_t x = 0;
+    var int_t y = 0;
+    in >> x;
+    cin >> y;
+    cout << x << y << '\n';
+    return 0;
+}

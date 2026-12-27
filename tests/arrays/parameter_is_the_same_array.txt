@@ -1,0 +1,20 @@
+func_t void_t fill(var arr_t int_t numbers, const size_t size) {
+    for (var size_t i = 0; i < size; i += 1) {
+        numbers[i] = i * i;
+    }
+}
+
+func_t void_t fillAndAdd(var arr_t int_t numbers, const size_t size) {
+    fill(numbers, size);
+    numbers[0] += 100;
+}
+
+func_t int_t main() {
+    var arr_t int_t a[4] = {};
+    fillAndAdd(a, 4);
+    for (var size_t i = 0; i < 4; i += 1) {
+        cout << a[i] << ' ';
+    }
+    cout << '\n';
+    return 0;
+}

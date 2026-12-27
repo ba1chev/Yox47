@@ -1,0 +1,15 @@
+func_t int_t sub(const int_t a, const int_t b) {
+    return a - b;
+}
+
+func_t void_t print(const int_t i, const float_t f, const char_t c, const bool_t b, const size_t s) {
+    cout << i << f << c << b << s << '\n';
+}
+
+func_t int_t main() {
+    cout << sub(5, 3) << sub(3, 5) << '\n';
+    print(1, 2.5, 'c', true, 4);
+    // every argument is casted to the type of its parameter
+    print(1.9, 2, 65, 0, 4.2);
+    return 0;
+}

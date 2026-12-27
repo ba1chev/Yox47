@@ -1,0 +1,11 @@
+func_t int_t main() {
+    var size_t s = 7;
+    if (cin >> s) {
+        cout << s << '\n';
+    }
+    if (!(cin >> s)) {
+        // the old value is not changed
+        cout << s << '\n';
+    }
+    return 0;
+}

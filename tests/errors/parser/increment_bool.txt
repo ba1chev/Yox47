@@ -1,0 +1,5 @@
+func_t int_t main() {
+    var bool_t a = true;
+    a++;
+    return 0;
+}

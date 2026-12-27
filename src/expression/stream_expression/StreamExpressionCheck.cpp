@@ -1,0 +1,35 @@
+#include <stdexcept>
+
+#include "src/semantic/semantic_variable/InputError.h"
+#include "src/expression/stream_expression/StreamExpressionCheck.h"
+
+
+StreamExpressionCheck::StreamExpressionCheck(ExpressionBase<const StreamBase*>* input):
+    ExpressionBase() {
+    if (!input) {
+        throw std::runtime_error("Nullptr detected");
+    }
+    this->input = input;
+}
+
+bool StreamExpressionCheck::evaluate(SemanticCallStack& stack) const {
+    // all other errors still stop the program
+    try {
+        this->input->evaluate(stack);
+        return true;
+    } catch (const InputError&) {
+        return false;
+    }
+}
+
+void StreamExpressionCheck::write(std::ostream& os) const {
+    os << "(bool)" << *this->input;
+}
+
+ExpressionBase<bool>* StreamExpressionCheck::clone() const {
+    return new StreamExpressionCheck(*this);
+}
+
+ExpressionType StreamExpressionCheck::getExpessionType() const {
+    return ExpressionType::StreamExpression;
+}

@@ -1,0 +1,6 @@
+func_t int_t main() {
+    cout << ('a' < 'b') << ('a' == 'a') << '\n';
+    cout << (true == true) << (true != true) << (false < true) << '\n';
+    cout << (0.5 < 0.25) << (0.5 == 0.5) << '\n';
+    return 0;
+}

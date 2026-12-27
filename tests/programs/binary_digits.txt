@@ -1,0 +1,16 @@
+func_t void_t print(const int_t n) {
+    if (n > 1) {
+        print(n / 2);
+    }
+    cout << n % 2;
+}
+
+func_t int_t main() {
+    print(0);
+    cout << ' ';
+    print(47);
+    cout << ' ';
+    print(256);
+    cout << '\n';
+    return 0;
+}

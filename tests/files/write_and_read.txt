@@ -1,0 +1,15 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/write_and_read");
+        out << 47 << ' ' << 2.5 << ' ' << 'c' << ' ' << true << '\n';
+    }
+    // the file is closed so it can be read
+    var ifstream_t in = open("build/tests/write_and_read");
+    var int_t i = 0;
+    var float_t f = 0;
+    var char_t c = ' ';
+    var bool_t b = false;
+    in >> i >> f >> c >> b;
+    cout << i << f << c << b << '\n';
+    return 0;
+}

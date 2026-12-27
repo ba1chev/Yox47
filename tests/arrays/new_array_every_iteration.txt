@@ -1,0 +1,9 @@
+func_t int_t main() {
+    for (var int_t i = 1; i < 4; i += 1) {
+        var arr_t int_t a[2] = {i};
+        a[1] += i;
+        cout << a[0] << a[1] << ' ';
+    }
+    cout << '\n';
+    return 0;
+}
