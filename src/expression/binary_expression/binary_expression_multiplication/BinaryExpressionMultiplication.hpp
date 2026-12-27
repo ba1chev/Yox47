@@ -10,7 +10,7 @@ public:
     BinaryExpressionMultiplication(ExpressionBase<T>* left,
         ExpressionBase<T>* right);
   
-    T evaluate() const override;
+    T evaluate(SemanticCallStack& stack) const override;
     ExpressionBase<T>* clone() const override;
     BinaryExpressionType getBinaryExpressionType() const override;
 };
@@ -21,9 +21,9 @@ BinaryExpressionMultiplication<T>::BinaryExpressionMultiplication(ExpressionBase
         BinaryExpressionBase<T>(left, "*", right) {}
 
 template <class T>
-T BinaryExpressionMultiplication<T>::evaluate() const {
-    return this->left->evaluate() * 
-        this->right->evaluate();
+T BinaryExpressionMultiplication<T>::evaluate(SemanticCallStack& stack) const {
+    return this->left->evaluate(stack) * 
+        this->right->evaluate(stack);
 }
 
 template <class T>
