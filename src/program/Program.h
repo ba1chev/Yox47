@@ -1,7 +1,9 @@
 #pragma once
 
+#include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
+#include "src/statement/function_declaration/FunctionDeclaration.hpp"
 
 
 // owning everything created by the parser
@@ -11,16 +13,28 @@ private:
     HeterogeneousVector<ExpressionBase<float>> floatExpressions;
     HeterogeneousVector<ExpressionBase<char>> charExpressions;
     HeterogeneousVector<ExpressionBase<bool>> boolExpressions;
+    HeterogeneousVector<ExpressionBase<void>> voidExpressions;
+    HeterogeneousVector<StatementBase> functions;
+    // one of the functions above
+    FunctionDeclaration<int>* mainFunction = nullptr;
 
 public:
     Program() = default;
     // a copy would point to the expressions of the original
     Program(const Program& other) = delete;
     Program& operator = (const Program& other) = delete;
+    Program(Program&& other) = default;
+    Program& operator = (Program&& other) = default;
 
-    // the program deletes the added expressions
+    // the program deletes everything added to it
     void addExpression(ExpressionBase<int>* expression);
     void addExpression(ExpressionBase<float>* expression);
     void addExpression(ExpressionBase<char>* expression);
     void addExpression(ExpressionBase<bool>* expression);
+    void addExpression(ExpressionBase<void>* expression);
+    void addFunction(StatementBase* function);
+    void setMainFunction(FunctionDeclaration<int>* mainFunction);
+
+    // starting from main and returning its result
+    int run();
 };
