@@ -1,8 +1,10 @@
+#include <utility>
 #include <type_traits>
 
 #include "src/parser/Parser.h"
 #include "src/statement/break/Break.h"
 #include "src/statement/block/Block.h"
+#include "src/statement/return/Return.hpp"
 #include "src/statement/continue/Continue.h"
 #include "src/statement/loop/loop_for/LoopFor.h"
 #include "src/statement/assignment/Assignment.hpp"
@@ -10,8 +12,10 @@
 #include "src/statement/condition/condition_if/ConditionIf.h"
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/statement/function_declaration/parameter/Parameter.hpp"
 #include "src/statement/condition/condition_if_else/ConditionIfElse.h"
 #include "src/statement/condition/condition_switch/ConditionSwitch.hpp"
+#include "src/statement/function_call_statement/FunctionCallStatement.hpp"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
@@ -117,24 +121,154 @@ ParsedExpressionType Parser::parseType() {
     }
 }
 
-HeterogeneousVector<StatementBase> Parser::parseStatements() {
-    HeterogeneousVector<StatementBase> statements;
-    while (this->peek().getTokenType() != TokenType::EndOfFile) {
-        statements.pushBack(this->parseStatement());
+ParsedExpressionType Parser::parseReturnType() {
+    if (this->peek().getTokenType() == TokenType::VoidType) {
+        this->advance();
+        return ParsedExpressionType::Void;
     }
-    return statements;
+    return this->parseType();
 }
 
-HeterogeneousVector<StatementBase> Parser::parseBlock() {
+Program Parser::parse() {
+    if (this->position != 0) {
+        throw std::runtime_error("The parser can be used only once");
+    }
+
+    while (this->peek().getTokenType() != TokenType::EndOfFile) {
+        this->parseFunctionHeader();
+    }
+    if (!this->findFunction("main")) {
+        throw this->createError("There is no main function", this->peek());
+    }
+    for (size_t i = 0; i < this->functions.size(); i++) {
+        this->parseFunctionBody(this->functions[i]);
+    }
+    return std::move(this->program);
+}
+
+void Parser::parseFunctionHeader() {
+    this->expect(TokenType::Function, "func_t");
+    const ParsedExpressionType returnType = this->parseReturnType();
+    const Token& nameToken = this->expect(TokenType::Identifier, "a name");
+    const std::string& name = nameToken.getTokenValue();
+    if (this->findFunction(name)) {
+        throw this->createError("The function '" + name + "' is already declared", nameToken);
+    }
+
+    const std::vector<SemanticSymbol> parameters = this->parseParameters();
+    StatementBase* function = this->createFunction(returnType, parameters);
+    if (name == "main") {
+        if (returnType != ParsedExpressionType::Int || !parameters.empty()) {
+            throw this->createError("main must return int_t and have no parameters", nameToken);
+        }
+        this->program.setMainFunction(static_cast<FunctionDeclaration<int>*>(function));
+    }
+    this->functions.push_back(ParsedFunction(name, returnType,
+        parameters, function, this->position));
+    this->skipFunctionBody();
+}
+
+std::vector<SemanticSymbol> Parser::parseParameters() {
+    std::vector<SemanticSymbol> parameters;
+    // used only to give an index to every parameter
+    SemanticScope parametersScope;
+
+    this->expect(TokenType::LeftParen, "'('");
+    while (this->peek().getTokenType() != TokenType::RightParen) {
+        if (!parameters.empty()) {
+            this->expect(TokenType::Comma, "',' or ')'");
+        }
+        const Token& token = this->advance();
+        if (token.getTokenType() != TokenType::Var && token.getTokenType() != TokenType::Const) {
+            throw this->createError("Expected var or const", token);
+        }
+        const ParsedExpressionType type = this->parseType();
+        const Token& nameToken = this->expect(TokenType::Identifier, "a name");
+        const std::string& name = nameToken.getTokenValue();
+        if (parametersScope.isDeclaredInBlock(name)) {
+            throw this->createError("The name '" + name + "' is already declared", nameToken);
+        }
+        parametersScope.declare(name, type, token.getTokenType() == TokenType::Const);
+        parameters.push_back(*parametersScope.find(name));
+    }
+    this->expect(TokenType::RightParen, "')'");
+    return parameters;
+}
+
+void Parser::skipFunctionBody() {
+    this->expect(TokenType::LeftBrace, "'{'");
+    size_t openBraces = 1;
+    while (openBraces > 0) {
+        const Token& token = this->advance();
+        if (token.getTokenType() == TokenType::LeftBrace) {
+            openBraces += 1;
+        } else if (token.getTokenType() == TokenType::RightBrace) {
+            openBraces -= 1;
+        } else if (token.getTokenType() == TokenType::EndOfFile) {
+            throw this->createError("Expected '}'", token);
+        }
+    }
+}
+
+void Parser::parseFunctionBody(const ParsedFunction& function) {
+    this->position = function.getBodyPosition();
+    this->currentFunction = &function;
+    // the names are in the same order as the values in the stack
+    // first the parameters and then the place for the result
+    this->scope = SemanticScope();
+    for (size_t i = 0; i < function.getParameters().size(); i++) {
+        const SemanticSymbol& parameter = function.getParameters()[i];
+        this->scope.declare(parameter.getName(), parameter.getType(), parameter.getIsConstant());
+    }
+    if (function.getReturnType() != ParsedExpressionType::Void) {
+        this->scope.declare("return", function.getReturnType(), true);
+    }
+
+    const HeterogeneousVector<StatementBase> body = this->parseBody();
+    switch (function.getReturnType()) {
+        case ParsedExpressionType::Int: {
+            static_cast<FunctionDeclaration<int>*>(
+                function.getFunction())->setFunctionBody(body);
+            break;
+        }
+        case ParsedExpressionType::Float: {
+            static_cast<FunctionDeclaration<float>*>(
+                function.getFunction())->setFunctionBody(body);
+            break;
+        }
+        case ParsedExpressionType::Char: {
+            static_cast<FunctionDeclaration<char>*>(
+                function.getFunction())->setFunctionBody(body);
+            break;
+        }
+        case ParsedExpressionType::Bool: {
+            static_cast<FunctionDeclaration<bool>*>(
+                function.getFunction())->setFunctionBody(body);
+            break;
+        }
+        default: {
+            static_cast<FunctionDeclaration<void>*>(
+                function.getFunction())->setFunctionBody(body);
+            break;
+        }
+    }
+}
+
+HeterogeneousVector<StatementBase> Parser::parseBody() {
     HeterogeneousVector<StatementBase> statements;
     this->expect(TokenType::LeftBrace, "'{'");
-    this->scope.enterBlock();
     while (this->peek().getTokenType() != TokenType::RightBrace &&
         this->peek().getTokenType() != TokenType::EndOfFile) {
         statements.pushBack(this->parseStatement());
     }
-    this->scope.leaveBlock();
     this->expect(TokenType::RightBrace, "'}'");
+    return statements;
+}
+
+HeterogeneousVector<StatementBase> Parser::parseBlock() {
+    this->scope.enterBlock();
+    HeterogeneousVector<StatementBase> statements = this->parseBody();
+    this->scope.leaveBlock();
     return statements;
 }
 
@@ -148,6 +282,10 @@ StatementBase* Parser::parseStatement() {
             return this->parseDeclaration();
         }
         case TokenType::Identifier: {
+            // a name followed by ( is a call
+            if (this->tokens[this->position + 1].getTokenType() == TokenType::LeftParen) {
+                return this->parseCallStatement();
+            }
             return this->parseAssignment(TokenType::Semicolon, "';'");
         }
         case TokenType::If: {
@@ -167,6 +305,9 @@ StatementBase* Parser::parseStatement() {
         }
         case TokenType::Continue: {
             return this->parseContinue();
+        }
+        case TokenType::Return: {
+            return this->parseReturn();
         }
         default: {
             throw this->createError("Expected a statement", this->peek());
@@ -413,6 +554,72 @@ StatementBase* Parser::parseContinue() {
     return new Continue();
 }
 
+StatementBase* Parser::parseReturn() {
+    const Token& token = this->advance();
+    const bool isVoid = this->currentFunction->getReturnType() == ParsedExpressionType::Void;
+    if (this->peek().getTokenType() == TokenType::Semicolon) {
+        if (!isVoid) {
+            throw this->createError("The function '" + this->currentFunction->getName() +
+                "' must return a value", token);
+        }
+        this->advance();
+        return new Return<void>();
+    }
+    if (isVoid) {
+        throw this->createError("The function '" + this->currentFunction->getName() +
+            "' cannot return a value", token);
+    }
+
+    const ParsedExpression expression = this->parseExpression();
+    this->expect(TokenType::Semicolon, "';'");
+    const SemanticSymbol& symbol = *this->scope.find("return");
+    switch (symbol.getType()) {
+        case ParsedExpressionType::Int: {
+            return this->createReturnOfType<int>(symbol, expression);
+        }
+        case ParsedExpressionType::Float: {
+            return this->createReturnOfType<float>(symbol, expression);
+        }
+        case ParsedExpressionType::Char: {
+            return this->createReturnOfType<char>(symbol, expression);
+        }
+        default: {
+            return this->createReturnOfType<bool>(symbol, expression);
+        }
+    }
+}
+
+StatementBase* Parser::parseCallStatement() {
+    const Token& nameToken = this->advance();
+    const ParsedFunction& function = this->findFunction(nameToken);
+    const HeterogeneousVector<StatementBase> arguments =
+        this->parseArguments(function, nameToken);
+    this->expect(TokenType::Semicolon, "';'");
+
+    switch (function.getReturnType()) {
+        case ParsedExpressionType::Int: {
+            return new FunctionCallStatement<int>(
+                this->createCallOfType<int>(function, arguments));
+        }
+        case ParsedExpressionType::Float: {
+            return new FunctionCallStatement<float>(
+                this->createCallOfType<float>(function, arguments));
+        }
+        case ParsedExpressionType::Char: {
+            return new FunctionCallStatement<char>(
+                this->createCallOfType<char>(function, arguments));
+        }
+        case ParsedExpressionType::Bool: {
+            return new FunctionCallStatement<bool>(
+                this->createCallOfType<bool>(function, arguments));
+        }
+        default: {
+            return new FunctionCallStatement<void>(
+                this->createCallOfType<void>(function, arguments));
+        }
+    }
+}
+
 HeterogeneousVector<StatementBase> Parser::parseLoopBody() {
     this->openLoops += 1;
     HeterogeneousVector<StatementBase> loopBody = this->parseBlock();
@@ -504,6 +711,9 @@ ParsedExpression Parser::parsePrimary() {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
         case TokenType::Identifier: {
+            if (this->peek().getTokenType() == TokenType::LeftParen) {
+                return this->parseCall(token);
+            }
             return this->createVariable(this->findSymbol(token));
         }
         case TokenType::LeftParen: {
@@ -524,6 +734,74 @@ ParsedExpression Parser::parsePrimary() {
     }
 }
 
+ParsedExpression Parser::parseCall(const Token& nameToken) {
+    const ParsedFunction& function = this->findFunction(nameToken);
+    if (function.getReturnType() == ParsedExpressionType::Void) {
+        throw this->createError("The function '" + function.getName() +
+            "' does not return a value", nameToken);
+    }
+    const HeterogeneousVector<StatementBase> arguments =
+        this->parseArguments(function, nameToken);
+
+    switch (function.getReturnType()) {
+        case ParsedExpressionType::Int: {
+            return ParsedExpression(this->createCallOfType<int>(function, arguments));
+        }
+        case ParsedExpressionType::Float: {
+            return ParsedExpression(this->createCallOfType<float>(function, arguments));
+        }
+        case ParsedExpressionType::Char: {
+            return ParsedExpression(this->createCallOfType<char>(function, arguments));
+        }
+        default: {
+            return ParsedExpression(this->createCallOfType<bool>(function, arguments));
+        }
+    }
+}
+
+HeterogeneousVector<StatementBase> Parser::parseArguments(const ParsedFunction& function,
+    const Token& nameToken) {
+    std::vector<ParsedExpression> expressions;
+    this->expect(TokenType::LeftParen, "'('");
+    while (this->peek().getTokenType() != TokenType::RightParen) {
+        if (!expressions.empty()) {
+            this->expect(TokenType::Comma, "',' or ')'");
+        }
+        expressions.push_back(this->parseExpression());
+    }
+    this->expect(TokenType::RightParen, "')'");
+
+    const std::vector<SemanticSymbol>& parameters = function.getParameters();
+    if (expressions.size() != parameters.size()) {
+        throw this->createError("The function '" + function.getName() + "' needs " +
+            std::to_string(parameters.size()) + " arguments but has " +
+            std::to_string(expressions.size()), nameToken);
+    }
+    HeterogeneousVector<StatementBase> arguments;
+    for (size_t i = 0; i < parameters.size(); i++) {
+        arguments.pushBack(this->createAssignment(parameters[i], expressions[i], true));
+    }
+    return arguments;
+}
+
+const ParsedFunction* Parser::findFunction(const std::string& name) const {
+    for (size_t i = 0; i < this->functions.size(); i++) {
+        if (this->functions[i].getName() == name) {
+            return &this->functions[i];
+        }
+    }
+    return nullptr;
+}
+
+const ParsedFunction& Parser::findFunction(const Token& nameToken) const {
+    const ParsedFunction* function = this->findFunction(nameToken.getTokenValue());
+    if (!function) {
+        throw this->createError("Unknown function '" +
+            nameToken.getTokenValue() + "'", nameToken);
+    }
+    return *function;
+}
+
 const SemanticSymbol& Parser::findSymbol(const Token& nameToken) const {
     const SemanticSymbol* symbol = this->scope.find(nameToken.getTokenValue());
     if (!symbol) {
@@ -533,49 +811,147 @@ const SemanticSymbol& Parser::findSymbol(const Token& nameToken) const {
     return *symbol;
 }
 
+StatementBase* Parser::createFunction(const ParsedExpressionType returnType,
+    const std::vector<SemanticSymbol>& parameters) {
+    HeterogeneousVector<ParameterBase> functionParameters;
+    for (size_t i = 0; i < parameters.size(); i++) {
+        functionParameters.pushBack(this->createParameter(parameters[i]));
+    }
+    switch (returnType) {
+        case ParsedExpressionType::Int: {
+            return this->createFunctionOfType<int>(functionParameters);
+        }
+        case ParsedExpressionType::Float: {
+            return this->createFunctionOfType<float>(functionParameters);
+        }
+        case ParsedExpressionType::Char: {
+            return this->createFunctionOfType<char>(functionParameters);
+        }
+        case ParsedExpressionType::Bool: {
+            return this->createFunctionOfType<bool>(functionParameters);
+        }
+        default: {
+            return this->createFunctionOfType<void>(functionParameters);
+        }
+    }
+}
+
+template <class T>
+StatementBase* Parser::createFunctionOfType(const HeterogeneousVector<ParameterBase>& parameters) {
+    VariableBase<T>* returnVariable = nullptr;
+    if constexpr (!std::is_void<T>::value) {
+        // the type here is not used because T is already known
+        returnVariable = this->createVariableOfType<T>(SemanticSymbol("return",
+            ParsedExpressionType::Int, true, parameters.getSize()));
+    }
+    // the body is added later, when all functions are known
+    StatementBase* function = new FunctionDeclaration<T>(parameters,
+        HeterogeneousVector<StatementBase>(), returnVariable);
+    this->program.addFunction(function);
+    return function;
+}
+
+ParameterBase* Parser::createParameter(const SemanticSymbol& symbol) {
+    switch (symbol.getType()) {
+        case ParsedExpressionType::Int: {
+            return new Parameter<int>(this->createVariableOfType<int>(symbol),
+                symbol.getIsConstant());
+        }
+        case ParsedExpressionType::Float: {
+            return new Parameter<float>(this->createVariableOfType<float>(symbol),
+                symbol.getIsConstant());
+        }
+        case ParsedExpressionType::Char: {
+            return new Parameter<char>(this->createVariableOfType<char>(symbol),
+                symbol.getIsConstant());
+        }
+        default: {
+            return new Parameter<bool>(this->createVariableOfType<bool>(symbol),
+                symbol.getIsConstant());
+        }
+    }
+}
+
+template <class T>
+FunctionCall<T>* Parser::createCallOfType(const ParsedFunction& function,
+    const HeterogeneousVector<StatementBase>& arguments) {
+    FunctionCall<T>* functionCall = new FunctionCall<T>(
+        static_cast<FunctionDeclaration<T>*>(function.getFunction()), arguments);
+    this->program.addExpression(functionCall);
+    return functionCall;
+}
+
+template <class T>
+StatementBase* Parser::createReturnOfType(const SemanticSymbol& symbol,
+    const ParsedExpression& expression) {
+    VariableBase<T>* returnVariable = this->createVariableOfType<T>(symbol);
+    switch (expression.getType()) {
+        case ParsedExpressionType::Int: {
+            return new Return<T, int>(returnVariable, expression.getIntExpression());
+        }
+        case ParsedExpressionType::Float: {
+            return new Return<T, float>(returnVariable, expression.getFloatExpression());
+        }
+        case ParsedExpressionType::Char: {
+            return new Return<T, char>(returnVariable, expression.getCharExpression());
+        }
+        default: {
+            return new Return<T, bool>(returnVariable, expression.getBoolExpression());
+        }
+    }
+}
+
 ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
-            return this->addExpression<int>(
-                new VariableInt(symbol.getName(), symbol.getIndex()));
+            return ParsedExpression(this->createVariableOfType<int>(symbol));
         }
         case ParsedExpressionType::Float: {
-            return this->addExpression<float>(
-                new VariableFloat(symbol.getName(), symbol.getIndex()));
+            return ParsedExpression(this->createVariableOfType<float>(symbol));
         }
         case ParsedExpressionType::Char: {
-            return this->addExpression<char>(
-                new VariableChar(symbol.getName(), symbol.getIndex()));
+            return ParsedExpression(this->createVariableOfType<char>(symbol));
         }
         default: {
-            return this->addExpression<bool>(
-                new VariableBool(symbol.getName(), symbol.getIndex()));
+            return ParsedExpression(this->createVariableOfType<bool>(symbol));
         }
     }
+}
+
+template <class T>
+VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
+    VariableBase<T>* variable = nullptr;
+    if constexpr (std::is_same<T, int>::value) {
+        variable = new VariableInt(symbol.getName(), symbol.getIndex());
+    } else if constexpr (std::is_same<T, float>::value) {
+        variable = new VariableFloat(symbol.getName(), symbol.getIndex());
+    } else if constexpr (std::is_same<T, char>::value) {
+        variable = new VariableChar(symbol.getName(), symbol.getIndex());
+    } else {
+        variable = new VariableBool(symbol.getName(), symbol.getIndex());
+    }
+    this->program.addExpression(variable);
+    return variable;
 }
 
 StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
     const ParsedExpression& expression, const bool isDeclaration) {
     switch (symbol.getType()) {
         case ParsedExpressionType::Int: {
-            VariableInt* variable = new VariableInt(symbol.getName(), symbol.getIndex());
-            this->addExpression<int>(variable);
-            return this->createAssignmentOfType<int>(variable, expression, isDeclaration);
+            return this->createAssignmentOfType<int>(
+                this->createVariableOfType<int>(symbol), expression, isDeclaration);
         }
         case ParsedExpressionType::Float: {
-            VariableFloat* variable = new VariableFloat(symbol.getName(), symbol.getIndex());
-            this->addExpression<float>(variable);
-            return this->createAssignmentOfType<float>(variable, expression, isDeclaration);
+            return this->createAssignmentOfType<float>(
+                this->createVariableOfType<float>(symbol), expression, isDeclaration);
         }
         case ParsedExpressionType::Char: {
-            VariableChar* variable = new VariableChar(symbol.getName(), symbol.getIndex());
-            this->addExpression<char>(variable);
-            return this->createAssignmentOfType<char>(variable, expression, isDeclaration);
+            return this->createAssignmentOfType<char>(
+                this->createVariableOfType<char>(symbol), expression, isDeclaration);
         }
         default: {
-            VariableBool* variable = new VariableBool(symbol.getName(), symbol.getIndex());
-            this->addExpression<bool>(variable);
-            return this->createAssignmentOfType<bool>(variable, expression, isDeclaration);
+            return this->createAssignmentOfType<bool>(
+                this->createVariableOfType<bool>(symbol), expression, isDeclaration);
         }
     }
 }
