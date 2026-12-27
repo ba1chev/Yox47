@@ -1,0 +1,13 @@
+struct_t A {
+    const arr_t int_t numbers[2] = {1, 2};
+    var arr_t int_t values[2] = {};
+};
+
+func_t void_t f(var arr_t int_t a) {
+}
+
+func_t int_t main() {
+    var struct_t A a;
+    f(a.numbers);
+    return 0;
+}

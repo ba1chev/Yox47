@@ -1,0 +1,10 @@
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t int_t main() {
+    var struct_t Point p;
+    cout << p.x[0];
+    return 0;
+}

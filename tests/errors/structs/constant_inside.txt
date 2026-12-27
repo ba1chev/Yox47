@@ -1,0 +1,14 @@
+struct_t A {
+    const int_t a = 1;
+};
+
+struct_t B {
+    var arr_t struct_t A all[2] = {};
+};
+
+func_t int_t main() {
+    var struct_t B a;
+    var struct_t B b;
+    a = b;
+    return 0;
+}
