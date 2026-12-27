@@ -3,6 +3,7 @@
 #include <string>
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/ExpressionType.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/binary_expression/BinaryExpressionType.h"
@@ -23,6 +24,7 @@ public:
         const std::string& binaryOperator, ExpressionBase<T>* right);
 
     void write(std::ostream& os) const override;
+    void compile(CodeGenerator& generator) const override;
     ExpressionType getExpessionType() const override;
     virtual BinaryExpressionType getBinaryExpressionType() const = 0;
 };
@@ -47,4 +49,26 @@ void BinaryExpressionBase<T, R>::write(std::ostream& os) const {
 template <class T, class R>
 ExpressionType BinaryExpressionBase<T, R>::getExpessionType() const {
     return ExpressionType::BinaryExpression;
+}
+
+template <class T, class R>
+void BinaryExpressionBase<T, R>::compile(CodeGenerator& generator) const {
+    const BinaryExpressionType type = this->getBinaryExpressionType();
+    this->left->compile(generator);
+    if (type == BinaryExpressionType::And || type == BinaryExpressionType::Or) {
+        // the right side is skipped if the left one is enough
+        const std::string endLabel = generator.createLabel();
+        if (type == BinaryExpressionType::And) {
+            generator.jumpIfFalse(endLabel);
+        } else {
+            generator.jumpIfTrue(endLabel);
+        }
+        this->right->compile(generator);
+        generator.placeLabel(endLabel);
+        return;
+    }
+    generator.push();
+    this->right->compile(generator);
+    generator.pop();
+    generator.calculate(type, getValueType<T>());
 }
