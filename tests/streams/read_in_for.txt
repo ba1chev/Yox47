@@ -1,4 +1,6 @@
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var int_t a = 0;
     for (var int_t i = 1; cin >> a; i += 1) {
         cout << i * a << ' ';

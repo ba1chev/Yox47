@@ -9,6 +9,8 @@ func_t void_t print(var ostream_t out, const int_t number) {
 }
 
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     const int_t a = read(cin);
     const int_t b = read(cin);
     print(cout, a * b);

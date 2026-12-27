@@ -1,4 +1,6 @@
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var int_t i = 0;
     var float_t f = 0;
     var char_t c = ' ';

@@ -1,4 +1,6 @@
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     const ostream_t a = cout;
     var ostream_t b = a;
     a << 1;

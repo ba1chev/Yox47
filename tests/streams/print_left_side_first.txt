@@ -1,9 +1,11 @@
 func_t int_t f() {
+    var ostream_t cout;
     cout << 'f';
     return 1;
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << 'a' << f() << 'b' << '\n';
     return 0;
 }

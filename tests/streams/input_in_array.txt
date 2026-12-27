@@ -1,4 +1,6 @@
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var arr_t int_t a[3] = {};
     var size_t i = 0;
     cin >> i >> a[i] >> a[0];

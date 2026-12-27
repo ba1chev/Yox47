@@ -1,4 +1,6 @@
 func_t int_t main() {
+    var istream_t cin;
+    var ostream_t cout;
     var int_t a = 5;
     if (cin >> a) {
         cout << "number " << a << '\n';
