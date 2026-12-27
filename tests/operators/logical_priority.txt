@@ -1,0 +1,8 @@
+func_t int_t main() {
+    // && is stronger than ||
+    cout << (true || true && false) << ((true || true) && false) << '\n';
+    // the comparisons are stronger than both
+    cout << (1 < 2 && 2 < 3) << (1 + 1 == 2 || 1 / 1 == 2) << '\n';
+    cout << (!false && !false) << (!(true && false)) << '\n';
+    return 0;
+}

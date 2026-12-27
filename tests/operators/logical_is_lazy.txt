@@ -1,0 +1,23 @@
+func_t bool_t yes() {
+    cout << 'y';
+    return true;
+}
+
+func_t bool_t no() {
+    cout << 'n';
+    return false;
+}
+
+func_t int_t main() {
+    var bool_t b = no() && yes();
+    cout << b << '\n';
+    b = yes() || no();
+    cout << b << '\n';
+    b = yes() && no();
+    cout << b << '\n';
+    b = no() || yes();
+    cout << b << '\n';
+    b = no() && yes() || yes();
+    cout << b << '\n';
+    return 0;
+}
