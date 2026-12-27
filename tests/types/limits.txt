@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     const int_t smallest = -2147483648;
     const int_t biggest = 2147483647;
     cout << smallest << ' ' << biggest << '\n';

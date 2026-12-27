@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     const bool_t b = true;
     const int_t i = b;
     const float_t f = b;

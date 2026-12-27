@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     const float_t f = 66.9;
     const int_t i = f;
     const char_t c = f;
