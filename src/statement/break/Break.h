@@ -6,6 +6,7 @@
 class Break: public StatementBase {
 public:
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
