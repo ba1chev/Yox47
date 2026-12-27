@@ -9,7 +9,7 @@ class UnaryExpressionNegation: public UnaryExpressionBase<T> {
 public:
     UnaryExpressionNegation(ExpressionBase<T>* operand);
 
-    T evaluate() const override;
+    T evaluate(SemanticCallStack& stack) const override;
     ExpressionBase<T>* clone() const override;
     UnaryExpressionType getUnaryExpressionType() const override;
 };
@@ -19,8 +19,8 @@ UnaryExpressionNegation<T>::UnaryExpressionNegation(ExpressionBase<T>* operand):
     UnaryExpressionBase<T>("-", operand) {}
 
 template <class T>
-T UnaryExpressionNegation<T>::evaluate() const {
-    return -this->operand->evaluate();
+T UnaryExpressionNegation<T>::evaluate(SemanticCallStack& stack) const {
+    return -this->operand->evaluate(stack);
 }
 
 template <class T>
