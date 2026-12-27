@@ -3,6 +3,7 @@
 #include <string>
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/ExpressionType.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/unary_expression/UnaryExpressionType.h"
@@ -22,6 +23,7 @@ public:
         ExpressionBase<T>* operand);
 
     void write(std::ostream& os) const override;
+    void compile(CodeGenerator& generator) const override;
     ExpressionType getExpessionType() const override;
     virtual UnaryExpressionType getUnaryExpressionType() const = 0;
 };
@@ -45,4 +47,23 @@ void UnaryExpressionBase<T, R>::write(std::ostream& os) const {
 template <class T, class R>
 ExpressionType UnaryExpressionBase<T, R>::getExpessionType() const {
     return ExpressionType::UnaryExpression;
+}
+
+template <class T, class R>
+void UnaryExpressionBase<T, R>::compile(CodeGenerator& generator) const {
+    this->operand->compile(generator);
+    switch (this->getUnaryExpressionType()) {
+        case UnaryExpressionType::Negation: {
+            generator.negate(getValueType<T>());
+            break;
+        }
+        case UnaryExpressionType::Not: {
+            generator.invert();
+            break;
+        }
+        case UnaryExpressionType::Cast: {
+            generator.cast(getValueType<T>(), getValueType<R>());
+            break;
+        }
+    }
 }
