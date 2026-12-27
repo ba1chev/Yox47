@@ -40,6 +40,9 @@ private:
     bool isTypeNext() const;
     ParsedExpressionType parseType();
     ParsedExpressionType parseReturnType();
+    // a stream cannot be converted to anything else
+    void checkConversion(const ParsedExpression& expression,
+        const ParsedExpressionType newType, const Token& token) const;
 
     // the headers are read first so a function
     // can call another one written below it
@@ -51,6 +54,8 @@ private:
     // the caller owns the returned statement
     StatementBase* parseStatement();
     StatementBase* parseDeclaration();
+    // a stream without a value uses the console
+    ParsedExpression parseDeclarationValue(const ParsedExpressionType type);
     // an assignment ends with ; or with ) in the for loop
     StatementBase* parseAssignment(const TokenType endType, const std::string& end);
     StatementBase* parseIf();
@@ -61,6 +66,8 @@ private:
     StatementBase* parseContinue();
     StatementBase* parseReturn();
     StatementBase* parseCallStatement();
+    // reading or printing on its own line
+    StatementBase* parseStreamStatement();
     // the statements between { and }
     HeterogeneousVector<StatementBase> parseBody();
     // a body with its own visible names
@@ -74,6 +81,7 @@ private:
     // and calls the next one which is stronger
     ParsedExpression parseEquality();
     ParsedExpression parseComparison();
+    ParsedExpression parseStream();
     ParsedExpression parseAddition();
     ParsedExpression parseMultiplication();
     ParsedExpression parseUnary();
@@ -95,6 +103,10 @@ private:
         const ParsedExpression& expression, const bool isDeclaration);
     ParsedExpression createBinary(const Token& operatorToken,
         const ParsedExpression& left, const ParsedExpression& right);
+    ParsedExpression createOutput(const Token& operatorToken,
+        const ParsedExpression& stream);
+    ParsedExpression createInput(const Token& operatorToken,
+        const ParsedExpression& stream);
     ParsedExpression createNegation(const Token& operatorToken,
         const ParsedExpression& operand);
     ParsedExpression createNot(const ParsedExpression& operand);
@@ -124,6 +136,16 @@ private:
     template <class T>
     ParsedExpression createCastOfType(ExpressionBase<T>* operand,
         const ParsedExpressionType newType);
+    template <class T>
+    ParsedExpression createOutputOfType(const ParsedExpression& stream,
+        ExpressionBase<T>* expression);
+    template <class T>
+    ParsedExpression createInputOfType(const ParsedExpression& stream,
+        const SemanticSymbol& symbol);
+    // cin or cout
+    ParsedExpression createConsoleStream(const ParsedExpressionType type);
+    ParsedExpression addStream(ExpressionBase<const StreamBase*>* stream,
+        const ParsedExpressionType type);
     // giving the expression to the program
     template <class T>
     ParsedExpression addExpression(ExpressionBase<T>* expression);
