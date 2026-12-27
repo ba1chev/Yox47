@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 #include "src/expression/unary_expression/UnaryExpressionType.h"
 #include "src/expression/unary_expression/UnaryExpressionBase.hpp"
 
@@ -20,7 +21,7 @@ UnaryExpressionNegation<T>::UnaryExpressionNegation(ExpressionBase<T>* operand):
 
 template <class T>
 T UnaryExpressionNegation<T>::evaluate(SemanticCallStack& stack) const {
-    return -this->operand->evaluate(stack);
+    return castNumber<T>(-BiggerNumber<T>(this->operand->evaluate(stack)));
 }
 
 template <class T>
