@@ -1,0 +1,16 @@
+func_t int_t main() {
+    var int_t i = 5;
+    i++;
+    cout << i << ' ';
+    i--;
+    i--;
+    cout << i << '\n';
+    var float_t f = 0.5;
+    f++;
+    var size_t s = 1;
+    s--;
+    var char_t c = 'a';
+    c++;
+    cout << f << ' ' << s << ' ' << c << '\n';
+    return 0;
+}
