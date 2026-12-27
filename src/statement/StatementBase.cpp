@@ -1,5 +1,11 @@
 #include "src/statement/StatementBase.h"
+#include "src/statement/StatementError.h"
 
+
+void StatementBase::setPosition(const size_t row, const size_t column) {
+    this->row = row;
+    this->column = column;
+}
 
 StatementResult StatementBase::executeStatements(HeterogeneousVector<StatementBase>& statements,
     SemanticCallStack& stack) {
@@ -7,7 +13,17 @@ StatementResult StatementBase::executeStatements(HeterogeneousVector<StatementBa
     StatementResult result = StatementResult::Normal;
     // stopping early so the result reaches the statement that handles it
     for (size_t i = 0; i < statements.getSize() && result == StatementResult::Normal; i++) {
-        result = statements[i].execute(stack);
+        try {
+            result = statements[i].execute(stack);
+        } catch (const StatementError&) {
+            // a statement inside of this one has added its position
+            throw;
+        } catch (const std::exception& error) {
+            if (statements[i].row == 0) {
+                throw;
+            }
+            throw StatementError(error.what(), statements[i].row, statements[i].column);
+        }
     }
     stack.popVariablesTo(variablesCount);
     return result;
