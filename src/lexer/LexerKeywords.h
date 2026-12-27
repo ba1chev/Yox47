@@ -15,6 +15,7 @@ static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"float_t", TokenType::FloatType},
     {"char_t", TokenType::CharType},
     {"bool_t", TokenType::BoolType},
+    {"void_t", TokenType::VoidType},
     {"true", TokenType::BoolLiteral},
     {"false", TokenType::BoolLiteral},
     {"if", TokenType::If},
