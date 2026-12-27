@@ -31,6 +31,10 @@ void Program::addExpression(ExpressionBase<const StreamBase*>* expression) {
     this->streamExpressions.pushBack(expression);
 }
 
+void Program::addExpression(ExpressionBase<SemanticArrayBase*>* expression) {
+    this->arrayExpressions.pushBack(expression);
+}
+
 void Program::addFunction(StatementBase* function) {
     this->functions.pushBack(function);
 }
