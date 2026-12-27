@@ -9,10 +9,14 @@
 class Lexer {
 private:
     std::istream& is;
+    // the position of the next symbol
     size_t row = 1;
     size_t column = 1;
 
+    // every symbol must be taken with advance
+    // so the position stays correct
     char advance();
+    // skipping the comments as well
     void skipWhiteSpaces();
     
     Token readNextToken();
