@@ -1,4 +1,4 @@
 func_t int_t main() {
-    cout << "abc";
+    if (!cin) { }
     return 0;
 }
