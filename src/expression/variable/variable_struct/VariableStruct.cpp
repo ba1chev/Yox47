@@ -4,9 +4,9 @@
 VariableStruct::VariableStruct(const std::string& variableName,
     const size_t variableIndex): VariableBase(variableName, variableIndex) {}
 
-SemanticStruct* VariableStruct::evaluate(SemanticCallStack& stack) const {
+StructAddress VariableStruct::evaluate(SemanticCallStack& stack) const {
     // throwing an error if the stored variable is of another type
-    return dynamic_cast<SemanticVariable<SemanticStruct*>&>(
+    return dynamic_cast<SemanticVariable<StructAddress>&>(
         stack.getVariable(this->variableIndex)).getValue();
 }
 
@@ -15,7 +15,7 @@ void VariableStruct::write(std::ostream& os) const {
     os << "[INDEX=" << this->variableIndex << "]";
 }
 
-ExpressionBase<SemanticStruct*>* VariableStruct::clone() const {
+ExpressionBase<StructAddress>* VariableStruct::clone() const {
     return new VariableStruct(*this);
 }
 
