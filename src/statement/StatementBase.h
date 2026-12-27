@@ -7,6 +7,8 @@
 
 class StatementBase {
 protected:
+    // executing the statements one by one until
+    // one of them does not finish normally
     StatementResult executeStatements(HeterogeneousVector<StatementBase>& statements);
 
 public:
