@@ -9,9 +9,15 @@
 #include "src/parser/parsed_expression/ParsedExpressionType.h"
 
 
+class ParsedStruct;
+
 // the size of one value in bytes, the same as in C++
 // zero if the type does not have a fixed size
-size_t getTypeSize(const ParsedExpressionType type);
+// the structure is needed only if the type is a structure
+size_t getTypeSize(const ParsedExpressionType type,
+    const ParsedStruct* structure = nullptr);
+// int_t for arr_t int_t and so on
+ParsedExpressionType getElementType(const ParsedExpressionType arrayType);
 
 // everything the parser knows about a structure
 // the fields are placed in memory in the same way as in C++
@@ -29,13 +35,13 @@ public:
 
     // placed right after the other fields
     // on the first address which its type can use
-    void addField(const std::string& name, const ParsedExpressionType type,
-        const bool isConstant, const ParsedExpression& value);
+    void addField(const ParsedField& field);
 
     const std::string& getName() const;
     const std::vector<ParsedField>& getFields() const;
     // returning nullptr if there is no such field
     const ParsedField* findField(const std::string& name) const;
+    // also in the structures which are inside
     bool hasConstantField() const;
     // together with the padding after the last field
     // so the next structure in the memory is aligned too
