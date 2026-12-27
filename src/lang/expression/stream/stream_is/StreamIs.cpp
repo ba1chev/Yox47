@@ -20,6 +20,6 @@ StreamType StreamIs::getStreamType() const {
 }
 
 void StreamIs::compile(CodeGenerator& generator) const {
-    // the parser makes this stream only for cin
+    // the parser makes this stream only for the console
     generator.loadConsoleInput();
 }
