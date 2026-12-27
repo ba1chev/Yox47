@@ -177,6 +177,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "SLASH";
             break;
         }
+        case TokenType::Percent: {
+            os << "PERCENT";
+            break;
+        }
         case TokenType::Assign: {
             os << "ASSIGN";
             break;
@@ -195,6 +199,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::SlashAssign: {
             os << "SLASH_ASSIGN";
+            break;
+        }
+        case TokenType::PercentAssign: {
+            os << "PERCENT_ASSIGN";
             break;
         }
         case TokenType::Equal: {
@@ -223,6 +231,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::Not: {
             os << "NOT";
+            break;
+        }
+        case TokenType::And: {
+            os << "AND";
+            break;
+        }
+        case TokenType::Or: {
+            os << "OR";
             break;
         }
         case TokenType::Input: {
