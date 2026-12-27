@@ -1,0 +1,17 @@
+func_t int_t main() {
+    {
+        var ofstream_t out = open("build/tests/read_to_the_end");
+        for (var int_t i = 1; i <= 5; i += 1) {
+            out << i << '\n';
+        }
+    }
+    var ifstream_t in = open("build/tests/read_to_the_end");
+    var int_t number = 0;
+    var int_t sum = 0;
+    while (in >> number) {
+        sum += number;
+    }
+    // the last value is still here
+    cout << sum << ' ' << number << '\n';
+    return 0;
+}
