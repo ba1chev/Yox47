@@ -1,0 +1,2 @@
+'==' does not work with streams and arrays at row 2, column 19
+[exit 1]

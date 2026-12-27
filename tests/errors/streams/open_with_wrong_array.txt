@@ -1,0 +1,5 @@
+func_t int_t main() {
+    const arr_t int_t a[] = {1};
+    var ifstream_t b = open(a);
+    return 0;
+}
