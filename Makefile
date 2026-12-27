@@ -12,7 +12,7 @@ all: $(TARGET) $(RUNTIME)
 $(TARGET): $(OBJS)
 	$(CXX) $^ -o $@
 
-$(RUNTIME): $(filter-out build/src/main.o,$(OBJS))
+$(RUNTIME): $(filter-out build/src/lang/main.o,$(OBJS))
 	rm -f $@
 	ar rcs $@ $^
 
