@@ -12,6 +12,11 @@ private:
 public:
     SemanticVariable(const T& value);
 
+    operator int() const override;
+    operator float() const override;
+    operator char() const override;
+    operator bool() const override;
+
     const T& getValue() const;
     void setValue(const T& value);
     SemanticVariableBase* clone() const override;
@@ -21,6 +26,26 @@ template <class T>
 SemanticVariable<T>::SemanticVariable(const T& value):
     SemanticVariableBase() {
     this->value = value;
+}
+
+template <class T>
+SemanticVariable<T>::operator int() const {
+    return int(this->value);
+}
+
+template <class T>
+SemanticVariable<T>::operator float() const {
+    return float(this->value);
+}
+
+template <class T>
+SemanticVariable<T>::operator char() const {
+    return char(this->value);
+}
+
+template <class T>
+SemanticVariable<T>::operator bool() const {
+    return bool(this->value);
 }
 
 template <class T>
