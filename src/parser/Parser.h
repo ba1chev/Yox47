@@ -88,6 +88,8 @@ private:
     ParsedExpression parseMultiplication();
     ParsedExpression parseUnary();
     ParsedExpression parsePrimary();
+    // a number which does not fit in int_t
+    ParsedExpression createBigNumber(const Token& token);
     ParsedExpression parseCall(const Token& nameToken);
     // every argument declares one parameter
     HeterogeneousVector<StatementBase> parseArguments(const ParsedFunction& function,
