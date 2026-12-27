@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     // && is stronger than ||
     cout << (true || true && false) << ((true || true) && false) << '\n';
     // the comparisons are stronger than both

@@ -1,10 +1,12 @@
 func_t int_t next() {
+    var istream_t cin;
     var int_t a = 0;
     cin >> a;
     return a;
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << next() - next() << ' ' << next() / next() << ' ' << next() % next() << '\n';
     return 0;
 }

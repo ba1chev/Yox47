@@ -1,4 +1,5 @@
 func_t int_t main() {
+    var ostream_t cout;
     cout << (true && true) << (true && false) << (false && true) << (false && false) << '\n';
     cout << (true || true) << (true || false) << (false || true) << (false || false) << '\n';
     return 0;

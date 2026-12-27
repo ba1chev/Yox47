@@ -1,14 +1,17 @@
 func_t bool_t yes() {
+    var ostream_t cout;
     cout << 'y';
     return true;
 }
 
 func_t bool_t no() {
+    var ostream_t cout;
     cout << 'n';
     return false;
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var bool_t b = no() && yes();
     cout << b << '\n';
     b = yes() || no();
