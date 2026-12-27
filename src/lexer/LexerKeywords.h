@@ -6,6 +6,7 @@
 #include "src/lexer/token/Token.h"
 
 
+// every word which is not here is an identifier
 static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"var", TokenType::Var},
     {"const", TokenType::Const},
