@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+#include "src/compiler/CodeGenerator.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/stream/StreamBase.h"
 #include "src/expression/variable/VariableBase.hpp"
@@ -22,6 +23,7 @@ public:
 
     // returning the same stream so the next operator can use it
     const StreamBase* evaluate(SemanticCallStack& stack) const override;
+    void compile(CodeGenerator& generator) const override;
     void write(std::ostream& os) const override;
     ExpressionBase<const StreamBase*>* clone() const override;
     ExpressionType getExpessionType() const override;
@@ -61,4 +63,13 @@ ExpressionBase<const StreamBase*>* StreamExpressionInput<T>::clone() const {
 template <class T>
 ExpressionType StreamExpressionInput<T>::getExpessionType() const {
     return ExpressionType::StreamExpression;
+}
+
+template <class T>
+void StreamExpressionInput<T>::compile(CodeGenerator& generator) const {
+    this->stream->compile(generator);
+    generator.read(getValueType<T>());
+    this->variable->compileAssignment(generator);
+    // the stream is kept for the next operator
+    generator.popResult();
 }
