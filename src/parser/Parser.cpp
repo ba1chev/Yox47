@@ -1,10 +1,17 @@
 #include <type_traits>
 
 #include "src/parser/Parser.h"
+#include "src/statement/break/Break.h"
 #include "src/statement/block/Block.h"
+#include "src/statement/continue/Continue.h"
+#include "src/statement/loop/loop_for/LoopFor.h"
 #include "src/statement/assignment/Assignment.hpp"
+#include "src/statement/loop/loop_while/LoopWhile.h"
+#include "src/statement/condition/condition_if/ConditionIf.h"
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/statement/condition/condition_if_else/ConditionIfElse.h"
+#include "src/statement/condition/condition_switch/ConditionSwitch.hpp"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
@@ -24,6 +31,21 @@
 #include "src/expression/binary_expression/binary_expression_subtraction/BinaryExpressionSubtraction.hpp"
 #include "src/expression/binary_expression/binary_expression_greater_equal/BinaryExpressionGreaterEqual.hpp"
 #include "src/expression/binary_expression/binary_expression_multiplication/BinaryExpressionMultiplication.hpp"
+
+
+// choosing the pointer by its type, nullptr if the type is different
+template <class T>
+static ExpressionBase<T>* getExpressionOfType(const ParsedExpression& expression) {
+    if constexpr (std::is_same<T, int>::value) {
+        return expression.getIntExpression();
+    } else if constexpr (std::is_same<T, float>::value) {
+        return expression.getFloatExpression();
+    } else if constexpr (std::is_same<T, char>::value) {
+        return expression.getCharExpression();
+    } else {
+        return expression.getBoolExpression();
+    }
+}
 
 
 Parser::Parser(const std::vector<Token>& tokens) {
@@ -126,7 +148,25 @@ StatementBase* Parser::parseStatement() {
             return this->parseDeclaration();
         }
         case TokenType::Identifier: {
-            return this->parseAssignment();
+            return this->parseAssignment(TokenType::Semicolon, "';'");
+        }
+        case TokenType::If: {
+            return this->parseIf();
+        }
+        case TokenType::While: {
+            return this->parseWhile();
+        }
+        case TokenType::For: {
+            return this->parseFor();
+        }
+        case TokenType::Switch: {
+            return this->parseSwitch();
+        }
+        case TokenType::Break: {
+            return this->parseBreak();
+        }
+        case TokenType::Continue: {
+            return this->parseContinue();
         }
         default: {
             throw this->createError("Expected a statement", this->peek());
@@ -151,7 +191,7 @@ StatementBase* Parser::parseDeclaration() {
     return this->createAssignment(this->findSymbol(nameToken), expression, true);
 }
 
-StatementBase* Parser::parseAssignment() {
+StatementBase* Parser::parseAssignment(const TokenType endType, const std::string& end) {
     const Token& nameToken = this->advance();
     const SemanticSymbol& symbol = this->findSymbol(nameToken);
     if (symbol.getIsConstant()) {
@@ -194,8 +234,190 @@ StatementBase* Parser::parseAssignment() {
         expression = this->createBinary(binaryToken,
             this->createVariable(symbol), expression);
     }
-    this->expect(TokenType::Semicolon, "';'");
+    this->expect(endType, end);
     return this->createAssignment(symbol, expression, false);
+}
+
+ExpressionBase<bool>* Parser::parseCondition() {
+    return this->createCast(this->parseExpression(),
+        ParsedExpressionType::Bool).getBoolExpression();
+}
+
+StatementBase* Parser::parseIf() {
+    this->advance();
+    this->expect(TokenType::LeftParen, "'('");
+    ExpressionBase<bool>* condition = this->parseCondition();
+    this->expect(TokenType::RightParen, "')'");
+    const HeterogeneousVector<StatementBase> ifBody = this->parseBlock();
+    if (this->peek().getTokenType() != TokenType::Else) {
+        return new ConditionIf(condition, ifBody);
+    }
+
+    this->advance();
+    HeterogeneousVector<StatementBase> elseBody;
+    if (this->peek().getTokenType() == TokenType::If) {
+        // else if is an if placed in the else body
+        elseBody.pushBack(this->parseIf());
+    } else {
+        elseBody = this->parseBlock();
+    }
+    return new ConditionIfElse(condition, ifBody, elseBody);
+}
+
+StatementBase* Parser::parseWhile() {
+    this->advance();
+    this->expect(TokenType::LeftParen, "'('");
+    ExpressionBase<bool>* condition = this->parseCondition();
+    this->expect(TokenType::RightParen, "')'");
+    return new LoopWhile(condition, this->parseLoopBody());
+}
+
+StatementBase* Parser::parseFor() {
+    this->advance();
+    this->expect(TokenType::LeftParen, "'('");
+    // the declared variable is visible only in the loop
+    this->scope.enterBlock();
+
+    HeterogeneousVector<StatementBase> startStatements;
+    if (this->peek().getTokenType() == TokenType::Identifier) {
+        startStatements.pushBack(this->parseAssignment(TokenType::Semicolon, "';'"));
+    } else if (this->peek().getTokenType() == TokenType::Var) {
+        startStatements.pushBack(this->parseDeclaration());
+    } else {
+        throw this->createError("Expected var or a name", this->peek());
+    }
+
+    ExpressionBase<bool>* condition = this->parseCondition();
+    this->expect(TokenType::Semicolon, "';'");
+
+    if (this->peek().getTokenType() != TokenType::Identifier) {
+        throw this->createError("Expected a name", this->peek());
+    }
+    HeterogeneousVector<StatementBase> iterativeStatements;
+    iterativeStatements.pushBack(this->parseAssignment(TokenType::RightParen, "')'"));
+
+    const HeterogeneousVector<StatementBase> loopBody = this->parseLoopBody();
+    this->scope.leaveBlock();
+    return new LoopFor(startStatements, condition, iterativeStatements, loopBody);
+}
+
+StatementBase* Parser::parseSwitch() {
+    this->advance();
+    this->expect(TokenType::LeftParen, "'('");
+    const ParsedExpression expression = this->parseExpression();
+    this->expect(TokenType::RightParen, "')'");
+
+    switch (expression.getType()) {
+        case ParsedExpressionType::Int: {
+            return this->parseSwitchOfType<int>(expression.getIntExpression());
+        }
+        case ParsedExpressionType::Float: {
+            return this->parseSwitchOfType<float>(expression.getFloatExpression());
+        }
+        case ParsedExpressionType::Char: {
+            return this->parseSwitchOfType<char>(expression.getCharExpression());
+        }
+        default: {
+            return this->parseSwitchOfType<bool>(expression.getBoolExpression());
+        }
+    }
+}
+
+template <class T>
+StatementBase* Parser::parseSwitchOfType(ExpressionBase<T>* expressionToCompare) {
+    HeterogeneousVector<ConditionSwitchCase<T>> cases;
+    HeterogeneousVector<StatementBase> defaultBody;
+    bool hasDefault = false;
+
+    this->expect(TokenType::LeftBrace, "'{'");
+    this->openSwitches += 1;
+    while (this->peek().getTokenType() != TokenType::RightBrace) {
+        const Token& token = this->advance();
+        switch (token.getTokenType()) {
+            case TokenType::Case: {
+                const T value = this->parseCaseValue<T>();
+                for (size_t i = 0; i < cases.getSize(); i++) {
+                    if (cases[i].getValue() == value) {
+                        throw this->createError("Duplicate case value", token);
+                    }
+                }
+                this->expect(TokenType::Colon, "':'");
+                cases.pushBack(new ConditionSwitchCase<T>(value, this->parseBlock()));
+                break;
+            }
+            case TokenType::Default: {
+                if (hasDefault) {
+                    throw this->createError("Duplicate default", token);
+                }
+                hasDefault = true;
+                this->expect(TokenType::Colon, "':'");
+                defaultBody = this->parseBlock();
+                break;
+            }
+            default: {
+                throw this->createError("Expected case, default or '}'", token);
+            }
+        }
+    }
+    this->openSwitches -= 1;
+    this->expect(TokenType::RightBrace, "'}'");
+    return new ConditionSwitch<T>(expressionToCompare, cases, defaultBody);
+}
+
+template <class T>
+T Parser::parseCaseValue() {
+    const Token& token = this->peek();
+    if (token.getTokenType() == TokenType::Minus) {
+        this->advance();
+    }
+    switch (this->peek().getTokenType()) {
+        case TokenType::IntLiteral:
+        case TokenType::FloatLiteral:
+        case TokenType::CharLiteral:
+        case TokenType::BoolLiteral: {
+            break;
+        }
+        default: {
+            throw this->createError("Expected a value", this->peek());
+        }
+    }
+
+    ParsedExpression value = this->parsePrimary();
+    if (token.getTokenType() == TokenType::Minus) {
+        value = this->createNegation(token, value);
+    }
+    const ExpressionBase<T>* expression = getExpressionOfType<T>(value);
+    if (!expression) {
+        throw this->createError("The case and the switch have different types", token);
+    }
+    // a constant value does not need any variables
+    SemanticCallStack emptyStack;
+    return expression->evaluate(emptyStack);
+}
+
+StatementBase* Parser::parseBreak() {
+    const Token& token = this->advance();
+    if (this->openLoops == 0 && this->openSwitches == 0) {
+        throw this->createError("Break outside of a loop or a switch", token);
+    }
+    this->expect(TokenType::Semicolon, "';'");
+    return new Break();
+}
+
+StatementBase* Parser::parseContinue() {
+    const Token& token = this->advance();
+    if (this->openLoops == 0) {
+        throw this->createError("Continue outside of a loop", token);
+    }
+    this->expect(TokenType::Semicolon, "';'");
+    return new Continue();
+}
+
+HeterogeneousVector<StatementBase> Parser::parseLoopBody() {
+    this->openLoops += 1;
+    HeterogeneousVector<StatementBase> loopBody = this->parseBlock();
+    this->openLoops -= 1;
+    return loopBody;
 }
 
 ParsedExpression Parser::parseExpression() {
