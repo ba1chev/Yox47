@@ -92,6 +92,8 @@ private:
     HeterogeneousVector<StatementBase> parseLoopBody();
     // any expression casted to bool
     ExpressionBase<bool>* parseCondition();
+    // a reading from a stream becomes true if it is successful
+    ParsedExpression convertToBool(const ParsedExpression& expression, const Token& token);
 
     ParsedExpression parseExpression();
     // every method handles one priority
@@ -136,12 +138,11 @@ private:
         const ParsedExpression& stream);
     ParsedExpression createInputElement(const ParsedExpression& stream,
         const SemanticSymbol& symbol);
-    // both sides are casted to bool
+    // both sides must be bool
     ParsedExpression createLogical(const TokenType operatorType,
         const ParsedExpression& left, const ParsedExpression& right);
     ParsedExpression createNegation(const Token& operatorToken,
         const ParsedExpression& operand);
-    ParsedExpression createNot(const ParsedExpression& operand);
     ParsedExpression createCast(const ParsedExpression& operand,
         const ParsedExpressionType newType);
 
