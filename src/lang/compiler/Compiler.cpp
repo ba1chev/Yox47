@@ -1,12 +1,13 @@
+#include <vector>
 #include <spawn.h>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <sys/wait.h>
 #include <filesystem>
-#include <mach-o/dyld.h>
 
 #include "src/lang/compiler/Compiler.h"
+#include "src/lang/compiler/Platform.h"
 #include "src/lang/compiler/CodeGenerator.h"
 
 
@@ -14,17 +15,8 @@ extern char** environ;
 
 
 Compiler::Compiler() {
-    uint32_t size = 0;
-    // the first call only finds how long the path is
-    _NSGetExecutablePath(nullptr, &size);
-    std::string path(size, '\0');
-    if (_NSGetExecutablePath(&path[0], &size) != 0) {
-        throw std::runtime_error("The place of the compiler cannot be found");
-    }
-    // without the zeros at the end
-    path = path.c_str();
-    this->runtimeName =
-        std::filesystem::canonical(path).replace_filename("libyox47.a").string();
+    const std::filesystem::path path = getExecutablePath();
+    this->runtimeName = path.parent_path().append("libyox47.a").string();
 }
 
 void Compiler::compile(Program& program, const std::string& outputName) const {
@@ -45,17 +37,19 @@ void Compiler::compile(Program& program, const std::string& outputName) const {
 
 void Compiler::link(const std::string& assemblyName, const std::string& outputName) const {
     // not using a shell so the names can have any symbols
-    std::string arguments[] = {"clang++", "-arch", "arm64", assemblyName,
+    std::vector<std::string> arguments = {"clang++", assemblyName,
         this->runtimeName, "-o", outputName};
-    const size_t count = sizeof(arguments) / sizeof(arguments[0]);
-    char* argumentsData[count + 1] = {};
-    for (size_t i = 0; i < count; i++) {
-        argumentsData[i] = &arguments[i][0];
+    const std::vector<std::string> linkArguments = getLinkArguments();
+    arguments.insert(arguments.end(), linkArguments.begin(), linkArguments.end());
+    std::vector<char*> argumentsData;
+    for (size_t i = 0; i < arguments.size(); i++) {
+        argumentsData.push_back(&arguments[i][0]);
     }
+    argumentsData.push_back(nullptr);
 
     pid_t process = 0;
     if (posix_spawnp(&process, argumentsData[0], nullptr, nullptr,
-        argumentsData, environ) != 0) {
+        argumentsData.data(), environ) != 0) {
         throw std::runtime_error("clang++ cannot be started");
     }
     int status = 0;
