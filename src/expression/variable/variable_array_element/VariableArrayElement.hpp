@@ -11,7 +11,7 @@
 // array[index] is a variable which lives in the array
 // T is the type of the elements
 template <class T>
-class ArrayElement: public VariableBase<T> {
+class VariableArrayElement: public VariableBase<T> {
 private:
     VariableArray array;
     // not owned by the element
@@ -22,7 +22,7 @@ private:
 public:
     // the name and the index of the whole array in the stack
     // and then the index of the element in the array
-    ArrayElement(const std::string& variableName,
+    VariableArrayElement(const std::string& variableName,
         const size_t variableIndex, ExpressionBase<size_t>* index);
 
     T evaluate(SemanticCallStack& stack) const override;
@@ -35,7 +35,7 @@ public:
 };
 
 template <class T>
-ArrayElement<T>::ArrayElement(const std::string& variableName,
+VariableArrayElement<T>::VariableArrayElement(const std::string& variableName,
     const size_t variableIndex, ExpressionBase<size_t>* index):
         VariableBase<T>(variableName, variableIndex), array(variableName, variableIndex) {
     if (!index) {
@@ -45,44 +45,44 @@ ArrayElement<T>::ArrayElement(const std::string& variableName,
 }
 
 template <class T>
-SemanticArray<T>& ArrayElement<T>::getArray(SemanticCallStack& stack) const {
+SemanticArray<T>& VariableArrayElement<T>::getArray(SemanticCallStack& stack) const {
     // throwing an error if the array is of another type
     return dynamic_cast<SemanticArray<T>&>(*this->array.evaluate(stack));
 }
 
 template <class T>
-T ArrayElement<T>::evaluate(SemanticCallStack& stack) const {
+T VariableArrayElement<T>::evaluate(SemanticCallStack& stack) const {
     return this->getArray(stack).getElement(this->index->evaluate(stack));
 }
 
 template <class T>
-void ArrayElement<T>::setVariableValue(SemanticCallStack& stack, const T& variableValue) {
+void VariableArrayElement<T>::setVariableValue(SemanticCallStack& stack, const T& variableValue) {
     this->getArray(stack).setElement(this->index->evaluate(stack), variableValue);
 }
 
 template <class T>
-void ArrayElement<T>::write(std::ostream& os) const {
+void VariableArrayElement<T>::write(std::ostream& os) const {
     os << this->array << "[" << *this->index << "]";
 }
 
 template <class T>
-ExpressionBase<T>* ArrayElement<T>::clone() const {
-    return new ArrayElement<T>(*this);
+ExpressionBase<T>* VariableArrayElement<T>::clone() const {
+    return new VariableArrayElement<T>(*this);
 }
 
 template <class T>
-VariableType ArrayElement<T>::getVariableType() const {
+VariableType VariableArrayElement<T>::getVariableType() const {
     return VariableType::ArrayElement;
 }
 
 template <class T>
-void ArrayElement<T>::compile(CodeGenerator& generator) const {
+void VariableArrayElement<T>::compile(CodeGenerator& generator) const {
     this->index->compile(generator);
     generator.loadElement(getValueType<T>(), this->variableIndex);
 }
 
 template <class T>
-void ArrayElement<T>::compileAssignment(CodeGenerator& generator) const {
+void VariableArrayElement<T>::compileAssignment(CodeGenerator& generator) const {
     // the new value waits until the index is calculated
     generator.push();
     this->index->compile(generator);
