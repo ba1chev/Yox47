@@ -107,7 +107,7 @@ StatementType FunctionDeclaration<T>::getStatementType() const {
 template <class T>
 void FunctionDeclaration<T>::compile(CodeGenerator& generator) {
     generator.setPosition(this->row, this->column);
-    generator.enterFunction(this, this->parameters.getSize());
+    generator.enterFunction(this, this->parameters.getSize(), std::is_void<T>::value);
     this->compileStatements(this->functionBody, generator);
     generator.leaveFunction(std::is_void<T>::value);
 }
