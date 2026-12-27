@@ -7,11 +7,11 @@
 
 
 VariableInt::VariableInt(const std::string& variableName,
-    const int variableValue): VariableNumBase(variableName, variableValue) {}
+    const size_t variableIndex): VariableNumBase(variableName, variableIndex) {}
     
 void VariableInt::printMethod() const {
     std::cout << "[INT][NAME=" << this->variableName << "]";
-    std::cout << "[VALUE=" << this->variableValue << "]" << std::endl;
+    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
 }
 
 ExpressionBase<int>* VariableInt::clone() const {
@@ -27,16 +27,13 @@ VariableNumType VariableInt::getVariableNumType() const {
 }
 
 VariableInt::operator VariableFloat() const {
-    return VariableFloat(this->variableName,
-        float(this->variableValue));
+    return VariableFloat(this->variableName, this->variableIndex);
 }
 
 VariableInt::operator VariableBool() const {
-    return VariableBool(this->variableName,
-        bool(this->variableValue));
+    return VariableBool(this->variableName, this->variableIndex);
 }
 
 VariableInt::operator VariableChar() const {
-    return VariableChar(this->variableName,
-        char(this->variableValue));
+    return VariableChar(this->variableName, this->variableIndex);
 }
