@@ -9,5 +9,6 @@ enum class StatementType {
     Return = 4,
     Block = 5,
     Assignment = 6,
-    FunctionDeclaration = 7
+    FunctionDeclaration = 7,
+    FunctionCall = 8
 };
