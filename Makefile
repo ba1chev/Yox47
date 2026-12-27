@@ -17,9 +17,12 @@ build/%.o: %.cpp
 run: $(TARGET)
 	./$(TARGET)
 
+test: $(TARGET)
+	./tests/run.sh
+
 clean:
 	rm -rf build
 
 -include $(OBJS:.o=.d)
 
-.PHONY: all run clean
+.PHONY: all run test clean
