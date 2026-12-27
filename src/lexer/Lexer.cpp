@@ -308,6 +308,12 @@ Token Lexer::readSymbol() {
         case '}': {
             return Token(TokenType::RightBrace, value, startRow, startColumn);
         }
+        case '[': {
+            return Token(TokenType::LeftBracket, value, startRow, startColumn);
+        }
+        case ']': {
+            return Token(TokenType::RightBracket, value, startRow, startColumn);
+        }
         case ',': {
             return Token(TokenType::Comma, value, startRow, startColumn);
         }
