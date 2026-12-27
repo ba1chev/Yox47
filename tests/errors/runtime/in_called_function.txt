@@ -1,0 +1,10 @@
+func_t int_t f(const int_t a) {
+    const int_t b = 1;
+    return b / a;
+}
+
+func_t int_t main() {
+    cout << f(1) << '\n';
+    cout << f(0) << '\n';
+    return 0;
+}

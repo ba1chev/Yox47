@@ -1,0 +1,4 @@
+func_t int_t main() {
+    var ifstream_t a = open("build/tests/no/such/file");
+    return 0;
+}

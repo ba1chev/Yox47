@@ -1,0 +1,8 @@
+func_t int_t f(const int_t a) {
+    return a;
+}
+
+func_t int_t main() {
+    f(1 / 0);
+    return 0;
+}

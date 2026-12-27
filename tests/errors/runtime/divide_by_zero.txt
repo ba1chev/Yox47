@@ -1,0 +1,6 @@
+func_t int_t main() {
+    var int_t a = 0;
+    cout << 1 << '\n';
+    a = 5 / a;
+    return 0;
+}

@@ -1,0 +1,10 @@
+func_t int_t main() {
+    while (true) {
+        if (true) {
+            {
+                cout << 1 / 0;
+            }
+        }
+    }
+    return 0;
+}
