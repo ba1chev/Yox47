@@ -11,7 +11,11 @@ VariableBool::VariableBool(const std::string& variableName,
     
 void VariableBool::printMethod() const {
     std::cout << "[BOOL][NAME=" << this->variableName << "]";
-    std::cout << "[VALUE=" << (this->variableValue ? "true" : "false") << "]" << std::endl;
+    if (this->variableValue) {
+        std::cout << "[VALUE=true]" << std::endl;
+    } else {
+        std::cout << "[VALUE=false]" << std::endl;
+    }
 }
 
 ExpressionBase<bool>* VariableBool::clone() const {
