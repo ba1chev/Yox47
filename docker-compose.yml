@@ -1,0 +1,20 @@
+# docker compose up --build, then open http://localhost:8000
+services:
+  ide:
+    build: .
+    # the compiler makes programs only for arm64
+    platform: linux/arm64
+    init: true
+    ports:
+      # only this computer can open it
+      - "127.0.0.1:8000:8000"
+    # the programs can write only in /tmp, which is in the memory
+    read_only: true
+    tmpfs:
+      - /tmp:exec,size=512m
+    mem_limit: 3g
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
