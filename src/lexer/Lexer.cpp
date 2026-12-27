@@ -86,6 +86,9 @@ Token Lexer::readNextToken() {
     if (symbol == '\'') {
         return this->readCharacter();
     }
+    if (symbol == '"') {
+        return this->readString();
+    }
     return this->readSymbol();
 }
 
@@ -152,32 +155,7 @@ Token Lexer::readCharacter() {
     char character = this->advance();
     // replacing the escape sequence with its symbol
     if (character == '\\') {
-        switch (this->is.peek()) {
-            case 'n': {
-                character = '\n';
-                break;
-            }
-            case 't': {
-                character = '\t';
-                break;
-            }
-            case '0': {
-                character = '\0';
-                break;
-            }
-            case '\'': {
-                character = '\'';
-                break;
-            }
-            case '\\': {
-                character = '\\';
-                break;
-            }
-            default: {
-                throw createError("Unknown escape sequence", startRow, startColumn);
-            }
-        }
-        this->advance();
+        character = this->readEscapeSequence(startRow, startColumn);
     }
 
     // only one symbol is allowed between the quotes
@@ -187,6 +165,62 @@ Token Lexer::readCharacter() {
     this->advance();
     return Token(TokenType::CharLiteral, std::string(1, character),
         startRow, startColumn);
+}
+
+Token Lexer::readString() {
+    const size_t startRow = this->row;
+    const size_t startColumn = this->column;
+
+    // skipping the opening quote
+    this->advance();
+    std::string text = "";
+    while (this->is.peek() != '"') {
+        if (this->is.peek() == '\n' || this->is.peek() == EOF) {
+            throw createError("Unclosed text", startRow, startColumn);
+        }
+        char character = this->advance();
+        if (character == '\\') {
+            character = this->readEscapeSequence(startRow, startColumn);
+        }
+        text += character;
+    }
+    this->advance();
+    return Token(TokenType::StringLiteral, text, startRow, startColumn);
+}
+
+char Lexer::readEscapeSequence(const size_t startRow, const size_t startColumn) {
+    char character = '\0';
+    switch (this->is.peek()) {
+        case 'n': {
+            character = '\n';
+            break;
+        }
+        case 't': {
+            character = '\t';
+            break;
+        }
+        case '0': {
+            character = '\0';
+            break;
+        }
+        case '\'': {
+            character = '\'';
+            break;
+        }
+        case '"': {
+            character = '"';
+            break;
+        }
+        case '\\': {
+            character = '\\';
+            break;
+        }
+        default: {
+            throw createError("Unknown escape sequence", startRow, startColumn);
+        }
+    }
+    this->advance();
+    return character;
 }
 
 Token Lexer::readSymbol() {
