@@ -24,21 +24,27 @@ private:
     // end because the count of its variables is needed first
     std::string code = "";
     size_t variablesCount = 0;
-    // the variables and the arrays which are alive at the moment
+    // the variables which are alive at the moment and how many
+    // of them own something, an array or an opened file
     size_t openVariables = 0;
-    size_t openArrays = 0;
+    size_t openOwners = 0;
     // both counts at the start of every open block
     std::vector<std::pair<size_t, size_t>> openBlocks;
     size_t labelsCount = 0;
     // more than zero while the arguments of a call are compiled
     size_t openCalls = 0;
     std::string returnLabel = "";
+    // how many values are kept with push at the moment
+    size_t pushedCount = 0;
+    // where a failed reading goes and how many values are kept there
+    // empty if the reading is not a condition
+    std::vector<std::pair<std::string, size_t>> checkLabels;
 
     // the position of the current statement
     size_t row = 0;
     size_t column = 0;
 
-    // every label with the count of the arrays which stay alive after it
+    // every label with the count of the owners which stay alive after it
     std::vector<std::pair<std::string, size_t>> breakLabels;
     std::vector<std::pair<std::string, size_t>> continueLabels;
     // the label of every function by its address
@@ -63,8 +69,8 @@ private:
     std::string getErrorLabel(const std::string& message);
     // the size of the array must be in x3
     std::string getIndexErrorLabel();
-    // deleting the last arrays, x0 is changed
-    void deleteArrays(const size_t count);
+    // deleting the last arrays and closing the last files, x0 is changed
+    void deleteOwners(const size_t count);
     // an error if x0 does not fit in int_t
     void checkInt();
 
@@ -132,7 +138,15 @@ public:
     // the left side is in x1 and the right one in x0
     void calculate(const BinaryExpressionType operation, const ValueType type);
 
+    void loadConsoleInput();
     void loadConsoleOutput();
+    // the name is an array in x0, the file is a new variable
+    void openFile(const bool isInput);
+    // the stream is in x0 and is kept with push, the value goes to x0
+    void read(const ValueType type);
+    // a failed reading between them jumps to the label
+    void enterCheck(const std::string& failLabel);
+    void leaveCheck();
     // the stream is in x1 and the value in x0
     void print(const ValueType type);
 
