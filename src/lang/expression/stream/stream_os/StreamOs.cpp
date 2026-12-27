@@ -20,6 +20,6 @@ StreamType StreamOs::getStreamType() const {
 }
 
 void StreamOs::compile(CodeGenerator& generator) const {
-    // the parser makes this stream only for cout
+    // the parser makes this stream only for the console
     generator.loadConsoleOutput();
 }
