@@ -2,6 +2,7 @@
 
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
+#include "src/expression/stream/StreamBase.h"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 #include "src/statement/function_declaration/FunctionDeclaration.hpp"
 
@@ -14,6 +15,7 @@ private:
     HeterogeneousVector<ExpressionBase<char>> charExpressions;
     HeterogeneousVector<ExpressionBase<bool>> boolExpressions;
     HeterogeneousVector<ExpressionBase<void>> voidExpressions;
+    HeterogeneousVector<ExpressionBase<const StreamBase*>> streamExpressions;
     HeterogeneousVector<StatementBase> functions;
     // one of the functions above
     FunctionDeclaration<int>* mainFunction = nullptr;
@@ -32,6 +34,7 @@ public:
     void addExpression(ExpressionBase<char>* expression);
     void addExpression(ExpressionBase<bool>* expression);
     void addExpression(ExpressionBase<void>* expression);
+    void addExpression(ExpressionBase<const StreamBase*>* expression);
     void addFunction(StatementBase* function);
     void setMainFunction(FunctionDeclaration<int>* mainFunction);
 
