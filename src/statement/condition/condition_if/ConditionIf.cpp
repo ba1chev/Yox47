@@ -12,11 +12,11 @@ ConditionIf::ConditionIf(ExpressionBase<bool>* condition,
     this->condition = condition;
 }
 
-StatementResult ConditionIf::execute() {
-    if (this->condition->evaluate()) {
+StatementResult ConditionIf::execute(SemanticCallStack& stack) {
+    if (this->condition->evaluate(stack)) {
         // passing the result up because a break
         // inside the body is for the outer loop
-        return this->executeStatements(this->ifBody);
+        return this->executeStatements(this->ifBody, stack);
     }
     return StatementResult::Normal;
 }
