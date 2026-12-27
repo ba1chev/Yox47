@@ -9,7 +9,7 @@ class UnaryExpressionNot: public UnaryExpressionBase<T, bool> {
 public:
     UnaryExpressionNot(ExpressionBase<T>* operand);
 
-    bool evaluate() const override;
+    bool evaluate(SemanticCallStack& stack) const override;
     ExpressionBase<bool>* clone() const override;
     UnaryExpressionType getUnaryExpressionType() const override;
 };
@@ -19,8 +19,8 @@ UnaryExpressionNot<T>::UnaryExpressionNot(ExpressionBase<T>* operand):
     UnaryExpressionBase<T, bool>("!", operand) {}
 
 template <class T>
-bool UnaryExpressionNot<T>::evaluate() const {
-    return !this->operand->evaluate();
+bool UnaryExpressionNot<T>::evaluate(SemanticCallStack& stack) const {
+    return !this->operand->evaluate(stack);
 }
 
 template <class T>
