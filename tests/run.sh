@@ -1,6 +1,6 @@
 #!/bin/sh
 # runs every program in tests and compares what it prints with the
-# .expected file next to it, a .input file is given to cin if there is one
+# .expected file next to it, a .input file is the console input if there is one
 # usage: tests/run.sh [part of a path, for example arrays]
 
 cd "$(dirname "$0")/.." || exit 1
