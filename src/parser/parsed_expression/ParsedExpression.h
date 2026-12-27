@@ -21,8 +21,9 @@ private:
     ExpressionBase<bool>* boolExpression = nullptr;
     ExpressionBase<const StreamBase*>* streamExpression = nullptr;
     ExpressionBase<SemanticArrayBase*>* arrayExpression = nullptr;
-    ExpressionBase<SemanticStruct*>* structExpression = nullptr;
+    ExpressionBase<StructAddress>* structExpression = nullptr;
     // which structure it is, not owned
+    // set for an array of structures too
     const ParsedStruct* structure = nullptr;
     // used only for arrays and structures, because
     // a function works with the same one, not with a copy
@@ -38,8 +39,9 @@ public:
     ParsedExpression(ExpressionBase<const StreamBase*>* expression,
         const ParsedExpressionType type);
     ParsedExpression(ExpressionBase<SemanticArrayBase*>* expression,
-        const ParsedExpressionType type, const bool isConstant);
-    ParsedExpression(ExpressionBase<SemanticStruct*>* expression,
+        const ParsedExpressionType type, const bool isConstant,
+        const ParsedStruct* structure = nullptr);
+    ParsedExpression(ExpressionBase<StructAddress>* expression,
         const ParsedStruct* structure, const bool isConstant);
 
     ParsedExpressionType getType() const;
@@ -50,7 +52,7 @@ public:
     ExpressionBase<bool>* getBoolExpression() const;
     ExpressionBase<const StreamBase*>* getStreamExpression() const;
     ExpressionBase<SemanticArrayBase*>* getArrayExpression() const;
-    ExpressionBase<SemanticStruct*>* getStructExpression() const;
+    ExpressionBase<StructAddress>* getStructExpression() const;
     const ParsedStruct* getStructure() const;
     bool getIsConstant() const;
 };
