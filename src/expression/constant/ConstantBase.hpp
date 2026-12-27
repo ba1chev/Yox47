@@ -8,6 +8,7 @@
 template <class T>
 class ConstantBase: public ExpressionBase<T> {
 protected:
+    // the value cannot be changed after the creation
     const T constantValue;
 
 public:
