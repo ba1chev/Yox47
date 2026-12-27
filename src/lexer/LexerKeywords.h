@@ -21,6 +21,7 @@ static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"ostream_t", TokenType::OstreamType},
     {"ifstream_t", TokenType::IfstreamType},
     {"ofstream_t", TokenType::OfstreamType},
+    {"arr_t", TokenType::ArrayType},
     {"true", TokenType::BoolLiteral},
     {"false", TokenType::BoolLiteral},
     {"if", TokenType::If},
