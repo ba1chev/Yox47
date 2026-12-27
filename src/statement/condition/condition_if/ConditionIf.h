@@ -13,7 +13,7 @@ public:
     ConditionIf(ExpressionBase<bool>* condition,
         const HeterogeneousVector<StatementBase>& body);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     ConditionType getConditionType() const override;
 };
