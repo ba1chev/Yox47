@@ -23,6 +23,10 @@ void Program::addExpression(ExpressionBase<void>* expression) {
     this->voidExpressions.pushBack(expression);
 }
 
+void Program::addExpression(ExpressionBase<const StreamBase*>* expression) {
+    this->streamExpressions.pushBack(expression);
+}
+
 void Program::addFunction(StatementBase* function) {
     this->functions.pushBack(function);
 }
