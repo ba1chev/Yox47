@@ -17,6 +17,7 @@ public:
         const HeterogeneousVector<StatementBase>& loopBody);
 
     StatementResult execute(SemanticCallStack& stack) override;
+    void compile(CodeGenerator& generator) override;
     StatementBase* clone() const override;
     LoopType getLoopType() const override;
 };
