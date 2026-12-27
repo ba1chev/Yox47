@@ -158,6 +158,8 @@ public:
     void storeField(const ValueType type, const size_t offset);
     // from the structure in x1 to the one in x0, which stays in x0
     void copyStruct(const size_t size);
+    // all bytes of the structure in x0 become zero
+    void clearStruct(const size_t size);
     // an array which is a part of the program and never changes
     void loadText(const std::string& text);
 
