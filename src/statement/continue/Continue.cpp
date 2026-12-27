@@ -1,7 +1,7 @@
 #include "src/statement/continue/Continue.h"
 
 
-StatementResult Continue::execute() {
+StatementResult Continue::execute(SemanticCallStack& stack) {
     // the outer loop handles the result
     return StatementResult::Continue;
 }
