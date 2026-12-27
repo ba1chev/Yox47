@@ -7,5 +7,7 @@ enum class ParsedExpressionType {
     Char = 2,
     Bool = 3,
     // only for functions, an expression always has a value
-    Void = 4
+    Void = 4,
+    Istream = 5,
+    Ostream = 6
 };
