@@ -21,6 +21,12 @@ ParsedExpression::ParsedExpression(ExpressionBase<bool>* expression) {
     this->boolExpression = expression;
 }
 
+ParsedExpression::ParsedExpression(ExpressionBase<const StreamBase*>* expression,
+    const ParsedExpressionType type) {
+    this->type = type;
+    this->streamExpression = expression;
+}
+
 ParsedExpressionType ParsedExpression::getType() const {
     return this->type;
 }
@@ -39,4 +45,8 @@ ExpressionBase<char>* ParsedExpression::getCharExpression() const {
 
 ExpressionBase<bool>* ParsedExpression::getBoolExpression() const {
     return this->boolExpression;
+}
+
+ExpressionBase<const StreamBase*>* ParsedExpression::getStreamExpression() const {
+    return this->streamExpression;
 }
