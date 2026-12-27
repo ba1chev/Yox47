@@ -10,7 +10,7 @@ public:
     BinaryExpressionSubtraction(ExpressionBase<T>* left,
         ExpressionBase<T>* right);
   
-    T evaluate() const override;
+    T evaluate(SemanticCallStack& stack) const override;
     ExpressionBase<T>* clone() const override;
     BinaryExpressionType getBinaryExpressionType() const override;
 };
@@ -21,9 +21,9 @@ BinaryExpressionSubtraction<T>::BinaryExpressionSubtraction(ExpressionBase<T>* l
         BinaryExpressionBase<T>(left, "-", right) {}
 
 template <class T>
-T BinaryExpressionSubtraction<T>::evaluate() const {
-    return this->left->evaluate() - 
-        this->right->evaluate();
+T BinaryExpressionSubtraction<T>::evaluate(SemanticCallStack& stack) const {
+    return this->left->evaluate(stack) - 
+        this->right->evaluate(stack);
 }
 
 template <class T>
