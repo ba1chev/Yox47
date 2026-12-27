@@ -9,5 +9,7 @@ enum class ExpressionType {
     FunctionCall = 4,
     Stream = 5,
     StreamExpression = 6,
-    StructCopy = 7
+    StructCopy = 7,
+    StructPart = 8,
+    StructArrayElement = 9
 };
