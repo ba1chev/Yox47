@@ -19,6 +19,14 @@ void yox47_print_int(const StreamBase* stream, const int value) {
     stream->writeValue(SemanticVariable<int>(value));
 }
 
+void yox47_print_size(const StreamBase* stream, const size_t value) {
+    stream->writeValue(SemanticVariable<size_t>(value));
+}
+
+void yox47_print_float(const StreamBase* stream, const float value) {
+    stream->writeValue(SemanticVariable<float>(value));
+}
+
 void yox47_print_char(const StreamBase* stream, const char value) {
     stream->writeValue(SemanticVariable<char>(value));
 }
