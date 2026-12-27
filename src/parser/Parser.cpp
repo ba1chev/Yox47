@@ -9,10 +9,16 @@
 #include "src/statement/loop/loop_for/LoopFor.h"
 #include "src/statement/assignment/Assignment.hpp"
 #include "src/statement/loop/loop_while/LoopWhile.h"
+#include "src/expression/stream/stream_is/StreamIs.h"
+#include "src/expression/stream/stream_os/StreamOs.h"
 #include "src/statement/condition/condition_if/ConditionIf.h"
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/constant/constant_char/ConstantChar.h"
+#include "src/expression/variable/variable_stream/VariableStream.h"
+#include "src/expression/stream_expression/StreamExpressionInput.hpp"
+#include "src/statement/expression_statement/ExpressionStatement.hpp"
 #include "src/statement/function_declaration/parameter/Parameter.hpp"
+#include "src/expression/stream_expression/StreamExpressionOutput.hpp"
 #include "src/statement/condition/condition_if_else/ConditionIfElse.h"
 #include "src/statement/condition/condition_switch/ConditionSwitch.hpp"
 #include "src/statement/function_call_statement/FunctionCallStatement.hpp"
@@ -49,6 +55,10 @@ static ExpressionBase<T>* getExpressionOfType(const ParsedExpression& expression
     } else {
         return expression.getBoolExpression();
     }
+}
+
+static bool isStream(const ParsedExpressionType type) {
+    return type == ParsedExpressionType::Istream || type == ParsedExpressionType::Ostream;
 }
 
 
@@ -90,7 +100,9 @@ bool Parser::isTypeNext() const {
         case TokenType::FloatType:
         case TokenType::CharType:
         case TokenType::BoolType:
-        case TokenType::VoidType: {
+        case TokenType::VoidType:
+        case TokenType::IstreamType:
+        case TokenType::OstreamType: {
             return true;
         }
         default: {
@@ -114,9 +126,16 @@ ParsedExpressionType Parser::parseType() {
         case TokenType::BoolType: {
             return ParsedExpressionType::Bool;
         }
+        case TokenType::IstreamType: {
+            return ParsedExpressionType::Istream;
+        }
+        case TokenType::OstreamType: {
+            return ParsedExpressionType::Ostream;
+        }
         default: {
             // void_t is only a result of a function
-            throw this->createError("Expected int_t, float_t, char_t or bool_t", token);
+            throw this->createError("Expected int_t, float_t, char_t, bool_t, "
+                "istream_t or ostream_t", token);
         }
     }
 }
@@ -126,7 +145,22 @@ ParsedExpressionType Parser::parseReturnType() {
         this->advance();
         return ParsedExpressionType::Void;
     }
-    return this->parseType();
+    const Token& token = this->peek();
+    const ParsedExpressionType type = this->parseType();
+    if (isStream(type)) {
+        throw this->createError("A function cannot return a stream", token);
+    }
+    return type;
+}
+
+void Parser::checkConversion(const ParsedExpression& expression,
+    const ParsedExpressionType newType, const Token& token) const {
+    if (expression.getType() == newType) {
+        return;
+    }
+    if (isStream(expression.getType()) || isStream(newType)) {
+        throw this->createError("A stream cannot be converted to or from another type", token);
+    }
 }
 
 Program Parser::parse() {
@@ -286,7 +320,16 @@ StatementBase* Parser::parseStatement() {
             if (this->tokens[this->position + 1].getTokenType() == TokenType::LeftParen) {
                 return this->parseCallStatement();
             }
+            // a name followed by << or >> is a stream
+            if (this->tokens[this->position + 1].getTokenType() == TokenType::Output ||
+                this->tokens[this->position + 1].getTokenType() == TokenType::Input) {
+                return this->parseStreamStatement();
+            }
             return this->parseAssignment(TokenType::Semicolon, "';'");
+        }
+        case TokenType::Cin:
+        case TokenType::Cout: {
+            return this->parseStreamStatement();
         }
         case TokenType::If: {
             return this->parseIf();
@@ -324,12 +367,22 @@ StatementBase* Parser::parseDeclaration() {
         throw this->createError("The name '" + name + "' is already declared", nameToken);
     }
 
-    this->expect(TokenType::Assign, "'='");
-    const ParsedExpression expression = this->parseExpression();
+    const ParsedExpression expression = this->parseDeclarationValue(type);
     this->expect(TokenType::Semicolon, "';'");
     // declaring after the expression so it cannot use the new name
     this->scope.declare(name, type, isConstant);
     return this->createAssignment(this->findSymbol(nameToken), expression, true);
+}
+
+ParsedExpression Parser::parseDeclarationValue(const ParsedExpressionType type) {
+    if (isStream(type) && this->peek().getTokenType() == TokenType::Semicolon) {
+        return this->createConsoleStream(type);
+    }
+    this->expect(TokenType::Assign, "'='");
+    const Token& valueToken = this->peek();
+    const ParsedExpression expression = this->parseExpression();
+    this->checkConversion(expression, type, valueToken);
+    return expression;
 }
 
 StatementBase* Parser::parseAssignment(const TokenType endType, const std::string& end) {
@@ -337,6 +390,10 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
     const SemanticSymbol& symbol = this->findSymbol(nameToken);
     if (symbol.getIsConstant()) {
         throw this->createError("Cannot change the constant '" +
+            symbol.getName() + "'", nameToken);
+    }
+    if (isStream(symbol.getType())) {
+        throw this->createError("Cannot change the stream '" +
             symbol.getName() + "'", nameToken);
     }
 
@@ -367,7 +424,9 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
         }
     }
 
+    const Token& valueToken = this->peek();
     ParsedExpression expression = this->parseExpression();
+    this->checkConversion(expression, symbol.getType(), valueToken);
     if (binaryType != TokenType::Assign) {
         // a += 1 is the same as a = a + 1
         const Token binaryToken(binaryType, operatorToken.getTokenValue(),
@@ -380,8 +439,10 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
 }
 
 ExpressionBase<bool>* Parser::parseCondition() {
-    return this->createCast(this->parseExpression(),
-        ParsedExpressionType::Bool).getBoolExpression();
+    const Token& token = this->peek();
+    const ParsedExpression expression = this->parseExpression();
+    this->checkConversion(expression, ParsedExpressionType::Bool, token);
+    return this->createCast(expression, ParsedExpressionType::Bool).getBoolExpression();
 }
 
 StatementBase* Parser::parseIf() {
@@ -445,7 +506,10 @@ StatementBase* Parser::parseFor() {
 StatementBase* Parser::parseSwitch() {
     this->advance();
     this->expect(TokenType::LeftParen, "'('");
+    const Token& valueToken = this->peek();
     const ParsedExpression expression = this->parseExpression();
+    // a stream has no value to compare
+    this->checkConversion(expression, ParsedExpressionType::Bool, valueToken);
     this->expect(TokenType::RightParen, "')'");
 
     switch (expression.getType()) {
@@ -570,7 +634,9 @@ StatementBase* Parser::parseReturn() {
             "' cannot return a value", token);
     }
 
+    const Token& valueToken = this->peek();
     const ParsedExpression expression = this->parseExpression();
+    this->checkConversion(expression, this->currentFunction->getReturnType(), valueToken);
     this->expect(TokenType::Semicolon, "';'");
     const SemanticSymbol& symbol = *this->scope.find("return");
     switch (symbol.getType()) {
@@ -620,6 +686,12 @@ StatementBase* Parser::parseCallStatement() {
     }
 }
 
+StatementBase* Parser::parseStreamStatement() {
+    const ParsedExpression expression = this->parseExpression();
+    this->expect(TokenType::Semicolon, "';'");
+    return new ExpressionStatement<const StreamBase*>(expression.getStreamExpression());
+}
+
 HeterogeneousVector<StatementBase> Parser::parseLoopBody() {
     this->openLoops += 1;
     HeterogeneousVector<StatementBase> loopBody = this->parseBlock();
@@ -642,13 +714,27 @@ ParsedExpression Parser::parseEquality() {
 }
 
 ParsedExpression Parser::parseComparison() {
-    ParsedExpression left = this->parseAddition();
+    ParsedExpression left = this->parseStream();
     while (this->peek().getTokenType() == TokenType::Less ||
         this->peek().getTokenType() == TokenType::LessEqual ||
         this->peek().getTokenType() == TokenType::Greater ||
         this->peek().getTokenType() == TokenType::GreaterEqual) {
         const Token& operatorToken = this->advance();
-        left = this->createBinary(operatorToken, left, this->parseAddition());
+        left = this->createBinary(operatorToken, left, this->parseStream());
+    }
+    return left;
+}
+
+ParsedExpression Parser::parseStream() {
+    ParsedExpression left = this->parseAddition();
+    while (this->peek().getTokenType() == TokenType::Output ||
+        this->peek().getTokenType() == TokenType::Input) {
+        const Token& operatorToken = this->advance();
+        if (operatorToken.getTokenType() == TokenType::Output) {
+            left = this->createOutput(operatorToken, left);
+        } else {
+            left = this->createInput(operatorToken, left);
+        }
     }
     return left;
 }
@@ -680,7 +766,10 @@ ParsedExpression Parser::parseUnary() {
     }
     if (this->peek().getTokenType() == TokenType::Not) {
         this->advance();
-        return this->createNot(this->parseUnary());
+        const Token& valueToken = this->peek();
+        const ParsedExpression operand = this->parseUnary();
+        this->checkConversion(operand, ParsedExpressionType::Bool, valueToken);
+        return this->createNot(operand);
     }
     return this->parsePrimary();
 }
@@ -710,6 +799,12 @@ ParsedExpression Parser::parsePrimary() {
         case TokenType::BoolLiteral: {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
+        case TokenType::Cin: {
+            return this->createConsoleStream(ParsedExpressionType::Istream);
+        }
+        case TokenType::Cout: {
+            return this->createConsoleStream(ParsedExpressionType::Ostream);
+        }
         case TokenType::Identifier: {
             if (this->peek().getTokenType() == TokenType::LeftParen) {
                 return this->parseCall(token);
@@ -721,7 +816,9 @@ ParsedExpression Parser::parsePrimary() {
             if (this->isTypeNext()) {
                 const ParsedExpressionType newType = this->parseType();
                 this->expect(TokenType::RightParen, "')'");
-                return this->createCast(this->parseUnary(), newType);
+                const ParsedExpression operand = this->parseUnary();
+                this->checkConversion(operand, newType, token);
+                return this->createCast(operand, newType);
             }
             // the brackets start again from the weakest priority
             const ParsedExpression expression = this->parseExpression();
@@ -762,11 +859,14 @@ ParsedExpression Parser::parseCall(const Token& nameToken) {
 HeterogeneousVector<StatementBase> Parser::parseArguments(const ParsedFunction& function,
     const Token& nameToken) {
     std::vector<ParsedExpression> expressions;
+    // the first token of every argument
+    std::vector<Token> valueTokens;
     this->expect(TokenType::LeftParen, "'('");
     while (this->peek().getTokenType() != TokenType::RightParen) {
         if (!expressions.empty()) {
             this->expect(TokenType::Comma, "',' or ')'");
         }
+        valueTokens.push_back(this->peek());
         expressions.push_back(this->parseExpression());
     }
     this->expect(TokenType::RightParen, "')'");
@@ -779,6 +879,7 @@ HeterogeneousVector<StatementBase> Parser::parseArguments(const ParsedFunction& 
     }
     HeterogeneousVector<StatementBase> arguments;
     for (size_t i = 0; i < parameters.size(); i++) {
+        this->checkConversion(expressions[i], parameters[i].getType(), valueTokens[i]);
         arguments.pushBack(this->createAssignment(parameters[i], expressions[i], true));
     }
     return arguments;
@@ -865,6 +966,11 @@ ParameterBase* Parser::createParameter(const SemanticSymbol& symbol) {
             return new Parameter<char>(this->createVariableOfType<char>(symbol),
                 symbol.getIsConstant());
         }
+        case ParsedExpressionType::Istream:
+        case ParsedExpressionType::Ostream: {
+            return new Parameter<const StreamBase*>(
+                this->createVariableOfType<const StreamBase*>(symbol), symbol.getIsConstant());
+        }
         default: {
             return new Parameter<bool>(this->createVariableOfType<bool>(symbol),
                 symbol.getIsConstant());
@@ -912,6 +1018,11 @@ ParsedExpression Parser::createVariable(const SemanticSymbol& symbol) {
         case ParsedExpressionType::Char: {
             return ParsedExpression(this->createVariableOfType<char>(symbol));
         }
+        case ParsedExpressionType::Istream:
+        case ParsedExpressionType::Ostream: {
+            return ParsedExpression(
+                this->createVariableOfType<const StreamBase*>(symbol), symbol.getType());
+        }
         default: {
             return ParsedExpression(this->createVariableOfType<bool>(symbol));
         }
@@ -927,6 +1038,8 @@ VariableBase<T>* Parser::createVariableOfType(const SemanticSymbol& symbol) {
         variable = new VariableFloat(symbol.getName(), symbol.getIndex());
     } else if constexpr (std::is_same<T, char>::value) {
         variable = new VariableChar(symbol.getName(), symbol.getIndex());
+    } else if constexpr (std::is_same<T, const StreamBase*>::value) {
+        variable = new VariableStream(symbol.getName(), symbol.getIndex());
     } else {
         variable = new VariableBool(symbol.getName(), symbol.getIndex());
     }
@@ -948,6 +1061,12 @@ StatementBase* Parser::createAssignment(const SemanticSymbol& symbol,
         case ParsedExpressionType::Char: {
             return this->createAssignmentOfType<char>(
                 this->createVariableOfType<char>(symbol), expression, isDeclaration);
+        }
+        case ParsedExpressionType::Istream:
+        case ParsedExpressionType::Ostream: {
+            return new Assignment<const StreamBase*>(
+                this->createVariableOfType<const StreamBase*>(symbol),
+                expression.getStreamExpression(), isDeclaration);
         }
         default: {
             return this->createAssignmentOfType<bool>(
@@ -1015,9 +1134,94 @@ ParsedExpression Parser::createBinary(const Token& operatorToken,
                 left.getBoolExpression(), right.getBoolExpression());
         }
         default: {
-            throw this->createError("Unknown type", operatorToken);
+            throw this->createError("'" + operatorToken.getTokenValue() +
+                "' does not work with streams", operatorToken);
         }
     }
+}
+
+ParsedExpression Parser::createOutput(const Token& operatorToken,
+    const ParsedExpression& stream) {
+    if (stream.getType() != ParsedExpressionType::Ostream) {
+        throw this->createError("'<<' needs an ostream_t on its left side", operatorToken);
+    }
+    const Token& valueToken = this->peek();
+    const ParsedExpression expression = this->parseAddition();
+    switch (expression.getType()) {
+        case ParsedExpressionType::Int: {
+            return this->createOutputOfType<int>(stream, expression.getIntExpression());
+        }
+        case ParsedExpressionType::Float: {
+            return this->createOutputOfType<float>(stream, expression.getFloatExpression());
+        }
+        case ParsedExpressionType::Char: {
+            return this->createOutputOfType<char>(stream, expression.getCharExpression());
+        }
+        case ParsedExpressionType::Bool: {
+            return this->createOutputOfType<bool>(stream, expression.getBoolExpression());
+        }
+        default: {
+            throw this->createError("A stream cannot be printed", valueToken);
+        }
+    }
+}
+
+ParsedExpression Parser::createInput(const Token& operatorToken,
+    const ParsedExpression& stream) {
+    if (stream.getType() != ParsedExpressionType::Istream) {
+        throw this->createError("'>>' needs an istream_t on its left side", operatorToken);
+    }
+    // only a variable can keep the read value
+    const Token& nameToken = this->expect(TokenType::Identifier, "a name");
+    const SemanticSymbol& symbol = this->findSymbol(nameToken);
+    if (symbol.getIsConstant()) {
+        throw this->createError("Cannot change the constant '" +
+            symbol.getName() + "'", nameToken);
+    }
+    switch (symbol.getType()) {
+        case ParsedExpressionType::Int: {
+            return this->createInputOfType<int>(stream, symbol);
+        }
+        case ParsedExpressionType::Float: {
+            return this->createInputOfType<float>(stream, symbol);
+        }
+        case ParsedExpressionType::Char: {
+            return this->createInputOfType<char>(stream, symbol);
+        }
+        case ParsedExpressionType::Bool: {
+            return this->createInputOfType<bool>(stream, symbol);
+        }
+        default: {
+            throw this->createError("A stream cannot be read", nameToken);
+        }
+    }
+}
+
+template <class T>
+ParsedExpression Parser::createOutputOfType(const ParsedExpression& stream,
+    ExpressionBase<T>* expression) {
+    return this->addStream(new StreamExpressionOutput<T>(
+        stream.getStreamExpression(), expression), stream.getType());
+}
+
+template <class T>
+ParsedExpression Parser::createInputOfType(const ParsedExpression& stream,
+    const SemanticSymbol& symbol) {
+    return this->addStream(new StreamExpressionInput<T>(
+        stream.getStreamExpression(), this->createVariableOfType<T>(symbol)), stream.getType());
+}
+
+ParsedExpression Parser::createConsoleStream(const ParsedExpressionType type) {
+    if (type == ParsedExpressionType::Istream) {
+        return this->addStream(new StreamIs(std::cin), type);
+    }
+    return this->addStream(new StreamOs(std::cout), type);
+}
+
+ParsedExpression Parser::addStream(ExpressionBase<const StreamBase*>* stream,
+    const ParsedExpressionType type) {
+    this->program.addExpression(stream);
+    return ParsedExpression(stream, type);
 }
 
 ParsedExpression Parser::createNegation(const Token& operatorToken,
