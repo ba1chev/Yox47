@@ -13,6 +13,7 @@
 #include "src/parser/parsed_function/ParsedFunction.h"
 #include "src/expression/function_call/FunctionCall.hpp"
 #include "src/parser/parsed_expression/ParsedExpression.h"
+#include "src/expression/variable/array_element/ArrayElement.hpp"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 #include "src/statement/function_declaration/parameter/ParameterBase.h"
 
@@ -39,6 +40,8 @@ private:
 
     bool isTypeNext() const;
     ParsedExpressionType parseType();
+    // the type after arr_t
+    ParsedExpressionType parseElementType();
     ParsedExpressionType parseReturnType();
     // a stream cannot be converted to anything else
     void checkConversion(const ParsedExpression& expression,
@@ -56,10 +59,20 @@ private:
     StatementBase* parseDeclaration();
     // a stream without a value uses the console
     ParsedExpression parseDeclarationValue(const ParsedExpressionType type);
-    // reading open("...") and returning only the name of the file
-    std::string parseFileName(const ParsedExpressionType type);
+    // open("...") or open(name), where name is an array of char_t
+    StatementBase* parseOpen(const ParsedExpressionType type);
+    StatementBase* parseArrayDeclaration(const Token& nameToken,
+        const ParsedExpressionType type, const bool isConstant);
+    // zero means that the size is the count of the values
+    size_t parseArraySize();
+    // the values between { and } or the symbols of a text
+    std::vector<ParsedExpression> parseArrayValues(const ParsedExpressionType elementType);
     // an assignment ends with ; or with ) in the for loop
     StatementBase* parseAssignment(const TokenType endType, const std::string& end);
+    StatementBase* parseArrayAssignment(const SemanticSymbol symbol,
+        const TokenType endType, const std::string& end);
+    // += is Plus and so on, only = stays the same
+    TokenType getBinaryType(const Token& operatorToken) const;
     StatementBase* parseIf();
     StatementBase* parseWhile();
     StatementBase* parseFor();
@@ -91,6 +104,8 @@ private:
     // a number which does not fit in int_t
     ParsedExpression createBigNumber(const Token& token);
     ParsedExpression parseCall(const Token& nameToken);
+    // the expression between [ and ]
+    ExpressionBase<size_t>* parseArrayIndex(const SemanticSymbol& symbol);
     // every argument declares one parameter
     HeterogeneousVector<StatementBase> parseArguments(const ParsedFunction& function,
         const Token& nameToken);
@@ -103,6 +118,10 @@ private:
         const std::vector<SemanticSymbol>& parameters);
     ParameterBase* createParameter(const SemanticSymbol& symbol);
     ParsedExpression createVariable(const SemanticSymbol& symbol);
+    ParsedExpression createElement(const SemanticSymbol& symbol,
+        ExpressionBase<size_t>* index);
+    StatementBase* createElementAssignment(const SemanticSymbol& symbol,
+        ExpressionBase<size_t>* index, const ParsedExpression& expression);
     StatementBase* createAssignment(const SemanticSymbol& symbol,
         const ParsedExpression& expression, const bool isDeclaration);
     ParsedExpression createBinary(const Token& operatorToken,
@@ -111,6 +130,8 @@ private:
         const ParsedExpression& stream);
     ParsedExpression createInput(const Token& operatorToken,
         const ParsedExpression& stream);
+    ParsedExpression createInputElement(const ParsedExpression& stream,
+        const SemanticSymbol& symbol);
     ParsedExpression createNegation(const Token& operatorToken,
         const ParsedExpression& operand);
     ParsedExpression createNot(const ParsedExpression& operand);
@@ -119,6 +140,12 @@ private:
 
     template <class T>
     VariableBase<T>* createVariableOfType(const SemanticSymbol& symbol);
+    template <class T>
+    ArrayElement<T>* createElementOfType(const SemanticSymbol& symbol,
+        ExpressionBase<size_t>* index);
+    template <class T>
+    StatementBase* createArrayOfType(const size_t size,
+        const std::vector<ParsedExpression>& values);
     template <class T>
     StatementBase* createFunctionOfType(const HeterogeneousVector<ParameterBase>& parameters);
     template <class T>
@@ -145,7 +172,7 @@ private:
         ExpressionBase<T>* expression);
     template <class T>
     ParsedExpression createInputOfType(const ParsedExpression& stream,
-        const SemanticSymbol& symbol);
+        VariableBase<T>* variable);
     // cin or cout
     ParsedExpression createConsoleStream(const ParsedExpressionType type);
     ParsedExpression addStream(ExpressionBase<const StreamBase*>* stream,
