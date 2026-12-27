@@ -13,7 +13,7 @@ enum class ValueType {
     Float = 3,
     Char = 4,
     Bool = 5,
-    // the streams and the arrays
+    // the streams, the arrays and the structures
     Pointer = 6
 };
 
