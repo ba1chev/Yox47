@@ -5,7 +5,7 @@
 
 class Continue: public StatementBase {
 public:
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     StatementType getStatementType() const override;
 };
