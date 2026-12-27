@@ -77,6 +77,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "BOOL_TYPE";
             break;
         }
+        case TokenType::VoidType: {
+            os << "VOID_TYPE";
+            break;
+        }
         case TokenType::If: {
             os << "IF";
             break;
