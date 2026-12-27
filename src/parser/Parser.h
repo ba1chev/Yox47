@@ -1,5 +1,6 @@
 #pragma once
 
+#include <list>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -9,12 +10,16 @@
 #include "src/lexer/token/Token.h"
 #include "src/semantic/SemanticScope.h"
 #include "src/statement/StatementBase.h"
+#include "src/parser/parsed_struct/ParsedField.h"
+#include "src/parser/parsed_struct/ParsedStruct.h"
 #include "src/expression/variable/VariableBase.hpp"
 #include "src/parser/parsed_function/ParsedFunction.h"
 #include "src/expression/function_call/FunctionCall.hpp"
+#include "src/semantic/semantic_struct/SemanticStruct.hpp"
 #include "src/parser/parsed_expression/ParsedExpression.h"
 #include "src/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 #include "src/statement/function_declaration/parameter/ParameterBase.h"
+#include "src/expression/variable/variable_struct_field/VariableStructField.hpp"
 #include "src/expression/variable/variable_array_element/VariableArrayElement.hpp"
 
 
@@ -26,6 +31,12 @@ private:
     Program program;
     SemanticScope scope;
     std::vector<ParsedFunction> functions;
+    // a list because the symbols keep pointers to the structures
+    std::list<ParsedStruct> structures;
+    // the places for the structures returned by the called functions
+    // declared before the statement which needs them
+    HeterogeneousVector<StatementBase> hiddenStatements;
+    size_t hiddenCount = 0;
     // the function whose body is being read
     const ParsedFunction* currentFunction = nullptr;
     // how many loops and switches are open at the moment
@@ -43,9 +54,16 @@ private:
     // the type after arr_t
     ParsedExpressionType parseElementType();
     ParsedExpressionType parseReturnType();
-    // a stream cannot be converted to anything else
+    // the name after struct_t
+    const ParsedStruct* parseStructName();
+    // the structure is needed only if the new type is a structure
     void checkConversion(const ParsedExpression& expression,
-        const ParsedExpressionType newType, const Token& token) const;
+        const ParsedExpressionType newType, const Token& token,
+        const ParsedStruct* structure = nullptr) const;
+
+    // a structure must be written above everything which uses it
+    void parseStruct();
+    void parseStructField(ParsedStruct& structure);
 
     // the headers are read first so a function
     // can call another one written below it
@@ -65,6 +83,8 @@ private:
     StatementBase* parseOpen(const ParsedExpressionType type);
     StatementBase* parseArrayDeclaration(const Token& nameToken,
         const ParsedExpressionType type, const bool isConstant);
+    StatementBase* parseStructDeclaration(const Token& nameToken,
+        const ParsedStruct* structure, const bool isConstant);
     // zero means that the size is the count of the values
     size_t parseArraySize();
     // the values between { and } or the symbols of a text
@@ -72,6 +92,8 @@ private:
     // an assignment ends with ; or with ) in the for loop
     StatementBase* parseAssignment(const TokenType endType, const std::string& end);
     StatementBase* parseArrayAssignment(const SemanticSymbol symbol,
+        const TokenType endType, const std::string& end);
+    StatementBase* parseFieldAssignment(const SemanticSymbol& symbol,
         const TokenType endType, const std::string& end);
     // += is Plus and so on, only = stays the same
     TokenType getBinaryType(const Token& operatorToken) const;
@@ -108,7 +130,16 @@ private:
     ParsedExpression parseAddition();
     ParsedExpression parseMultiplication();
     ParsedExpression parseUnary();
+    // the fields after a structure
+    ParsedExpression parsePostfix();
     ParsedExpression parsePrimary();
+    ParsedExpression parseField(const ParsedExpression& structure);
+    // the same but the field must not be a constant
+    ParsedExpression parseChangedField(const SemanticSymbol& symbol);
+    // sizeof(type) or sizeof(variable), the variable is not used
+    ParsedExpression parseSizeof();
+    size_t parseSizeofType();
+    size_t parseSizeofVariable();
     // a number which does not fit in int_t
     ParsedExpression createBigNumber(const Token& token);
     ParsedExpression parseCall(const Token& nameToken);
@@ -116,6 +147,15 @@ private:
     ExpressionBase<size_t>* parseArrayIndex(const SemanticSymbol& symbol);
     // every argument declares one parameter
     HeterogeneousVector<StatementBase> parseArguments(const ParsedFunction& function,
+        const Token& nameToken);
+
+    // forgetting the hidden statements and returning them
+    HeterogeneousVector<StatementBase> takeHiddenStatements();
+    // moving them before the statement which needs them
+    void placeHiddenStatements(HeterogeneousVector<StatementBase>& statements);
+    // the last argument of a function which returns a structure
+    // is the place where the function copies its result
+    StatementBase* createHiddenArgument(const ParsedFunction& function,
         const Token& nameToken);
 
     const SemanticSymbol& findSymbol(const Token& nameToken) const;
@@ -132,6 +172,13 @@ private:
         ExpressionBase<size_t>* index, const ParsedExpression& expression);
     StatementBase* createAssignment(const SemanticSymbol& symbol,
         const ParsedExpression& expression, const bool isDeclaration);
+    ParsedExpression createField(ExpressionBase<SemanticStruct*>* structure,
+        const ParsedField& field);
+    StatementBase* createFieldAssignment(const ParsedExpression& field,
+        const ParsedExpression& expression);
+    // variable = expression for whole structures
+    ExpressionBase<SemanticStruct*>* createStructCopy(const SemanticSymbol& symbol,
+        const ParsedExpression& expression);
     ParsedExpression createBinary(const Token& operatorToken,
         const ParsedExpression& left, const ParsedExpression& right);
     ParsedExpression createOutput(const Token& operatorToken,
@@ -140,6 +187,8 @@ private:
         const ParsedExpression& stream);
     ParsedExpression createInputElement(const ParsedExpression& stream,
         const SemanticSymbol& symbol);
+    ParsedExpression createInputField(const ParsedExpression& stream,
+        const ParsedExpression& field);
     // both sides must be bool
     ParsedExpression createLogical(const TokenType operatorType,
         const ParsedExpression& left, const ParsedExpression& right);
@@ -153,6 +202,9 @@ private:
     template <class T>
     VariableArrayElement<T>* createElementOfType(const SemanticSymbol& symbol,
         ExpressionBase<size_t>* index);
+    template <class T>
+    VariableStructField<T>* createFieldOfType(ExpressionBase<SemanticStruct*>* structure,
+        const ParsedField& field);
     template <class T>
     StatementBase* createArrayOfType(const size_t size,
         const std::vector<ParsedExpression>& values);
