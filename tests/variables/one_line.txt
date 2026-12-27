@@ -1,0 +1,1 @@
+func_t int_t main(){var int_t a=1;a+=2;cout<<a<<'\n';return 0;}

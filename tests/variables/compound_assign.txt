@@ -1,0 +1,19 @@
+func_t int_t main() {
+    var int_t a = 10;
+    a += 5;
+    cout << a << '\n';
+    a -= 3;
+    cout << a << '\n';
+    a *= 2 + 1;
+    cout << a << '\n';
+    a /= 5;
+    cout << a << '\n';
+    a %= 4;
+    cout << a << '\n';
+    var float_t f = 1;
+    f += 0.5;
+    f *= 3;
+    f /= 2;
+    cout << f << '\n';
+    return 0;
+}

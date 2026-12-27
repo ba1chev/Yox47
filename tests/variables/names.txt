@@ -1,0 +1,9 @@
+func_t int_t main() {
+    var int_t _a = 1;
+    var int_t a1 = 2;
+    var int_t A1 = 3;
+    var int_t variable = 4;
+    var int_t iff = 5;
+    cout << _a << a1 << A1 << variable << iff << '\n';
+    return 0;
+}

@@ -1,0 +1,9 @@
+func_t int_t main() {
+    const int_t i = -5;
+    const float_t f = 0.5;
+    const char_t c = 'c';
+    const bool_t b = false;
+    const size_t s = 0;
+    cout << i << ' ' << f << ' ' << c << ' ' << b << ' ' << s << '\n';
+    return 0;
+}
