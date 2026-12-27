@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/constant/constant_char/ConstantChar.h"
 #include "src/expression/constant/constant_num/constant_int/ConstantInt.h"
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
@@ -9,8 +7,8 @@
 ConstantFloat::ConstantFloat(const float constantValue):
     ConstantNumBase(constantValue) {}
 
-void ConstantFloat::printMethod() const {
-    std::cout << "[CONST_FLOAT][VALUE=" << this->constantValue << "]" << std::endl;
+void ConstantFloat::write(std::ostream& os) const {
+    os << "[CONST_FLOAT][VALUE=" << this->constantValue << "]";
 }
 
 ExpressionBase<float>* ConstantFloat::clone() const {
