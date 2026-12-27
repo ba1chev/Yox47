@@ -81,6 +81,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "VOID_TYPE";
             break;
         }
+        case TokenType::IstreamType: {
+            os << "ISTREAM_TYPE";
+            break;
+        }
+        case TokenType::OstreamType: {
+            os << "OSTREAM_TYPE";
+            break;
+        }
         case TokenType::If: {
             os << "IF";
             break;
@@ -119,6 +127,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::Return: {
             os << "RETURN";
+            break;
+        }
+        case TokenType::Cin: {
+            os << "CIN";
+            break;
+        }
+        case TokenType::Cout: {
+            os << "COUT";
             break;
         }
         case TokenType::Plus: {
@@ -183,6 +199,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::Not: {
             os << "NOT";
+            break;
+        }
+        case TokenType::Input: {
+            os << "INPUT";
+            break;
+        }
+        case TokenType::Output: {
+            os << "OUTPUT";
             break;
         }
         case TokenType::LeftParen: {
