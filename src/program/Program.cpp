@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include "src/program/Program.h"
 
 
@@ -15,4 +17,24 @@ void Program::addExpression(ExpressionBase<char>* expression) {
 
 void Program::addExpression(ExpressionBase<bool>* expression) {
     this->boolExpressions.pushBack(expression);
+}
+
+void Program::addExpression(ExpressionBase<void>* expression) {
+    this->voidExpressions.pushBack(expression);
+}
+
+void Program::addFunction(StatementBase* function) {
+    this->functions.pushBack(function);
+}
+
+void Program::setMainFunction(FunctionDeclaration<int>* mainFunction) {
+    this->mainFunction = mainFunction;
+}
+
+int Program::run() {
+    if (!this->mainFunction) {
+        throw std::runtime_error("There is no main function");
+    }
+    SemanticCallStack stack;
+    return this->mainFunction->call(stack);
 }
