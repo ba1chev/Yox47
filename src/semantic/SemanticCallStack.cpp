@@ -41,6 +41,14 @@ void SemanticCallStack::pushVariable(const SemanticVariableBase& variable) {
     this->variables.pushBack(variable);
 }
 
+void SemanticCallStack::pushVariable(SemanticVariableBase* variable) {
+    if (this->frameStarts.empty()) {
+        delete variable;
+        throw std::runtime_error("There is no called function");
+    }
+    this->variables.pushBack(variable);
+}
+
 SemanticVariableBase& SemanticCallStack::getVariable(const size_t index) {
     return this->variables[this->getCurrentFrameStart() + index];
 }
