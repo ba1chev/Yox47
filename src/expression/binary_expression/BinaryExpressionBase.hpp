@@ -8,9 +8,12 @@
 #include "src/expression/binary_expression/BinaryExpressionType.h"
 
 
+// T is the type of the operands
+// R is the type of the result
 template <class T, class R = T>
 class BinaryExpressionBase: public ExpressionBase<R> {
 protected:
+    // the operands are not owned by the expression
     ExpressionBase<T>* left = nullptr;
     ExpressionBase<T>* right = nullptr;
     std::string binaryOperator;
