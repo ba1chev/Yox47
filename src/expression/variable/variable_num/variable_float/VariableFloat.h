@@ -4,6 +4,7 @@
 #include "src/expression/variable/variable_num/VariableNumBase.hpp"
 
 
+// avoiding circular includes between the variables
 class VariableBool;
 class VariableChar;
 class VariableInt;
@@ -13,6 +14,7 @@ public:
     VariableFloat(const std::string& variableName,
         const float variableValue);
     
+    // casting to the other variable types
     operator VariableInt() const;
     operator VariableBool() const;
     operator VariableChar() const;
