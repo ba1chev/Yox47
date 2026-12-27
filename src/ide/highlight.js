@@ -23,6 +23,8 @@ const TOKENS = new RegExp([
     /(?<word>[A-Za-z_]\w*)/
 ].map((part) => part.source).join("|"), "g");
 
+const CLOSED_TEXT = /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])')$/;
+
 function escape(text) {
     return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
@@ -67,4 +69,22 @@ export function highlightRow(row) {
         end = match.index + match[0].length;
     }
     return html + escape(row.slice(end));
+}
+
+// true if the next symbol will be a part of a text or of a comment
+export function isInText(row, column) {
+    for (const match of row.matchAll(TOKENS)) {
+        const { comment, text } = match.groups;
+        const end = match.index + match[0].length;
+        if (match.index >= column) {
+            return false;
+        }
+        if (comment !== undefined) {
+            return true;
+        }
+        if (text !== undefined && (column < end || (column === end && !CLOSED_TEXT.test(text)))) {
+            return true;
+        }
+    }
+    return false;
 }
