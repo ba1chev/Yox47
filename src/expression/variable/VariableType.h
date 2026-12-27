@@ -8,5 +8,6 @@ enum class VariableType {
     Array = 3,
     ArrayElement = 4,
     Struct = 5,
-    StructField = 6
+    StructField = 6,
+    ArrayField = 7
 };
