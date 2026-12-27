@@ -12,6 +12,7 @@ static const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"const", TokenType::Const},
     {"func_t", TokenType::Function},
     {"int_t", TokenType::IntType},
+    {"size_t", TokenType::SizeType},
     {"float_t", TokenType::FloatType},
     {"char_t", TokenType::CharType},
     {"bool_t", TokenType::BoolType},
