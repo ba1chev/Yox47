@@ -1,0 +1,11 @@
+func_t void_t f() {
+    var int_t a = 100;
+    a += 1;
+}
+
+func_t int_t main() {
+    var int_t a = 1;
+    f();
+    cout << a << '\n';
+    return 0;
+}

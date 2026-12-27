@@ -1,0 +1,11 @@
+func_t int_t main() {
+    var int_t a = 1;
+    {
+        a += 1;
+        if (true) {
+            a *= 5;
+        }
+    }
+    cout << a << '\n';
+    return 0;
+}

@@ -1,0 +1,13 @@
+func_t int_t main() {
+    {
+        var int_t a = 1;
+        cout << a;
+    }
+    {
+        var float_t a = 2.5;
+        cout << a;
+    }
+    var bool_t a = true;
+    cout << a << '\n';
+    return 0;
+}
