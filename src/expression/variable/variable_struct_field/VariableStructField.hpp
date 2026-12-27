@@ -15,12 +15,13 @@ class VariableStructField: public VariableBase<T> {
 private:
     // not owned by the field
     // it can also be a call which returns a structure
-    ExpressionBase<SemanticStruct*>* structure = nullptr;
+    // or the address of one element of an array
+    ExpressionBase<StructAddress>* structure = nullptr;
     size_t offset = 0;
 
 public:
     VariableStructField(const std::string& fieldName, const size_t offset,
-        ExpressionBase<SemanticStruct*>* structure);
+        ExpressionBase<StructAddress>* structure);
 
     T evaluate(SemanticCallStack& stack) const override;
     void setVariableValue(SemanticCallStack& stack, const T& variableValue) override;
@@ -33,7 +34,7 @@ public:
 
 template <class T>
 VariableStructField<T>::VariableStructField(const std::string& fieldName, const size_t offset,
-    ExpressionBase<SemanticStruct*>* structure):
+    ExpressionBase<StructAddress>* structure):
         // a field has no place of its own in the stack
         VariableBase<T>(fieldName, 0) {
     if (!structure) {
@@ -45,12 +46,12 @@ VariableStructField<T>::VariableStructField(const std::string& fieldName, const 
 
 template <class T>
 T VariableStructField<T>::evaluate(SemanticCallStack& stack) const {
-    return this->structure->evaluate(stack)->template getField<T>(this->offset);
+    return readField<T>(this->structure->evaluate(stack), this->offset);
 }
 
 template <class T>
 void VariableStructField<T>::setVariableValue(SemanticCallStack& stack, const T& variableValue) {
-    this->structure->evaluate(stack)->template setField<T>(this->offset, variableValue);
+    writeField<T>(this->structure->evaluate(stack), this->offset, variableValue);
 }
 
 template <class T>
