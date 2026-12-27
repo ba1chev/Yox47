@@ -14,6 +14,8 @@ ConditionIf::ConditionIf(ExpressionBase<bool>* condition,
 
 StatementResult ConditionIf::execute() {
     if (this->condition->evaluate()) {
+        // passing the result up because a break
+        // inside the body is for the outer loop
         return this->executeStatements(this->ifBody);
     }
     return StatementResult::Normal;
