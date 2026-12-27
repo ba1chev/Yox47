@@ -35,6 +35,10 @@ void Program::addExpression(ExpressionBase<SemanticArrayBase*>* expression) {
     this->arrayExpressions.pushBack(expression);
 }
 
+void Program::addExpression(ExpressionBase<SemanticStruct*>* expression) {
+    this->structExpressions.pushBack(expression);
+}
+
 void Program::addFunction(StatementBase* function) {
     this->functions.pushBack(function);
 }
