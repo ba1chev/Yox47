@@ -18,7 +18,7 @@ public:
     operator VariableFloat() const;
     operator VariableBool() const;
 
-    char evaluate() const override;
+    char evaluate(SemanticCallStack& stack) const override;
     void printMethod() const override;
     ExpressionBase* clone() const override;
     VariableType getVariableType() const override;
