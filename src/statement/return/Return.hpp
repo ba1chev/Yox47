@@ -5,6 +5,7 @@
 #include "src/statement/StatementBase.h"
 #include "src/expression/ExpressionBase.hpp"
 #include "src/expression/variable/VariableBase.hpp"
+#include "src/semantic/semantic_variable/CastNumber.hpp"
 
 
 // T is the type of the variable
@@ -40,7 +41,8 @@ Return<T, E>::Return(VariableBase<T>* returnVariable,
 template <class T, class E>
 StatementResult Return<T, E>::execute(SemanticCallStack& stack) {
     // casting the result to the type of the function
-    this->returnVariable->setVariableValue(stack, T(this->expression->evaluate(stack)));
+    this->returnVariable->setVariableValue(stack,
+        castNumber<T>(this->expression->evaluate(stack)));
     return StatementResult::Return;
 }
 
