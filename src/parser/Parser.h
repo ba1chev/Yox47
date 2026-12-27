@@ -75,6 +75,8 @@ private:
         const TokenType endType, const std::string& end);
     // += is Plus and so on, only = stays the same
     TokenType getBinaryType(const Token& operatorToken) const;
+    // the value after = or 1 for ++ and --
+    ParsedExpression parseAssignedValue(const Token& operatorToken);
     StatementBase* parseIf();
     StatementBase* parseWhile();
     StatementBase* parseFor();
