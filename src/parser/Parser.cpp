@@ -6,6 +6,7 @@
 #include "src/expression/constant/constant_num/constant_bool/ConstantBool.h"
 #include "src/expression/constant/constant_num/constant_float/ConstantFloat.h"
 #include "src/expression/unary_expression/unary_expression_not/UnaryExpressionNot.hpp"
+#include "src/expression/unary_expression/unary_expression_cast/UnaryExpressionCast.hpp"
 #include "src/expression/binary_expression/binary_expression_less/BinaryExpressionLess.hpp"
 #include "src/expression/binary_expression/binary_expression_equal/BinaryExpressionEqual.hpp"
 #include "src/expression/unary_expression/unary_expression_negation/UnaryExpressionNegation.hpp"
@@ -49,6 +50,43 @@ const Token& Parser::expect(const TokenType tokenType, const std::string& expect
 std::runtime_error Parser::createError(const std::string& message, const Token& token) const {
     return std::runtime_error(message + " at row " + std::to_string(token.getRow()) +
         ", column " + std::to_string(token.getColumn()));
+}
+
+bool Parser::isTypeNext() const {
+    switch (this->peek().getTokenType()) {
+        case TokenType::IntType:
+        case TokenType::FloatType:
+        case TokenType::CharType:
+        case TokenType::BoolType:
+        case TokenType::VoidType: {
+            return true;
+        }
+        default: {
+            return false;
+        }
+    }
+}
+
+ParsedExpressionType Parser::parseType() {
+    const Token& token = this->advance();
+    switch (token.getTokenType()) {
+        case TokenType::IntType: {
+            return ParsedExpressionType::Int;
+        }
+        case TokenType::FloatType: {
+            return ParsedExpressionType::Float;
+        }
+        case TokenType::CharType: {
+            return ParsedExpressionType::Char;
+        }
+        case TokenType::BoolType: {
+            return ParsedExpressionType::Bool;
+        }
+        default: {
+            // void_t is only a result of a function
+            throw this->createError("Expected int_t, float_t, char_t or bool_t", token);
+        }
+    }
 }
 
 ParsedExpression Parser::parseExpression() {
@@ -135,6 +173,12 @@ ParsedExpression Parser::parsePrimary() {
             return this->addExpression<bool>(new ConstantBool(value == "true"));
         }
         case TokenType::LeftParen: {
+            // a type in the brackets means a cast
+            if (this->isTypeNext()) {
+                const ParsedExpressionType newType = this->parseType();
+                this->expect(TokenType::RightParen, "')'");
+                return this->createCast(this->parseUnary(), newType);
+            }
             // the brackets start again from the weakest priority
             const ParsedExpression expression = this->parseExpression();
             this->expect(TokenType::RightParen, "')'");
@@ -148,6 +192,17 @@ ParsedExpression Parser::parsePrimary() {
 
 ParsedExpression Parser::createBinary(const Token& operatorToken,
     const ParsedExpression& left, const ParsedExpression& right) {
+    // float is stronger than int
+    if (left.getType() == ParsedExpressionType::Int &&
+        right.getType() == ParsedExpressionType::Float) {
+        return this->createBinary(operatorToken,
+            this->createCast(left, ParsedExpressionType::Float), right);
+    }
+    if (left.getType() == ParsedExpressionType::Float &&
+        right.getType() == ParsedExpressionType::Int) {
+        return this->createBinary(operatorToken,
+            left, this->createCast(right, ParsedExpressionType::Float));
+    }
     if (left.getType() != right.getType()) {
         throw this->createError("Different types around '" +
             operatorToken.getTokenValue() + "'", operatorToken);
@@ -210,6 +265,47 @@ ParsedExpression Parser::createNot(const ParsedExpression& operand) {
         default: {
             return this->addExpression<bool>(
                 new UnaryExpressionNot<bool>(operand.getBoolExpression()));
+        }
+    }
+}
+
+ParsedExpression Parser::createCast(const ParsedExpression& operand,
+    const ParsedExpressionType newType) {
+    if (operand.getType() == newType) {
+        return operand;
+    }
+
+    switch (operand.getType()) {
+        case ParsedExpressionType::Int: {
+            return this->createCastOfType<int>(operand.getIntExpression(), newType);
+        }
+        case ParsedExpressionType::Float: {
+            return this->createCastOfType<float>(operand.getFloatExpression(), newType);
+        }
+        case ParsedExpressionType::Char: {
+            return this->createCastOfType<char>(operand.getCharExpression(), newType);
+        }
+        default: {
+            return this->createCastOfType<bool>(operand.getBoolExpression(), newType);
+        }
+    }
+}
+
+template <class T>
+ParsedExpression Parser::createCastOfType(ExpressionBase<T>* operand,
+    const ParsedExpressionType newType) {
+    switch (newType) {
+        case ParsedExpressionType::Int: {
+            return this->addExpression<int>(new UnaryExpressionCast<T, int>(operand));
+        }
+        case ParsedExpressionType::Float: {
+            return this->addExpression<float>(new UnaryExpressionCast<T, float>(operand));
+        }
+        case ParsedExpressionType::Char: {
+            return this->addExpression<char>(new UnaryExpressionCast<T, char>(operand));
+        }
+        default: {
+            return this->addExpression<bool>(new UnaryExpressionCast<T, bool>(operand));
         }
     }
 }
