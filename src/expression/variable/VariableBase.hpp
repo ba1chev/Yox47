@@ -64,10 +64,6 @@ void VariableBase<T>::setVariableValue(SemanticCallStack& stack, const T& variab
 
 template <class T>
 void VariableBase<T>::compile(CodeGenerator& generator) const {
-    if (this->getVariableType() == VariableType::Array ||
-        this->getVariableType() == VariableType::ArrayElement) {
-        throw generator.createError("An array cannot be compiled yet");
-    }
     if (this->getVariableType() == VariableType::Stream) {
         throw generator.createError("A stream variable cannot be compiled yet");
     }
@@ -76,8 +72,5 @@ void VariableBase<T>::compile(CodeGenerator& generator) const {
 
 template <class T>
 void VariableBase<T>::compileAssignment(CodeGenerator& generator) const {
-    if (this->getVariableType() == VariableType::ArrayElement) {
-        throw generator.createError("An array cannot be compiled yet");
-    }
     generator.storeVariable(this->variableIndex);
 }
