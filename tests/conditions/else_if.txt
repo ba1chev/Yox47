@@ -1,4 +1,5 @@
 func_t void_t check(const int_t a) {
+    var ostream_t cout;
     if (a < 0) {
         cout << 'n';
     } else if (a == 0) {
@@ -11,6 +12,7 @@ func_t void_t check(const int_t a) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     check(-1);
     check(0);
     check(9);
