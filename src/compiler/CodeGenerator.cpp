@@ -1,3 +1,5 @@
+#include <limits>
+
 #include "src/compiler/CodeGenerator.h"
 #include "src/statement/StatementError.h"
 
@@ -6,6 +8,58 @@
 static const size_t MAX_FRAMES_COUNT = 1000;
 // the biggest offset which fits in one instruction
 static const size_t MAX_SHORT_OFFSET = 256;
+
+static const std::string ZERO_ERROR = "Cannot divide by zero";
+static const std::string INT_ERROR = "Too big or too small number for int_t";
+static const std::string SIZE_ERROR = "Too big or too small number for size_t";
+static const std::string CHAR_ERROR = "Too big or too small number for char_t";
+
+
+// the condition of cset after a comparison
+// empty if the operation is not a comparison
+static std::string getCondition(const BinaryExpressionType operation, const ValueType type) {
+    // size_t has no negative numbers so its conditions are different
+    const bool isSize = type == ValueType::Size;
+    const bool isFloat = type == ValueType::Float;
+    switch (operation) {
+        case BinaryExpressionType::Less: {
+            if (isSize) {
+                return "lo";
+            }
+            if (isFloat) {
+                return "mi";
+            }
+            return "lt";
+        }
+        case BinaryExpressionType::LessEqual: {
+            if (isSize || isFloat) {
+                return "ls";
+            }
+            return "le";
+        }
+        case BinaryExpressionType::Greater: {
+            if (isSize) {
+                return "hi";
+            }
+            return "gt";
+        }
+        case BinaryExpressionType::GreaterEqual: {
+            if (isSize) {
+                return "hs";
+            }
+            return "ge";
+        }
+        case BinaryExpressionType::Equal: {
+            return "eq";
+        }
+        case BinaryExpressionType::NotEqual: {
+            return "ne";
+        }
+        default: {
+            return "";
+        }
+    }
+}
 
 
 CodeGenerator::CodeGenerator(std::ostream& os): os(os) {
@@ -105,11 +159,26 @@ void CodeGenerator::jumpIfFalse(const std::string& label) {
 
 void CodeGenerator::jumpIfEqual(const ValueType type, const size_t number,
     const std::string& label) {
-    if (type != ValueType::Int && type != ValueType::Bool && type != ValueType::Char) {
-        throw this->createError("A switch with this type cannot be compiled yet");
+    // the value stays in x0 for the next case
+    switch (type) {
+        case ValueType::Size: {
+            this->writeNumber("x1", number);
+            this->write("cmp x0, x1");
+            break;
+        }
+        case ValueType::Float: {
+            this->writeNumber("x1", number);
+            this->write("fmov s0, w0");
+            this->write("fmov s1, w1");
+            this->write("fcmp s0, s1");
+            break;
+        }
+        default: {
+            this->writeNumber("x1", number & 0xFFFFFFFF);
+            this->write("cmp w0, w1");
+            break;
+        }
     }
-    this->writeNumber("x1", number & 0xFFFFFFFF);
-    this->write("cmp w0, w1");
     this->write("b.eq " + label);
 }
 
@@ -135,11 +204,10 @@ void CodeGenerator::loadNumber(const ValueType type, const size_t number) {
             this->writeNumber("x0", number & 0xFFFFFFFF);
             break;
         }
-        case ValueType::Size: {
-            throw this->createError("size_t cannot be compiled yet");
-        }
+        case ValueType::Size:
         case ValueType::Float: {
-            throw this->createError("float_t cannot be compiled yet");
+            this->writeNumber("x0", number);
+            break;
         }
         default: {
             throw this->createError("A text cannot be compiled yet");
@@ -168,27 +236,148 @@ void CodeGenerator::cast(const ValueType oldType, const ValueType newType) {
     if (oldType == newType) {
         return;
     }
-    if (oldType == ValueType::Int && newType == ValueType::Bool) {
-        this->write("cmp w0, #0");
-        this->write("cset w0, ne");
+    switch (newType) {
+        case ValueType::Int: {
+            this->castToInt(oldType);
+            break;
+        }
+        case ValueType::Size: {
+            this->castToSize(oldType);
+            break;
+        }
+        case ValueType::Float: {
+            this->castToFloat(oldType);
+            break;
+        }
+        case ValueType::Char: {
+            this->castToChar(oldType);
+            break;
+        }
+        case ValueType::Bool: {
+            this->castToBool(oldType);
+            break;
+        }
+        default: {
+            throw this->createError("The value cannot be converted");
+        }
+    }
+}
+
+void CodeGenerator::castToInt(const ValueType oldType) {
+    switch (oldType) {
+        case ValueType::Size: {
+            this->writeNumber("x1", std::numeric_limits<int>::max());
+            this->write("cmp x0, x1");
+            this->write("b.hi " + this->getErrorLabel(INT_ERROR));
+            break;
+        }
+        case ValueType::Float: {
+            this->castFromFloat(INT_ERROR);
+            this->checkInt();
+            break;
+        }
+        default: {
+            // char and bool are already kept as int
+            break;
+        }
+    }
+}
+
+void CodeGenerator::castToChar(const ValueType oldType) {
+    switch (oldType) {
+        case ValueType::Int: {
+            this->write("cmp w0, w0, sxtb");
+            this->write("b.ne " + this->getErrorLabel(CHAR_ERROR));
+            break;
+        }
+        case ValueType::Size: {
+            this->write("cmp x0, #" +
+                std::to_string(std::numeric_limits<char>::max()));
+            this->write("b.hi " + this->getErrorLabel(CHAR_ERROR));
+            break;
+        }
+        case ValueType::Float: {
+            this->castFromFloat(CHAR_ERROR);
+            this->write("cmp x0, w0, sxtb");
+            this->write("b.ne " + this->getErrorLabel(CHAR_ERROR));
+            break;
+        }
+        default: {
+            // true is already 1 and false is 0
+            break;
+        }
+    }
+}
+
+void CodeGenerator::castToSize(const ValueType oldType) {
+    if (oldType != ValueType::Float) {
+        // a negative number starts again from the biggest one as in C++
+        this->write("sxtw x0, w0");
         return;
     }
-    if (oldType == ValueType::Bool && newType == ValueType::Int) {
-        // true is already 1 and false is 0
-        return;
+    // more than -1 because the part after the point is removed
+    this->write("fmov s0, w0");
+    this->write("fmov s1, #-1.0");
+    this->write("fcmp s0, s1");
+    this->write("b.le " + this->getErrorLabel(SIZE_ERROR));
+    // less than 2 to the power of 64
+    this->writeNumber("x1", getNumberBits<float>(18446744073709551616.0f));
+    this->write("fmov s1, w1");
+    this->write("fcmp s0, s1");
+    this->write("b.ge " + this->getErrorLabel(SIZE_ERROR));
+    this->write("fcvtzu x0, s0");
+}
+
+void CodeGenerator::castToFloat(const ValueType oldType) {
+    if (oldType == ValueType::Size) {
+        this->write("ucvtf s0, x0");
+    } else {
+        this->write("scvtf s0, w0");
     }
-    throw this->createError("Only int_t and bool_t can be converted when compiled yet");
+    this->write("fmov w0, s0");
+}
+
+void CodeGenerator::castToBool(const ValueType oldType) {
+    switch (oldType) {
+        case ValueType::Size: {
+            this->write("cmp x0, #0");
+            break;
+        }
+        case ValueType::Float: {
+            this->write("fmov s0, w0");
+            this->write("fcmp s0, #0.0");
+            break;
+        }
+        default: {
+            this->write("cmp w0, #0");
+            break;
+        }
+    }
+    this->write("cset w0, ne");
+}
+
+void CodeGenerator::castFromFloat(const std::string& error) {
+    // the result of infinity - infinity is not equal even to itself
+    this->write("fmov s0, w0");
+    this->write("fcmp s0, s0");
+    this->write("b.vs " + this->getErrorLabel(error));
+    // a number which does not fit becomes the biggest
+    // or the smallest one for 64 bits
+    this->write("fcvtzs x0, s0");
 }
 
 void CodeGenerator::checkInt() {
     // x0 holds the whole result and w0 only the part for int
     this->write("cmp x0, w0, sxtw");
-    this->write("b.ne " + this->getErrorLabel("Too big or too small number for int_t"));
+    this->write("b.ne " + this->getErrorLabel(INT_ERROR));
 }
 
 void CodeGenerator::negate(const ValueType type) {
-    if (type != ValueType::Int) {
-        throw this->createError("'-' can be compiled only for int_t yet");
+    if (type == ValueType::Float) {
+        this->write("fmov s0, w0");
+        this->write("fneg s0, s0");
+        this->write("fmov w0, s0");
+        return;
     }
     this->write("sxtw x0, w0");
     this->write("neg x0, x0");
@@ -201,9 +390,51 @@ void CodeGenerator::invert() {
 }
 
 void CodeGenerator::calculate(const BinaryExpressionType operation, const ValueType type) {
-    if (type != ValueType::Int && type != ValueType::Bool && type != ValueType::Char) {
-        throw this->createError("size_t and float_t cannot be compiled yet");
+    const std::string condition = getCondition(operation, type);
+    if (condition != "") {
+        this->compare(type);
+        this->write("cset w0, " + condition);
+        return;
     }
+    switch (type) {
+        case ValueType::Int: {
+            this->calculateInt(operation);
+            break;
+        }
+        case ValueType::Size: {
+            this->calculateSize(operation);
+            break;
+        }
+        case ValueType::Float: {
+            this->calculateFloat(operation);
+            break;
+        }
+        default: {
+            throw this->createError("The operator cannot be compiled");
+        }
+    }
+}
+
+void CodeGenerator::compare(const ValueType type) {
+    switch (type) {
+        case ValueType::Size: {
+            this->write("cmp x1, x0");
+            break;
+        }
+        case ValueType::Float: {
+            this->write("fmov s1, w1");
+            this->write("fmov s0, w0");
+            this->write("fcmp s1, s0");
+            break;
+        }
+        default: {
+            this->write("cmp w1, w0");
+            break;
+        }
+    }
+}
+
+void CodeGenerator::calculateInt(const BinaryExpressionType operation) {
     switch (operation) {
         case BinaryExpressionType::Addition: {
             this->write("sxtw x1, w1");
@@ -223,7 +454,7 @@ void CodeGenerator::calculate(const BinaryExpressionType operation, const ValueT
             break;
         }
         case BinaryExpressionType::Division: {
-            this->write("cbz w0, " + this->getErrorLabel("Cannot divide by zero"));
+            this->write("cbz w0, " + this->getErrorLabel(ZERO_ERROR));
             this->write("sxtw x1, w1");
             this->write("sxtw x0, w0");
             this->write("sdiv x0, x1, x0");
@@ -231,46 +462,77 @@ void CodeGenerator::calculate(const BinaryExpressionType operation, const ValueT
             break;
         }
         case BinaryExpressionType::Modulo: {
-            this->write("cbz w0, " + this->getErrorLabel("Cannot divide by zero"));
+            this->write("cbz w0, " + this->getErrorLabel(ZERO_ERROR));
             this->write("sdiv w2, w1, w0");
             this->write("msub w0, w2, w0, w1");
             break;
         }
-        case BinaryExpressionType::Less: {
-            this->write("cmp w1, w0");
-            this->write("cset w0, lt");
-            break;
-        }
-        case BinaryExpressionType::LessEqual: {
-            this->write("cmp w1, w0");
-            this->write("cset w0, le");
-            break;
-        }
-        case BinaryExpressionType::Greater: {
-            this->write("cmp w1, w0");
-            this->write("cset w0, gt");
-            break;
-        }
-        case BinaryExpressionType::GreaterEqual: {
-            this->write("cmp w1, w0");
-            this->write("cset w0, ge");
-            break;
-        }
-        case BinaryExpressionType::Equal: {
-            this->write("cmp w1, w0");
-            this->write("cset w0, eq");
-            break;
-        }
-        case BinaryExpressionType::NotEqual: {
-            this->write("cmp w1, w0");
-            this->write("cset w0, ne");
-            break;
-        }
         default: {
-            // && and || do not always need their right side
             throw this->createError("The operator cannot be compiled");
         }
     }
+}
+
+void CodeGenerator::calculateSize(const BinaryExpressionType operation) {
+    // the result starts again from zero when it is too big
+    switch (operation) {
+        case BinaryExpressionType::Addition: {
+            this->write("add x0, x1, x0");
+            break;
+        }
+        case BinaryExpressionType::Subtraction: {
+            this->write("sub x0, x1, x0");
+            break;
+        }
+        case BinaryExpressionType::Multiplication: {
+            this->write("mul x0, x1, x0");
+            break;
+        }
+        case BinaryExpressionType::Division: {
+            this->write("cbz x0, " + this->getErrorLabel(ZERO_ERROR));
+            this->write("udiv x0, x1, x0");
+            break;
+        }
+        case BinaryExpressionType::Modulo: {
+            this->write("cbz x0, " + this->getErrorLabel(ZERO_ERROR));
+            this->write("udiv x2, x1, x0");
+            this->write("msub x0, x2, x0, x1");
+            break;
+        }
+        default: {
+            throw this->createError("The operator cannot be compiled");
+        }
+    }
+}
+
+void CodeGenerator::calculateFloat(const BinaryExpressionType operation) {
+    // the float numbers have their own registers
+    this->write("fmov s1, w1");
+    this->write("fmov s0, w0");
+    switch (operation) {
+        case BinaryExpressionType::Addition: {
+            this->write("fadd s0, s1, s0");
+            break;
+        }
+        case BinaryExpressionType::Subtraction: {
+            this->write("fsub s0, s1, s0");
+            break;
+        }
+        case BinaryExpressionType::Multiplication: {
+            this->write("fmul s0, s1, s0");
+            break;
+        }
+        case BinaryExpressionType::Division: {
+            this->write("fcmp s0, #0.0");
+            this->write("b.eq " + this->getErrorLabel(ZERO_ERROR));
+            this->write("fdiv s0, s1, s0");
+            break;
+        }
+        default: {
+            throw this->createError("The operator cannot be compiled");
+        }
+    }
+    this->write("fmov w0, s0");
 }
 
 void CodeGenerator::loadConsoleOutput() {
@@ -295,8 +557,17 @@ void CodeGenerator::print(const ValueType type) {
             this->write("bl _yox47_print_bool");
             break;
         }
+        case ValueType::Size: {
+            this->write("bl _yox47_print_size");
+            break;
+        }
+        case ValueType::Float: {
+            this->write("fmov s0, w1");
+            this->write("bl _yox47_print_float");
+            break;
+        }
         default: {
-            throw this->createError("This value cannot be printed when compiled yet");
+            throw this->createError("An array cannot be printed when compiled yet");
         }
     }
 }
