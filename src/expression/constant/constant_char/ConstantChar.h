@@ -4,9 +4,19 @@
 #include "src/expression/constant/ConstantBase.hpp"
 
 
+// avoiding circular includes between the constants
+class ConstantBool;
+class ConstantFloat;
+class ConstantInt;
+
 class ConstantChar: public ConstantBase<char> {
 public:
     ConstantChar(const char constantValue);
+
+    // casting to the other constant types
+    operator ConstantInt() const;
+    operator ConstantFloat() const;
+    operator ConstantBool() const;
 
     char evaluate(SemanticCallStack& stack) const override;
     void printMethod() const override;
