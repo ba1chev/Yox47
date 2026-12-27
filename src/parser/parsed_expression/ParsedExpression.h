@@ -11,6 +11,7 @@ class ParsedExpression {
 private:
     ParsedExpressionType type;
     ExpressionBase<int>* intExpression = nullptr;
+    ExpressionBase<size_t>* sizeExpression = nullptr;
     ExpressionBase<float>* floatExpression = nullptr;
     ExpressionBase<char>* charExpression = nullptr;
     ExpressionBase<bool>* boolExpression = nullptr;
@@ -18,6 +19,7 @@ private:
 
 public:
     ParsedExpression(ExpressionBase<int>* expression);
+    ParsedExpression(ExpressionBase<size_t>* expression);
     ParsedExpression(ExpressionBase<float>* expression);
     ParsedExpression(ExpressionBase<char>* expression);
     ParsedExpression(ExpressionBase<bool>* expression);
@@ -27,6 +29,7 @@ public:
 
     ParsedExpressionType getType() const;
     ExpressionBase<int>* getIntExpression() const;
+    ExpressionBase<size_t>* getSizeExpression() const;
     ExpressionBase<float>* getFloatExpression() const;
     ExpressionBase<char>* getCharExpression() const;
     ExpressionBase<bool>* getBoolExpression() const;
