@@ -11,6 +11,7 @@ func_t int_t find(const int_t limit) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << find(50) << '\n';
     return 0;
 }
