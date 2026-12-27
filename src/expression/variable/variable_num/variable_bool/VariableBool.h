@@ -12,7 +12,7 @@ class VariableInt;
 class VariableBool: public VariableNumBase<bool> {
 public:
     VariableBool(const std::string& variableName,
-        const bool variableValue);
+        const size_t variableIndex);
     
     // casting to the other variable types
     operator VariableInt() const;
