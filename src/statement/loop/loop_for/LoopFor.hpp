@@ -16,7 +16,7 @@ public:
         const Assignment<T>& iterativeAssignment,
         const HeterogeneousVector<StatementBase>& loopBody);
 
-    StatementResult execute() override;
+    StatementResult execute(SemanticCallStack& stack) override;
     StatementBase* clone() const override;
     LoopType getLoopType() const override;
 };
@@ -31,12 +31,12 @@ LoopFor<T>::LoopFor(const Assignment<T>& startAssignment,
         iterativeAssignment(iterativeAssignment) {}
 
 template <class T>
-StatementResult LoopFor<T>::execute() {
+StatementResult LoopFor<T>::execute(SemanticCallStack& stack) {
     // the iterative assignment is executed after a continue as well
-    for (this->startAssignment.execute();
-        this->conditionExpression->evaluate();
-        this->iterativeAssignment.execute()) {
-        const StatementResult result = this->executeStatements(this->loopBody);
+    for (this->startAssignment.execute(stack);
+        this->conditionExpression->evaluate(stack);
+        this->iterativeAssignment.execute(stack)) {
+        const StatementResult result = this->executeStatements(this->loopBody, stack);
         if (result == StatementResult::Break) {
             break;
         }
