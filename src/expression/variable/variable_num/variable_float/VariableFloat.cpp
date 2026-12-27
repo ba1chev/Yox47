@@ -7,11 +7,11 @@
 
 
 VariableFloat::VariableFloat(const std::string& variableName,
-    const float variableValue): VariableNumBase(variableName, variableValue) {}
+    const size_t variableIndex): VariableNumBase(variableName, variableIndex) {}
     
 void VariableFloat::printMethod() const {
     std::cout << "[FLOAT][NAME=" << this->variableName << "]";
-    std::cout << "[VALUE=" << this->variableValue << "]" << std::endl;
+    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
 }
 
 ExpressionBase<float>* VariableFloat::clone() const {
@@ -27,16 +27,13 @@ VariableNumType VariableFloat::getVariableNumType() const {
 }
 
 VariableFloat::operator VariableInt() const {
-    return VariableInt(this->variableName,
-        int(this->variableValue));
+    return VariableInt(this->variableName, this->variableIndex);
 }
 
 VariableFloat::operator VariableBool() const {
-    return VariableBool(this->variableName,
-        bool(this->variableValue));
+    return VariableBool(this->variableName, this->variableIndex);
 }
 
 VariableFloat::operator VariableChar() const {
-    return VariableChar(this->variableName,
-        char(this->variableValue));
+    return VariableChar(this->variableName, this->variableIndex);
 }
