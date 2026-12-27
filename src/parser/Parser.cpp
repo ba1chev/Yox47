@@ -1558,9 +1558,9 @@ ParsedExpression Parser::createElement(const SemanticSymbol& symbol,
 }
 
 template <class T>
-ArrayElement<T>* Parser::createElementOfType(const SemanticSymbol& symbol,
+VariableArrayElement<T>* Parser::createElementOfType(const SemanticSymbol& symbol,
     ExpressionBase<size_t>* index) {
-    ArrayElement<T>* element = new ArrayElement<T>(
+    VariableArrayElement<T>* element = new VariableArrayElement<T>(
         symbol.getName(), symbol.getIndex(), index);
     this->program.addExpression(element);
     return element;
