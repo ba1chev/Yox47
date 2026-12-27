@@ -1,3 +1,4 @@
 func_t ostream_t f() {
+    var ostream_t cout;
     return cout;
 }
