@@ -27,3 +27,16 @@ StatementBase* LoopWhile::clone() const {
 LoopType LoopWhile::getLoopType() const {
     return LoopType::While;
 }
+
+void LoopWhile::compile(CodeGenerator& generator) {
+    const std::string startLabel = generator.createLabel();
+    const std::string endLabel = generator.createLabel();
+    generator.placeLabel(startLabel);
+    this->conditionExpression->compile(generator);
+    generator.jumpIfFalse(endLabel);
+    generator.enterLoop(startLabel, endLabel);
+    this->compileStatements(this->loopBody, generator);
+    generator.leaveLoop();
+    generator.jump(startLabel);
+    generator.placeLabel(endLabel);
+}
