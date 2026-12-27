@@ -205,6 +205,14 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
             os << "PERCENT_ASSIGN";
             break;
         }
+        case TokenType::Increment: {
+            os << "INCREMENT";
+            break;
+        }
+        case TokenType::Decrement: {
+            os << "DECREMENT";
+            break;
+        }
         case TokenType::Equal: {
             os << "EQUAL";
             break;
