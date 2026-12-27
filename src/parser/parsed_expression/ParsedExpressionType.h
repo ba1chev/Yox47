@@ -12,5 +12,11 @@ enum class ParsedExpressionType {
     Ostream = 6,
     Ifstream = 7,
     Ofstream = 8,
-    Size = 9
+    Size = 9,
+    // the arrays by the type of their elements
+    IntArray = 10,
+    SizeArray = 11,
+    FloatArray = 12,
+    CharArray = 13,
+    BoolArray = 14
 };
