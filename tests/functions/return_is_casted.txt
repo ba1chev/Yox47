@@ -11,6 +11,7 @@ func_t bool_t h() {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << f() << ' ' << g() / 2 << ' ' << h() << '\n';
     return 0;
 }

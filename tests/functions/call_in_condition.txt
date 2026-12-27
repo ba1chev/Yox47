@@ -3,6 +3,7 @@ func_t int_t twice(const int_t a) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     for (var int_t i = 0; twice(i) < 6; i += 1) {
         if (twice(i) == 2) {
             cout << 'x';

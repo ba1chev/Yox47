@@ -13,6 +13,7 @@ func_t bool_t isOdd(const int_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << isEven(10) << isEven(7) << isOdd(7) << '\n';
     return 0;
 }

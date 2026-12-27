@@ -1,4 +1,5 @@
 func_t int_t show(const int_t a) {
+    var ostream_t cout;
     cout << a;
     return a;
 }
@@ -8,6 +9,7 @@ func_t int_t sum(const int_t a, const int_t b, const int_t c) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     // from left to right
     const int_t result = sum(show(1), show(2), show(3));
     cout << ' ' << result << '\n';

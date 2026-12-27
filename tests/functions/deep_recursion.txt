@@ -6,6 +6,7 @@ func_t int_t sum(const int_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << sum(900) << '\n';
     return 0;
 }

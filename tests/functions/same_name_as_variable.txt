@@ -3,6 +3,7 @@ func_t int_t value() {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     const int_t value = 1;
     cout << value << value() << '\n';
     return 0;

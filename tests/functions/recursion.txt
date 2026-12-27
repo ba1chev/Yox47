@@ -6,6 +6,7 @@ func_t size_t factorial(const size_t n) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << factorial(0) << ' ' << factorial(5) << ' ' << factorial(15) << '\n';
     return 0;
 }

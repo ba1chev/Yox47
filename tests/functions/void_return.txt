@@ -1,4 +1,5 @@
 func_t void_t f(const int_t a) {
+    var ostream_t cout;
     if (a < 0) {
         cout << 'n';
         return;
@@ -7,6 +8,7 @@ func_t void_t f(const int_t a) {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     f(-1);
     f(1);
     cout << '\n';

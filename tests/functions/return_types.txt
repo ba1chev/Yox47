@@ -19,6 +19,7 @@ func_t size_t s() {
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     cout << i() << ' ' << f() << ' ' << c() << ' ' << b() << ' ' << s() << '\n';
     return 0;
 }

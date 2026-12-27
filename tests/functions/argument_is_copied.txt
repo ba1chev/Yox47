@@ -1,9 +1,11 @@
 func_t void_t change(var int_t a) {
+    var ostream_t cout;
     a += 100;
     cout << a << '\n';
 }
 
 func_t int_t main() {
+    var ostream_t cout;
     var int_t a = 1;
     change(a);
     cout << a << '\n';
