@@ -1,0 +1,6 @@
+func_t int_t main() {
+    const int_t a = 2;
+    cout << "The sum of " << a << " and 3 is " << a + 3 << '\n';
+    cout << "" << "tab\tquote\"\n";
+    return 0;
+}
