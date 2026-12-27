@@ -1,0 +1,4 @@
+func_t int_t main() {
+    if ("abc") { }
+    return 0;
+}

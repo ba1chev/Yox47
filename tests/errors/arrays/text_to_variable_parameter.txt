@@ -1,0 +1,7 @@
+func_t void_t f(var arr_t char_t a) {
+    a[0] = 'b';
+}
+func_t int_t main() {
+    f("abc");
+    return 0;
+}
