@@ -65,6 +65,11 @@ private:
     // ldr or str for a register and a variable
     void writeVariable(const std::string& instruction,
         const std::string& registerName, const size_t index);
+    // moving a value between x0 or x1 and the memory
+    void loadFrom(const ValueType type, const std::string& address);
+    void storeTo(const ValueType type, const std::string& address);
+    // the address of a field, the structure is in x0
+    std::string getFieldAddress(const size_t offset);
     // the place where the error is thrown
     std::string getErrorLabel(const std::string& message);
     // the size of the array must be in x3
@@ -129,6 +134,14 @@ public:
     void loadElement(const ValueType elementType, const size_t arrayIndex);
     // the index of the element is in x0 and the value in x1
     void storeElement(const ValueType elementType, const size_t arrayIndex);
+    // declares a variable for the structure, all bytes are zero
+    void createStruct(const size_t size);
+    // the structure is in x0
+    void loadField(const ValueType type, const size_t offset);
+    // the structure is in x0 and the value in x1
+    void storeField(const ValueType type, const size_t offset);
+    // from the structure in x1 to the one in x0, which stays in x0
+    void copyStruct(const size_t size);
     // an array which is a part of the program and never changes
     void loadText(const std::string& text);
 
