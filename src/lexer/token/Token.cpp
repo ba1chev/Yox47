@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include "src/lexer/token/Token.h"
 
 
@@ -23,4 +25,187 @@ size_t Token::getRow() const {
 
 size_t Token::getColumn() const {
     return this->column;
+}
+
+std::ostream& operator << (std::ostream& os, const Token& token) {
+    switch (token.tokenType) {
+        case TokenType::Identifier: {
+            os << "IDENTIFIER";
+            break;
+        }
+        case TokenType::IntLiteral: {
+            os << "INT_LITERAL";
+            break;
+        }
+        case TokenType::FloatLiteral: {
+            os << "FLOAT_LITERAL";
+            break;
+        }
+        case TokenType::CharLiteral: {
+            os << "CHAR_LITERAL";
+            break;
+        }
+        case TokenType::BoolLiteral: {
+            os << "BOOL_LITERAL";
+            break;
+        }
+        case TokenType::Var: {
+            os << "VAR";
+            break;
+        }
+        case TokenType::Const: {
+            os << "CONST";
+            break;
+        }
+        case TokenType::Function: {
+            os << "FUNCTION";
+            break;
+        }
+        case TokenType::IntType: {
+            os << "INT_TYPE";
+            break;
+        }
+        case TokenType::FloatType: {
+            os << "FLOAT_TYPE";
+            break;
+        }
+        case TokenType::CharType: {
+            os << "CHAR_TYPE";
+            break;
+        }
+        case TokenType::BoolType: {
+            os << "BOOL_TYPE";
+            break;
+        }
+        case TokenType::If: {
+            os << "IF";
+            break;
+        }
+        case TokenType::Else: {
+            os << "ELSE";
+            break;
+        }
+        case TokenType::Switch: {
+            os << "SWITCH";
+            break;
+        }
+        case TokenType::Case: {
+            os << "CASE";
+            break;
+        }
+        case TokenType::Default: {
+            os << "DEFAULT";
+            break;
+        }
+        case TokenType::For: {
+            os << "FOR";
+            break;
+        }
+        case TokenType::While: {
+            os << "WHILE";
+            break;
+        }
+        case TokenType::Break: {
+            os << "BREAK";
+            break;
+        }
+        case TokenType::Continue: {
+            os << "CONTINUE";
+            break;
+        }
+        case TokenType::Return: {
+            os << "RETURN";
+            break;
+        }
+        case TokenType::Plus: {
+            os << "PLUS";
+            break;
+        }
+        case TokenType::Minus: {
+            os << "MINUS";
+            break;
+        }
+        case TokenType::Star: {
+            os << "STAR";
+            break;
+        }
+        case TokenType::Slash: {
+            os << "SLASH";
+            break;
+        }
+        case TokenType::Assign: {
+            os << "ASSIGN";
+            break;
+        }
+        case TokenType::Equal: {
+            os << "EQUAL";
+            break;
+        }
+        case TokenType::NotEqual: {
+            os << "NOT_EQUAL";
+            break;
+        }
+        case TokenType::Less: {
+            os << "LESS";
+            break;
+        }
+        case TokenType::LessEqual: {
+            os << "LESS_EQUAL";
+            break;
+        }
+        case TokenType::Greater: {
+            os << "GREATER";
+            break;
+        }
+        case TokenType::GreaterEqual: {
+            os << "GREATER_EQUAL";
+            break;
+        }
+        case TokenType::Not: {
+            os << "NOT";
+            break;
+        }
+        case TokenType::LeftParen: {
+            os << "LEFT_PAREN";
+            break;
+        }
+        case TokenType::RightParen: {
+            os << "RIGHT_PAREN";
+            break;
+        }
+        case TokenType::LeftBrace: {
+            os << "LEFT_BRACE";
+            break;
+        }
+        case TokenType::RightBrace: {
+            os << "RIGHT_BRACE";
+            break;
+        }
+        case TokenType::Comma: {
+            os << "COMMA";
+            break;
+        }
+        case TokenType::Colon: {
+            os << "COLON";
+            break;
+        }
+        case TokenType::Semicolon: {
+            os << "SEMICOLON";
+            break;
+        }
+        case TokenType::EndOfFile: {
+            os << "END_OF_FILE";
+            break;
+        }
+        default: {
+            throw std::runtime_error("Not supported token type");
+        }
+    }
+
+    // the end of the file has no value
+    if (!token.tokenValue.empty()) {
+        os << "(" << token.tokenValue << ")";
+    }
+
+    return os;
 }
