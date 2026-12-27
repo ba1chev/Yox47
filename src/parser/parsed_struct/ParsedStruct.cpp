@@ -91,6 +91,14 @@ void ParsedStruct::addField(const ParsedField& field) {
     }
 }
 
+void ParsedStruct::setFieldValues(const size_t index,
+    const std::vector<ParsedExpression>& values) {
+    if (index >= this->fields.size()) {
+        throw std::runtime_error("There is no such field");
+    }
+    this->fields[index].setValues(values);
+}
+
 const std::string& ParsedStruct::getName() const {
     return this->name;
 }
