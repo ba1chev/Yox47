@@ -24,8 +24,6 @@ if [ "$1" = "--one" ]; then
     expected=$(cat "$name.expected")
     if [ "$actual" = "$expected" ]; then
         echo "PASSED $program"
-    elif echo "$actual" | grep -q ' yet at row '; then
-        echo "SKIPPED $program: $(echo "$actual" | head -1)"
     else
         printf 'FAILED %s\n--- expected\n%s\n--- actual\n%s\n\n' \
             "$program" "$expected" "$actual"
@@ -37,10 +35,9 @@ mkdir -p build/tests build/compiled
 # a few programs at the same time because making a file is slow
 find tests -path "*$1*.txt" | sort |
     xargs -P 6 -n 1 ./tests/run_compiler.sh --one > build/compiled/results
-grep -v -e '^PASSED ' -e '^SKIPPED ' build/compiled/results
+grep -v '^PASSED ' build/compiled/results
 
 passed=$(grep -c '^PASSED ' build/compiled/results)
-skipped=$(grep -c '^SKIPPED ' build/compiled/results)
 failed=$(grep -c '^FAILED ' build/compiled/results)
-echo "$passed passed, $skipped not supported yet, $failed failed"
+echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ] && [ "$passed" -gt 0 ]
