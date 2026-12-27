@@ -28,3 +28,20 @@ StatementResult StatementBase::executeStatements(HeterogeneousVector<StatementBa
     stack.popVariablesTo(variablesCount);
     return result;
 }
+
+void StatementBase::compileStatements(HeterogeneousVector<StatementBase>& statements,
+    CodeGenerator& generator) {
+    const size_t oldRow = generator.getRow();
+    const size_t oldColumn = generator.getColumn();
+    for (size_t i = 0; i < statements.getSize(); i++) {
+        if (statements[i].row != 0) {
+            generator.setPosition(statements[i].row, statements[i].column);
+        }
+        statements[i].compile(generator);
+        generator.setPosition(oldRow, oldColumn);
+    }
+}
+
+void StatementBase::compile(CodeGenerator& generator) {
+    throw generator.createError("This statement cannot be compiled yet");
+}
