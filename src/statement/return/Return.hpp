@@ -37,7 +37,7 @@ Return<T>::Return(VariableBase<T>* returnVariable,
 
 template <class T>
 StatementResult Return<T>::execute(SemanticCallStack& stack) {
-    this->returnVariable->setVariableValue(this->expression->evaluate(stack));
+    this->returnVariable->setVariableValue(stack, this->expression->evaluate(stack));
     return StatementResult::Return;
 }
 
