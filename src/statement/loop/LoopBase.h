@@ -8,6 +8,7 @@
 
 class LoopBase: public StatementBase {
 protected:
+    // the condition is not owned by the loop
     ExpressionBase<bool>* conditionExpression = nullptr;
     HeterogeneousVector<StatementBase> loopBody;
 
