@@ -2,6 +2,7 @@
 
 
 StatementResult Break::execute() {
+    // the outer loop or switch handles the result
     return StatementResult::Break;
 }
 
