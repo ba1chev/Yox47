@@ -12,7 +12,7 @@ class VariableFloat;
 class VariableInt: public VariableNumBase<int> {
 public:
     VariableInt(const std::string& variableName,
-        const int variableValue);
+        const size_t variableIndex);
     
     // casting to the other variable types
     operator VariableFloat() const;
