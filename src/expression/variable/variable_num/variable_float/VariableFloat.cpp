@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "src/expression/variable/variable_char/VariableChar.h"
 #include "src/expression/variable/variable_num/variable_int/VariableInt.h"
 #include "src/expression/variable/variable_num/variable_bool/VariableBool.h"
@@ -9,9 +7,9 @@
 VariableFloat::VariableFloat(const std::string& variableName,
     const size_t variableIndex): VariableNumBase(variableName, variableIndex) {}
     
-void VariableFloat::printMethod() const {
-    std::cout << "[FLOAT][NAME=" << this->variableName << "]";
-    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
+void VariableFloat::write(std::ostream& os) const {
+    os << "[FLOAT][NAME=" << this->variableName << "]";
+    os << "[INDEX=" << this->variableIndex << "]";
 }
 
 ExpressionBase<float>* VariableFloat::clone() const {
