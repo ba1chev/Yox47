@@ -3,5 +3,6 @@
 
 enum class VariableType {
     Num = 0,
-    Char = 1
+    Char = 1,
+    Stream = 2
 };
