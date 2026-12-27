@@ -6,6 +6,7 @@
 
 class Block: public StatementBase {
 private:
+    // the statements between { and }
     HeterogeneousVector<StatementBase> blockBody;
 
 public:
