@@ -64,9 +64,6 @@ void VariableBase<T>::setVariableValue(SemanticCallStack& stack, const T& variab
 
 template <class T>
 void VariableBase<T>::compile(CodeGenerator& generator) const {
-    if (this->getVariableType() == VariableType::Stream) {
-        throw generator.createError("A stream variable cannot be compiled yet");
-    }
     generator.loadVariable(this->variableIndex);
 }
 
