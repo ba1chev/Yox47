@@ -7,6 +7,10 @@ void Program::addExpression(ExpressionBase<int>* expression) {
     this->intExpressions.pushBack(expression);
 }
 
+void Program::addExpression(ExpressionBase<size_t>* expression) {
+    this->sizeExpressions.pushBack(expression);
+}
+
 void Program::addExpression(ExpressionBase<float>* expression) {
     this->floatExpressions.pushBack(expression);
 }
