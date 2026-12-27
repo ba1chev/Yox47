@@ -33,3 +33,16 @@ ExpressionBase<bool>* StreamExpressionCheck::clone() const {
 ExpressionType StreamExpressionCheck::getExpessionType() const {
     return ExpressionType::StreamExpression;
 }
+
+void StreamExpressionCheck::compile(CodeGenerator& generator) const {
+    const std::string failLabel = generator.createLabel();
+    const std::string endLabel = generator.createLabel();
+    generator.enterCheck(failLabel);
+    this->input->compile(generator);
+    generator.leaveCheck();
+    generator.loadNumber(ValueType::Bool, 1);
+    generator.jump(endLabel);
+    generator.placeLabel(failLabel);
+    generator.loadNumber(ValueType::Bool, 0);
+    generator.placeLabel(endLabel);
+}
