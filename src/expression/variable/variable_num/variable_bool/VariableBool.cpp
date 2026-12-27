@@ -7,15 +7,11 @@
 
 
 VariableBool::VariableBool(const std::string& variableName,
-    const bool variableValue): VariableNumBase(variableName, variableValue) {}
+    const size_t variableIndex): VariableNumBase(variableName, variableIndex) {}
     
 void VariableBool::printMethod() const {
     std::cout << "[BOOL][NAME=" << this->variableName << "]";
-    if (this->variableValue) {
-        std::cout << "[VALUE=true]" << std::endl;
-    } else {
-        std::cout << "[VALUE=false]" << std::endl;
-    }
+    std::cout << "[INDEX=" << this->variableIndex << "]" << std::endl;
 }
 
 ExpressionBase<bool>* VariableBool::clone() const {
@@ -31,16 +27,13 @@ VariableNumType VariableBool::getVariableNumType() const {
 }
 
 VariableBool::operator VariableInt() const {
-    return VariableInt(this->variableName,
-        int(this->variableValue));
+    return VariableInt(this->variableName, this->variableIndex);
 }
 
 VariableBool::operator VariableFloat() const {
-    return VariableFloat(this->variableName,
-        float(this->variableValue));
+    return VariableFloat(this->variableName, this->variableIndex);
 }
 
 VariableBool::operator VariableChar() const {
-    return VariableChar(this->variableName,
-        char(this->variableValue));
+    return VariableChar(this->variableName, this->variableIndex);
 }
