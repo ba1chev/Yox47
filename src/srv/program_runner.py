@@ -20,7 +20,8 @@ MAX_MEMORY = 512 * 1024 * 1024
 MAX_FILE_SIZE = 8 * 1024 * 1024
 
 # all errors of the language end in this way
-ERROR_PLACE = re.compile(r" at row (\d+), column (\d+)\s*$")
+# the file is there only if it is not the started one
+ERROR_PLACE = re.compile(r"(?: in \"([^\"]*)\")? at row (\d+), column (\d+)\s*$")
 
 
 # runs one program written in Yox47
@@ -69,5 +70,6 @@ class ProgramRunner:
     def find_error_place(self) -> None:
         place = ERROR_PLACE.search(self.result.error)
         if place:
-            self.result.row = int(place.group(1))
-            self.result.column = int(place.group(2))
+            self.result.file = place.group(1) or self.code_file.name
+            self.result.row = int(place.group(2))
+            self.result.column = int(place.group(3))
