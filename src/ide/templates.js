@@ -1,6 +1,7 @@
 // a word alone on its row becomes one of these after Tab
 // the next Tab goes to the next place between « and »
 export const TEMPLATES = new Map(Object.entries({
+    import: `import "«file».yox";`,
     if: `if («true») {
     «»
 }`,
