@@ -1,0 +1,13 @@
+func_t int_t divide(const int_t a, const int_t b) {
+    return a / b;
+}
+
+func_t int_t getElement(const arr_t int_t a, const size_t i) {
+    return a[i];
+}
+
+func_t void_t openFile() {
+    var ifstream_t f = open("build/tests/nothing/at/all");
+}
+
+func_t int_t noReturn() { }

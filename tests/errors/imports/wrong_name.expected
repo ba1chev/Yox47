@@ -1,0 +1,2 @@
+The name of a file cannot have quotes, backslashes or new lines at row 1, column 8
+[exit 1]

@@ -1,0 +1,4 @@
+func_t int_t main() {
+    import "files/lexer.yox";
+    return 0;
+}

@@ -1,0 +1,4 @@
+import "files/unclosed.yox";
+func_t int_t main() {
+    return 0;
+}
