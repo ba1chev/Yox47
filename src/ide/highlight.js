@@ -25,7 +25,7 @@ const TOKENS = new RegExp([
 
 const CLOSED_TEXT = /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])')$/;
 
-function escape(text) {
+export function escape(text) {
     return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
