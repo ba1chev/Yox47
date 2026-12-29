@@ -9,6 +9,7 @@
 #include <stdexcept>
 
 #include "src/lang/compiler/ValueType.hpp"
+#include "src/lang/utils/source_position/SourcePosition.h"
 #include "src/lang/expression/binary_expression/BinaryExpressionType.h"
 
 
@@ -41,15 +42,14 @@ private:
     std::vector<std::pair<std::string, size_t>> checkLabels;
 
     // the position of the current statement
-    size_t row = 0;
-    size_t column = 0;
+    SourcePosition position;
 
     // every label with the count of the owners which stay alive after it
     std::vector<std::pair<std::string, size_t>> breakLabels;
     std::vector<std::pair<std::string, size_t>> continueLabels;
     // the label of every function by its address
     std::map<const void*, std::string> functionLabels;
-    // the labels of the messages of all errors
+    // the labels of the messages of all errors and the names of the files
     std::map<std::string, std::string> messageLabels;
     // the labels of the texts in quotes
     std::map<std::string, std::string> textLabels;
@@ -72,6 +72,9 @@ private:
     void storeTo(const ValueType type, const std::string& address);
     // the address of a field, the structure is in x0
     std::string getFieldAddress(const size_t offset);
+    std::string getMessageLabel(const std::string& message);
+    // the last three arguments of the functions which can fail
+    void writePosition();
     // the place where the error is thrown
     std::string getErrorLabel(const std::string& message);
     // an error if the index in x0 is not less than the size in x3
@@ -102,9 +105,8 @@ private:
 public:
     CodeGenerator(std::ostream& os);
 
-    void setPosition(const size_t row, const size_t column);
-    size_t getRow() const;
-    size_t getColumn() const;
+    void setPosition(const SourcePosition& position);
+    const SourcePosition& getPosition() const;
     // an error while compiling at the current position
     std::runtime_error createError(const std::string& message) const;
 
