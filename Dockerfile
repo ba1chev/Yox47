@@ -19,6 +19,9 @@ COPY src/ide src/ide
 
 # the programs of the users must not have any rights
 RUN useradd --no-create-home yox47
+
+# a new volume takes its owner from here
+RUN mkdir /files && chown yox47 /files
 USER yox47
 
 ENV PYTHONDONTWRITEBYTECODE=1
