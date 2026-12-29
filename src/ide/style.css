@@ -145,6 +145,7 @@ svg {
 }
 
 #explorer-title h2 {
+    flex: 1;
     padding: 0;
 }
 
@@ -164,16 +165,48 @@ svg {
     list-style: none;
 }
 
+/* where the dragged file will go */
+#files.drop, #files .drop {
+    background: #5cc8b526;
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 #files li {
     display: flex;
     align-items: center;
     height: 28px;
-    padding-right: 3px;
+    padding: 0 3px 0 calc(var(--depth) * 14px);
     border-radius: 6px;
 }
 
 #files li:hover, #files li:has([aria-current]) {
     background: var(--line);
+}
+
+#files .open {
+    gap: 5px;
+    padding: 0 6px 0 2px;
+}
+
+#files .chosen .name {
+    font-weight: 600;
+}
+
+/* the files have the same empty place, so all icons are in one column */
+.arrow {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+    visibility: hidden;
+}
+
+.directory .arrow {
+    visibility: visible;
+}
+
+[aria-expanded=true] > .arrow {
+    transform: rotate(90deg);
 }
 
 #files .small:hover {
@@ -219,7 +252,7 @@ svg {
 }
 
 #files li > img {
-    margin: 0 7px 0 8px;
+    margin: 0 5px 0 21px;
 }
 
 #files input {
@@ -263,6 +296,14 @@ svg {
     background: var(--background);
     box-shadow: inset 0 2px var(--accent);
     color: var(--text);
+}
+
+.tab .place {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 #problem {
@@ -462,6 +503,77 @@ kbd {
     padding: 0 24px 0 4px;
     background: var(--error-row);
 }
+
+#suggestions {
+    position: fixed;
+    z-index: 2;
+    min-width: 240px;
+    max-width: min(560px, 90vw);
+    /* eight rows and a half, so it is seen that there are more */
+    max-height: 235px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: 0 8px 24px #0008;
+    font: 13px/26px var(--code-font);
+    list-style: none;
+}
+
+#suggestions li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 0 5px;
+    border-radius: 5px;
+    white-space: pre;
+    cursor: pointer;
+}
+
+#suggestions li:hover {
+    background: #2c323880;
+}
+
+#suggestions li[aria-selected=true] {
+    background: var(--line);
+}
+
+#suggestions b {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+#suggestions .sign {
+    flex: none;
+    width: 18px;
+    border-radius: 4px;
+    background: #ffffff0d;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+}
+
+#suggestions .label {
+    flex: none;
+}
+
+#suggestions .detail {
+    flex: 1;
+    min-width: 0;
+    padding-left: 16px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: right;
+    text-overflow: ellipsis;
+}
+
+.sign-variable, .sign-field { color: var(--declaration); }
+.sign-function { color: var(--function); }
+.sign-structure, .sign-type, .sign-file { color: var(--type); }
+.sign-keyword, .sign-template { color: var(--other); }
 
 .type { color: var(--type); }
 .control { color: var(--control); }
