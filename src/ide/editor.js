@@ -1,5 +1,5 @@
 import { TEMPLATES } from "./templates.js";
-import { isInText, highlightRow } from "./highlight.js";
+import { escape, isInText, highlightRow } from "./highlight.js";
 
 const TAB = "    ";
 const MAX_UNDO_ROWS = 200;
@@ -8,7 +8,10 @@ const PAIRS = new Map([["{", "}"], ["(", ")"], ["[", "]"], ["\"", "\""], ["'", "
 const editor = document.getElementById("editor");
 const numbers = document.getElementById("numbers");
 const colors = document.getElementById("colors");
-const code = document.getElementById("code");
+// another one for every shown file, so undo never brings back the text of the last file
+let code = document.getElementById("code");
+// only the code has colors and templates
+let isCode = true;
 
 // zero if there is no error
 let errorRow = 0;
@@ -28,10 +31,17 @@ function getRowClass(row) {
     return "row";
 }
 
+function drawRow(row) {
+    if (isCode) {
+        return highlightRow(row);
+    }
+    return escape(row);
+}
+
 function drawCode() {
     const rows = code.value.split("\n");
     colors.innerHTML = rows.map((row, index) =>
-        `<span class="${getRowClass(index + 1)}">${highlightRow(row)}</span>`).join("");
+        `<span class="${getRowClass(index + 1)}">${drawRow(row)}</span>`).join("");
     numbers.innerHTML = rows.map((row, index) =>
         `<div class="${getRowClass(index + 1)}">${index + 1}</div>`).join("");
 }
@@ -64,7 +74,7 @@ function insert(text) {
         return;
     }
     code.setRangeText(text);
-    code.dispatchEvent(new Event("input"));
+    code.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function isSelected() {
@@ -120,7 +130,7 @@ function goToNextPlace() {
 // the word before the caret if a template can be written in its place
 function findTemplateWord() {
     const match = getRowBefore().match(/^\s*(.*?)(\w+)$/);
-    if (!match || isSelected() || getRowAfter().trim() !== "") {
+    if (!isCode || !match || isSelected() || getRowAfter().trim() !== "") {
         return "";
     }
     const [, before, word] = match;
@@ -313,11 +323,38 @@ export function getCode() {
     return code.value;
 }
 
-export function setCode(text) {
-    code.value = text;
+// what is selected and which part of the file is visible
+export function getView() {
+    return {
+        start: code.selectionStart,
+        end: code.selectionEnd,
+        top: editor.scrollTop,
+        left: editor.scrollLeft
+    };
+}
+
+// a file which was not shown before has no view
+export function setDocument(text, isNewCode, view = { start: 0, end: 0, top: 0, left: 0 }) {
+    const isFocused = document.activeElement === code;
+    const newCode = code.cloneNode(false);
+    newCode.value = text;
+    code.replaceWith(newCode);
+    code = newCode;
+    isCode = isNewCode;
+    errorRow = 0;
     closers.clear();
     places = [];
     drawCode();
+    editor.hidden = false;
+    if (isFocused) {
+        code.focus({ preventScroll: true });
+    }
+    code.setSelectionRange(view.start, view.end);
+    editor.scrollTo(view.left, view.top);
+}
+
+export function focusCode() {
+    code.focus();
 }
 
 // zero hides the last error
@@ -337,11 +374,12 @@ export function goToPlace(row, column) {
 }
 
 export function onChange(action) {
-    code.addEventListener("input", action);
+    editor.addEventListener("input", action);
 }
 
-code.addEventListener("keydown", handleKey);
-code.addEventListener("input", () => {
+// not on the text area, because it is not always the same one
+editor.addEventListener("keydown", handleKey);
+editor.addEventListener("input", () => {
     // the error is about the old code
     errorRow = 0;
     forgetOldPlaces();
