@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Yox47</title>
-    <link rel="icon" href="data:,">
+    <link rel="icon" type="image/svg+xml" href="icons/yox.svg">
     <link rel="stylesheet" href="style.css">
     <script type="module" src="app.js"></script>
 </head>
@@ -19,7 +19,40 @@
         <button id="run" type="button">Run <kbd id="shortcut"></kbd></button>
     </header>
 
-    <main id="editor">
+    <nav id="activities" aria-label="Panels">
+        <button id="toggle-explorer" type="button" aria-label="Explorer" title="Explorer"
+            aria-controls="explorer" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3h7l5 5v9H9zM15 3v6h6M9 7H4v14h11v-4"/>
+            </svg>
+        </button>
+    </nav>
+
+    <aside id="explorer" aria-label="Explorer">
+        <div id="explorer-title">
+            <h2>Explorer</h2>
+            <button id="new-file" class="small" type="button" aria-label="New file" title="New file">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 21H5V3h9l5 5v4M13 3v6h6M18 15v6M15 18h6"/>
+                </svg>
+            </button>
+        </div>
+        <p id="explorer-error" role="alert" hidden></p>
+        <ul id="files"></ul>
+    </aside>
+
+    <div id="bar">
+        <nav id="tabs" aria-label="Opened files"></nav>
+        <p id="problem" role="alert" hidden></p>
+    </div>
+
+    <div id="empty" hidden>
+        <img src="icons/yox.svg" alt="">
+        <p>No file is open</p>
+        <button id="first-file" type="button">New file</button>
+    </div>
+
+    <main id="editor" hidden>
         <div id="numbers" aria-hidden="true"></div>
         <div id="canvas">
             <!-- the colored code is under the text area, which has transparent symbols -->
@@ -43,5 +76,42 @@
             </div>
         </section>
     </footer>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-question">
+        <form method="dialog">
+            <p id="delete-question">Delete <b id="delete-name"></b>? It cannot be brought back.</p>
+            <button value="">Cancel</button>
+            <button id="delete" value="delete">Delete</button>
+        </form>
+    </dialog>
+
+    <template id="file-row">
+        <li>
+            <button class="open" type="button"><img alt=""><span class="name"></span></button>
+            <button class="rename small" type="button" title="Rename (F2)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>
+            </button>
+            <button class="delete small" type="button" title="Delete">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+            </button>
+        </li>
+    </template>
+
+    <template id="name-row">
+        <li>
+            <img alt="">
+            <input type="text" aria-label="Name of the file" maxlength="100"
+                spellcheck="false" autocapitalize="off" autocomplete="off">
+        </li>
+    </template>
+
+    <template id="tab">
+        <div class="tab">
+            <button class="open" type="button"><img alt=""><span class="name"></span></button>
+            <button class="close small" type="button" title="Close">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+    </template>
 </body>
 </html>
