@@ -1,7 +1,7 @@
 // a word alone on its row becomes one of these after Tab
 // the next Tab goes to the next place between « and »
 export const TEMPLATES = new Map(Object.entries({
-    import: `import "«file».yox";`,
+    import: `import "«file.yox»";`,
     if: `if («true») {
     «»
 }`,
@@ -39,3 +39,11 @@ export const TEMPLATES = new Map(Object.entries({
     var int_t «x» = 0;
 };`
 }));
+
+// before is the part of the row in front of the word
+export function isTemplatePlace(before, word) {
+    const start = before.trimStart();
+    return start === "" ||
+        (word === "else" && /^\}\s*$/.test(start)) ||
+        (word === "if" && /^(?:\}\s*)?else\s+$/.test(start));
+}
