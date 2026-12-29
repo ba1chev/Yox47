@@ -1,5 +1,5 @@
 // the same words as in src/lang/lexer/LexerKeywords.h
-const KEYWORDS = {
+export const KEYWORDS = {
     type: ["int_t", "size_t", "float_t", "char_t", "bool_t", "void_t", "arr_t", "struct_t",
         "istream_t", "ostream_t", "ifstream_t", "ofstream_t"],
     control: ["if", "else", "switch", "case", "default", "for", "while",
@@ -16,7 +16,7 @@ for (const [group, words] of Object.entries(KEYWORDS)) {
 }
 
 // a text which is not closed ends together with the row, as in the lexer
-const TOKENS = new RegExp([
+export const TOKENS = new RegExp([
     /(?<comment>\/\/.*)/,
     /(?<text>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])'?)/,
     /(?<number>\b\d+(?:\.\d+)?)/,
