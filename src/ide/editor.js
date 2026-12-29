@@ -1,5 +1,8 @@
-import { TEMPLATES } from "./templates.js";
+import { complete } from "./completion.js";
+import { TEMPLATES, isTemplatePlace } from "./templates.js";
 import { escape, isInText, highlightRow } from "./highlight.js";
+import { openList, closeList, getChosen, moveChosen, placeList, isListOpen, getChosenId } from
+    "./suggestion_list.js";
 
 const TAB = "    ";
 const MAX_UNDO_ROWS = 200;
@@ -23,6 +26,13 @@ let errorRow = 0;
 const closers = new Set();
 // the places of the last template which are not visited yet
 let places = [];
+
+// what the suggestions need from the other files, given by the page
+let sources = { name: "", names: [], getText: () => "" };
+// what is replaced by the chosen suggestion
+let completion = null;
+// where the last suggestions were searched, -1 if they are not needed any more
+let searchedCaret = -1;
 
 function getRowClass(row) {
     if (row === errorRow) {
@@ -129,23 +139,20 @@ function goToNextPlace() {
 
 // the word before the caret if a template can be written in its place
 function findTemplateWord() {
-    const match = getRowBefore().match(/^\s*(.*?)(\w+)$/);
+    const match = getRowBefore().match(/^(.*?)(\w+)$/);
     if (!isCode || !match || isSelected() || getRowAfter().trim() !== "") {
         return "";
     }
     const [, before, word] = match;
-    const isAlone = before === "" ||
-        (word === "else" && /^\}\s*$/.test(before)) ||
-        (word === "if" && /^(?:\}\s*)?else\s+$/.test(before));
-    if (isAlone && TEMPLATES.has(word)) {
+    if (TEMPLATES.has(word) && isTemplatePlace(before, word)) {
         return word;
     }
     return "";
 }
 
-function insertTemplate(word) {
+// the word can be only partly written
+function insertTemplate(word, start) {
     const spaces = getRowBefore().match(/^ */)[0];
-    const start = code.selectionStart - word.length;
     const parts = TEMPLATES.get(word).replaceAll("\n", "\n" + spaces).split(/[«»]/);
     code.setSelectionRange(start, code.selectionStart);
     insert(parts.join(""));
@@ -167,7 +174,7 @@ function handleTab(event) {
     event.preventDefault();
     const word = findTemplateWord();
     if (!event.shiftKey && word !== "") {
-        insertTemplate(word);
+        insertTemplate(word, code.selectionStart - word.length);
         return;
     }
     if (!event.shiftKey && goToNextPlace()) {
@@ -272,7 +279,118 @@ function handleEscape() {
     }
 }
 
+// where the caret is on the screen
+function getCaretPlace() {
+    const before = getRowBefore();
+    const rowIndex = code.value.slice(0, code.selectionStart).split("\n").length - 1;
+    const row = colors.children[rowIndex];
+    const { top, bottom, left } = row.getBoundingClientRect();
+    if (before === "") {
+        return { top, bottom, left };
+    }
+    // the symbol before the caret is in one of the colored parts
+    const parts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    let length = before.length;
+    let part = parts.nextNode();
+    while (part.length < length) {
+        length -= part.length;
+        part = parts.nextNode();
+    }
+    const range = document.createRange();
+    range.setStart(part, length - 1);
+    range.setEnd(part, length);
+    return { top, bottom, left: range.getBoundingClientRect().right };
+}
+
+function hideSuggestions() {
+    completion = null;
+    searchedCaret = -1;
+    closeList();
+    code.removeAttribute("aria-activedescendant");
+}
+
+// isAsked means that the list was opened with the keyboard
+function showSuggestions(isAsked) {
+    hideSuggestions();
+    if (!isCode || isSelected() || document.activeElement !== code) {
+        return;
+    }
+    const caret = code.selectionStart;
+    searchedCaret = caret;
+    const found = complete(code.value, caret, sources, isAsked);
+    if (found.suggestions.length > 0) {
+        completion = { ...found, caret };
+        openList(found.suggestions, found.word, getCaretPlace(), acceptSuggestion);
+        code.setAttribute("aria-activedescendant", getChosenId());
+    }
+}
+
+function acceptSuggestion(suggestion) {
+    const { start, end } = completion;
+    hideSuggestions();
+    if (suggestion.kind === "template") {
+        insertTemplate(suggestion.name, start);
+        return;
+    }
+    code.setSelectionRange(start, end);
+    if (suggestion.kind !== "function" || code.value[end] === "(") {
+        insert(suggestion.text);
+        return;
+    }
+    insert(suggestion.text + "()");
+    if (suggestion.hasParameters) {
+        // the arguments are written between the brackets
+        select(code.selectionStart - 1, code.selectionStart - 1);
+        closers.add(code.value.length - code.selectionStart);
+    }
+}
+
+// returning true if the key was for the list and not for the code
+function handleListKey(event) {
+    switch (event.key) {
+        case "ArrowDown": {
+            moveChosen(1);
+            break;
+        }
+        case "ArrowUp": {
+            moveChosen(-1);
+            break;
+        }
+        case "Escape": {
+            hideSuggestions();
+            return true;
+        }
+        case "Enter":
+        case "Tab": {
+            // the whole word is already written, so only Tab can add its template
+            const suggestion = getChosen();
+            const isWritten = suggestion.text === completion.word &&
+                (event.key === "Enter" || suggestion.kind !== "template");
+            if (event.shiftKey || isWritten) {
+                hideSuggestions();
+                return false;
+            }
+            acceptSuggestion(suggestion);
+            return true;
+        }
+        default: {
+            return false;
+        }
+    }
+    code.setAttribute("aria-activedescendant", getChosenId());
+    return true;
+}
+
+function isSuggestionsKey(event) {
+    return (event.ctrlKey && event.code === "Space") || (event.altKey && event.key === "Escape");
+}
+
 function handleKey(event) {
+    if (isSuggestionsKey(event)) {
+        event.preventDefault();
+        showSuggestions(true);
+        return;
+    }
     // some keyboards write { with Alt or with AltGr
     const isAltGr = event.getModifierState("AltGraph");
     if (event.isComposing || event.metaKey || (event.ctrlKey && !isAltGr)) {
@@ -283,6 +401,10 @@ function handleKey(event) {
         return;
     }
     if (event.altKey) {
+        return;
+    }
+    if (isListOpen() && handleListKey(event)) {
+        event.preventDefault();
         return;
     }
     switch (event.key) {
@@ -336,6 +458,7 @@ export function getView() {
 // a file which was not shown before has no view
 export function setDocument(text, isNewCode, view = { start: 0, end: 0, top: 0, left: 0 }) {
     const isFocused = document.activeElement === code;
+    hideSuggestions();
     const newCode = code.cloneNode(false);
     newCode.value = text;
     code.replaceWith(newCode);
@@ -351,6 +474,18 @@ export function setDocument(text, isNewCode, view = { start: 0, end: 0, top: 0, 
     }
     code.setSelectionRange(view.start, view.end);
     editor.scrollTo(view.left, view.top);
+}
+
+// the same sources as in completion.js
+export function setSources(newSources) {
+    sources = newSources;
+}
+
+// after another file is read, because it can have the missing names
+export function refreshSuggestions() {
+    if (completion === null && code.selectionStart === searchedCaret) {
+        showSuggestions(false);
+    }
 }
 
 export function focusCode() {
@@ -379,9 +514,34 @@ export function onChange(action) {
 
 // not on the text area, because it is not always the same one
 editor.addEventListener("keydown", handleKey);
-editor.addEventListener("input", () => {
+editor.addEventListener("input", (event) => {
     // the error is about the old code
     errorRow = 0;
     forgetOldPlaces();
     drawCode();
+    // deleting only makes an open list longer
+    // undo and pasting do not need a list
+    if (event.inputType === "insertText" || isListOpen()) {
+        // after the key is handled, because it can move the caret too
+        queueMicrotask(() => showSuggestions(false));
+    }
+});
+editor.addEventListener("focusout", hideSuggestions);
+editor.addEventListener("scroll", () => {
+    if (!isListOpen()) {
+        return;
+    }
+    const place = getCaretPlace();
+    const { top, bottom } = editor.getBoundingClientRect();
+    if (place.top < top || place.bottom > bottom) {
+        hideSuggestions();
+    } else {
+        placeList(place);
+    }
+});
+window.addEventListener("resize", hideSuggestions);
+document.addEventListener("selectionchange", () => {
+    if (completion !== null && (isSelected() || code.selectionStart !== completion.caret)) {
+        hideSuggestions();
+    }
 });
