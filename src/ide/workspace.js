@@ -1,8 +1,13 @@
 import { drawTabs } from "./tabs.js";
 import { isCode } from "./file_types.js";
+import { isInside } from "./paths.js";
+import { readSymbols } from "./symbols.js";
+import { getImportedPaths } from "./completion.js";
 import { drawExplorer, startExplorer } from "./explorer.js";
-import { getCode, getView, onChange, focusCode, setDocument } from "./editor.js";
-import { readFile, readNames, writeFile, createFile, renameFile, deleteFile } from "./files.js";
+import { getCode, getView, onChange, focusCode, setSources, setDocument, refreshSuggestions } from
+    "./editor.js";
+import { readFile, readNames, writeFile, createFile, renameFile, deleteFile, createDirectory } from
+    "./files.js";
 
 const SAVED_TABS = "yox47-tabs";
 // the code was kept only in the browser before there were files
@@ -30,7 +35,8 @@ const SAVE_DELAY = 400;
 
 const problem = document.getElementById("problem");
 
-let names = [];
+// all files and directories with their whole paths
+let names = { files: [], directories: [] };
 // every opened file has a tab
 let opened = [];
 let active = null;
@@ -39,6 +45,8 @@ let wantedName = "";
 let drawAction = () => {};
 // the saved tabs are not replaced before they are opened
 let isStarted = false;
+// the imported files which are not opened, needed only for the suggestions
+let importedTexts = new Map();
 
 function showProblem(message) {
     problem.textContent = message;
@@ -71,10 +79,49 @@ function findOpened(name) {
     return opened.find((file) => file.name === name);
 }
 
+// empty until the server answers
+function getText(name) {
+    const file = findOpened(name);
+    if (file) {
+        return file.text;
+    }
+    if (!names.files.includes(name)) {
+        return "";
+    }
+    if (!importedTexts.has(name)) {
+        // a slow answer does not go in the next map
+        const texts = importedTexts;
+        texts.set(name, "");
+        readFile(name).then((text) => {
+            texts.set(name, text);
+            loadImports(name, text);
+            refreshSuggestions();
+        }).catch(() => {
+            // only the suggestions from this file are missing
+        });
+    }
+    return importedTexts.get(name);
+}
+
+// before the first suggestion is needed
+function loadImports(name, text) {
+    getImportedPaths(name, readSymbols(text)).forEach(getText);
+}
+
+// after every change of the files
+function updateSources() {
+    importedTexts = new Map();
+    setSources({ name: active?.name ?? "", names: names.files, getText });
+    if (active !== null && isCode(active.name)) {
+        loadImports(active.name, active.text);
+    }
+}
+
 function draw() {
+    updateSources();
     document.getElementById("editor").hidden = active === null;
     document.getElementById("empty").hidden = active !== null;
-    drawExplorer(names, active?.name);
+    drawExplorer(names, active?.name ?? "");
     drawTabs(opened.map((file) => file.name), active?.name, {
         open: openFile,
         close: closeFile
@@ -95,16 +142,18 @@ function show(file) {
 }
 
 // the requests for one file wait for each other, so an old text
-// is never saved after a new one
-function enqueue(file, action) {
-    const result = file.queue.then(action);
-    file.queue = result.catch(() => {});
+// is never saved after a new one or with the old name
+function enqueue(files, action) {
+    const result = Promise.all(files.map((file) => file.queue)).then(action);
+    for (const file of files) {
+        file.queue = result.catch(() => {});
+    }
     return result;
 }
 
 function save(file) {
     clearTimeout(file.timer);
-    return enqueue(file, async () => {
+    return enqueue([file], async () => {
         const text = file.text;
         if (text === file.savedText || !opened.includes(file)) {
             return;
@@ -149,13 +198,15 @@ export function openFile(name) {
     });
 }
 
-function forget(file) {
-    const index = opened.indexOf(file);
-    opened = opened.filter((other) => other !== file);
-    if (active === file) {
+function forget(files) {
+    const isLeft = (file) => !files.includes(file);
+    const index = opened.indexOf(active);
+    // the next tab takes the place of the active one
+    const next = opened.slice(index).find(isLeft) ?? opened.slice(0, index).findLast(isLeft);
+    opened = opened.filter(isLeft);
+    if (files.includes(active)) {
         active = null;
-        // the next tab takes its place
-        show(opened[index] ?? opened[index - 1] ?? null);
+        show(next ?? null);
     } else {
         draw();
     }
@@ -165,8 +216,14 @@ async function closeFile(name) {
     const file = findOpened(name);
     // staying open if it cannot be saved
     if (await attempt(() => save(file)) && opened.includes(file)) {
-        forget(file);
+        forget([file]);
     }
+}
+
+async function createEmptyDirectory(name) {
+    await createDirectory(name);
+    names = await readNames();
+    draw();
 }
 
 async function create(name) {
@@ -176,40 +233,35 @@ async function create(name) {
     focusCode();
 }
 
+// the opened files with this path or in this directory
+function findOpenedInside(name) {
+    return opened.filter((file) => isInside(file.name, name));
+}
+
 async function rename(name, newName) {
-    const file = findOpened(name);
-    if (file) {
-        await save(file);
-        await enqueue(file, async () => {
-            await renameFile(name, newName);
-            file.name = newName;
-        });
-    } else {
+    const files = findOpenedInside(name);
+    await Promise.all(files.map(save));
+    await enqueue(files, async () => {
         await renameFile(name, newName);
-    }
+        for (const file of files) {
+            file.name = newName + file.name.slice(name.length);
+        }
+    });
     names = await readNames();
-    if (file && file === active) {
+    if (files.includes(active)) {
         // the colors depend on the extension
-        show(file);
+        show(active);
     } else {
         draw();
     }
 }
 
 async function remove(name) {
-    const file = findOpened(name);
-    if (file) {
-        clearTimeout(file.timer);
-        await enqueue(file, () => deleteFile(name));
-    } else {
-        await deleteFile(name);
-    }
+    const files = findOpenedInside(name);
+    files.forEach((file) => clearTimeout(file.timer));
+    await enqueue(files, () => deleteFile(name));
     names = await readNames();
-    if (file) {
-        forget(file);
-    } else {
-        draw();
-    }
+    forget(files);
 }
 
 export function getActive() {
@@ -227,10 +279,10 @@ export function refresh() {
     return attempt(async () => {
         names = await readNames();
         for (const file of [...opened]) {
-            if (!names.includes(file.name)) {
+            if (!names.files.includes(file.name)) {
                 continue;
             }
-            const text = await enqueue(file, () => readFile(file.name));
+            const text = await enqueue([file], () => readFile(file.name));
             // what is written in the editor in the meantime is more important
             if (file.text !== file.savedText || text === file.savedText) {
                 continue;
@@ -253,13 +305,13 @@ async function createFirstFile() {
     } catch {
         // there is nothing to remove
     }
-    names = [FIRST_NAME];
+    names = await readNames();
 }
 
 async function openSavedTabs() {
-    const saved = JSON.parse(readSaved(SAVED_TABS) ?? "null") ?? { names: [names[0]] };
+    const saved = JSON.parse(readSaved(SAVED_TABS) ?? "null") ?? { names: [names.files[0]] };
     for (const name of saved.names) {
-        if (names.includes(name)) {
+        if (names.files.includes(name)) {
             await openFile(name);
         }
     }
@@ -271,11 +323,17 @@ async function openSavedTabs() {
 // the action is called after every change of the shown file and its name
 export async function startWorkspace(newDrawAction) {
     drawAction = newDrawAction;
-    startExplorer({ open: openFile, create, rename, remove });
+    startExplorer({
+        open: openFile,
+        create,
+        createDirectory: createEmptyDirectory,
+        rename,
+        remove
+    });
     drawAction();
     await attempt(async () => {
         names = await readNames();
-        if (names.length === 0) {
+        if (names.files.length === 0) {
             await createFirstFile();
         }
         await openSavedTabs();
@@ -288,7 +346,13 @@ onChange(() => {
     const file = active;
     file.text = getCode();
     clearTimeout(file.timer);
-    file.timer = setTimeout(() => attempt(() => save(file)), SAVE_DELAY);
+    file.timer = setTimeout(() => {
+        attempt(() => save(file));
+        if (isCode(file.name)) {
+            // there can be a new import
+            loadImports(file.name, file.text);
+        }
+    }, SAVE_DELAY);
 });
 
 window.addEventListener("beforeunload", (event) => {
