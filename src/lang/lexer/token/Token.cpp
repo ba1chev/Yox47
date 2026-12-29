@@ -4,11 +4,10 @@
 
 
 Token::Token(const TokenType tokenType, const std::string& tokenValue,
-    const size_t row, const size_t column) {
+    const SourcePosition& position) {
     this->tokenType = tokenType;
     this->tokenValue = tokenValue;
-    this->row = row;
-    this->column = column;
+    this->position = position;
 }
 
 TokenType Token::getTokenType() const {
@@ -19,12 +18,8 @@ const std::string& Token::getTokenValue() const {
     return this->tokenValue;
 }
 
-size_t Token::getRow() const {
-    return this->row;
-}
-
-size_t Token::getColumn() const {
-    return this->column;
+const SourcePosition& Token::getPosition() const {
+    return this->position;
 }
 
 std::ostream& operator << (std::ostream& os, const Token& token) {
@@ -287,6 +282,10 @@ std::ostream& operator << (std::ostream& os, const Token& token) {
         }
         case TokenType::EndOfFile: {
             os << "END_OF_FILE";
+            break;
+        }
+        case TokenType::Import: {
+            os << "IMPORT";
             break;
         }
         default: {
