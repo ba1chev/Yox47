@@ -25,9 +25,10 @@ async function send(address, method, body) {
 }
 
 function getAddress(name) {
-    return `files/${encodeURIComponent(name)}`;
+    return `files/${name.split("/").map(encodeURIComponent).join("/")}`;
 }
 
+// files and directories, all of them with their whole paths
 export function readNames() {
     return send("files", "GET");
 }
@@ -40,10 +41,15 @@ export function createFile(name) {
     return send("files", "POST", { name });
 }
 
+export function createDirectory(name) {
+    return send("directories", "POST", { name });
+}
+
 export function writeFile(name, text) {
     return send(getAddress(name), "PUT", { text });
 }
 
+// this one and the next one work for directories too
 export function renameFile(name, newName) {
     return send(getAddress(name), "PATCH", { name: newName });
 }
