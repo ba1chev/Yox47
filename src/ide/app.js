@@ -10,6 +10,8 @@ const error = document.getElementById("error");
 const status = document.getElementById("status");
 
 let isRunning = false;
+// the code is already not the same as the one which was run
+let isChanged = false;
 // the place of the last error, the row is zero if there is no error
 let errorName = "";
 let errorRow = 0;
@@ -74,15 +76,15 @@ async function runCode() {
     status.textContent = "running…";
     try {
         await saveAll();
-        // the row of the error is not shown if the code is already another
-        const sentCode = file.text;
+        isChanged = false;
         const result = await runFile(file.name, input.value,
             document.querySelector("input[name=mode]:checked").value);
         output.textContent = result.output;
         status.textContent = getStatus(result);
         showError(result.error);
-        if (sentCode === file.text) {
-            setErrorPlace(file.name, result.row, result.column);
+        // the row of the error can be already different
+        if (!isChanged) {
+            setErrorPlace(result.file, result.row, result.column);
         }
         await refresh();
     } catch (problem) {
@@ -107,6 +109,7 @@ error.addEventListener("click", async () => {
     }
 });
 onChange(() => {
+    isChanged = true;
     // the place of the error can be already different
     if (getActive().name === errorName) {
         setErrorPlace("", null, null);
