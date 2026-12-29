@@ -1,3 +1,5 @@
+import { getLastPart } from "./paths.js";
+
 const EXTENSION = ".yox";
 
 // only these files can be run
@@ -7,7 +9,8 @@ export function isCode(name) {
 
 // a name without an extension becomes code
 export function addExtension(name) {
-    if (name === "" || name.includes(".")) {
+    const lastPart = getLastPart(name);
+    if (lastPart === "" || lastPart.includes(".")) {
         return name;
     }
     return name + EXTENSION;
