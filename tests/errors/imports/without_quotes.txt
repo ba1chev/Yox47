@@ -1,0 +1,4 @@
+import numbers;
+func_t int_t main() {
+    return 0;
+}

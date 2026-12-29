@@ -116,39 +116,43 @@ void yox47_delete_owners(const size_t count) {
     }
 }
 
-void yox47_error(const char* message, const size_t row, const size_t column) {
+void yox47_error(const char* message, const size_t row, const size_t column,
+    const char* fileName) {
     // everything written in the files must stay there
     while (!owners.empty()) {
         deleteLastOwner();
     }
-    std::cerr << StatementError(message, row, column).what() << std::endl;
+    std::cerr << StatementError(message, SourcePosition(fileName, row, column)).what() << std::endl;
     std::exit(1);
 }
 
-void yox47_index_error(const size_t size, const size_t row, const size_t column) {
+void yox47_index_error(const size_t size, const size_t row, const size_t column,
+    const char* fileName) {
     const std::string message = "The index is outside of the array with size " +
         std::to_string(size);
-    yox47_error(message.c_str(), row, column);
+    yox47_error(message.c_str(), row, column, fileName);
 }
 
-const StreamBase* yox47_open_input(const size_t* name, const size_t row, const size_t column) {
+const StreamBase* yox47_open_input(const size_t* name, const size_t row, const size_t column,
+    const char* fileName) {
     try {
         SemanticFile* file = new SemanticFile(new StreamIfs(getText(name)));
         owners.push_back({nullptr, file});
         return file->getValue();
     } catch (const std::exception& error) {
-        yox47_error(error.what(), row, column);
+        yox47_error(error.what(), row, column, fileName);
     }
     return nullptr;
 }
 
-const StreamBase* yox47_open_output(const size_t* name, const size_t row, const size_t column) {
+const StreamBase* yox47_open_output(const size_t* name, const size_t row, const size_t column,
+    const char* fileName) {
     try {
         SemanticFile* file = new SemanticFile(new StreamOfs(getText(name)));
         owners.push_back({nullptr, file});
         return file->getValue();
     } catch (const std::exception& error) {
-        yox47_error(error.what(), row, column);
+        yox47_error(error.what(), row, column, fileName);
     }
     return nullptr;
 }

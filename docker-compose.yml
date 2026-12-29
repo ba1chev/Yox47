@@ -8,8 +8,11 @@ services:
     ports:
       # only this computer can open it
       - "127.0.0.1:8000:8000"
-    # the programs can write only in /tmp, which is in the memory
+    # the programs can write only in /files and in /tmp, which is in the memory
     read_only: true
+    volumes:
+      # the files from the Explorer stay here after a new build
+      - files:/files
     tmpfs:
       - /tmp:exec,size=512m
     mem_limit: 3g
@@ -18,3 +21,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  files:

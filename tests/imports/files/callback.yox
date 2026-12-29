@@ -1,0 +1,3 @@
+func_t int_t getNextNumber() {
+    return getNumber() + 1;
+}

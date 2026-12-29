@@ -1,0 +1,7 @@
+import "files/runtime.yox";
+
+func_t int_t main() {
+    const arr_t int_t a[2] = {1, 2};
+    const int_t x = getElement(a, 2);
+    return 0;
+}

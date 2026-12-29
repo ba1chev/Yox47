@@ -1,0 +1,2 @@
+Invalid number '5a' in "files/lexer.yox" at row 2, column 12
+[exit 1]

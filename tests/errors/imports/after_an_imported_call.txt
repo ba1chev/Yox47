@@ -1,0 +1,7 @@
+import "files/runtime.yox";
+
+func_t int_t main() {
+    const arr_t int_t a[2] = {1, 2};
+    const int_t x = divide(1, 1) + a[5];
+    return 0;
+}

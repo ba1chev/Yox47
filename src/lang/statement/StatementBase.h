@@ -1,19 +1,17 @@
 #pragma once
 
-#include <cstddef>
-
 #include "src/lang/compiler/CodeGenerator.h"
 #include "src/lang/statement/StatementType.h"
 #include "src/lang/statement/StatementResult.h"
 #include "src/lang/semantic/SemanticCallStack.h"
+#include "src/lang/utils/source_position/SourcePosition.h"
 #include "src/lang/utils/heterogeneous_vector/HeterogeneousVector.hpp"
 
 
 class StatementBase {
 protected:
-    // the place in the source code, zero if it is not known
-    size_t row = 0;
-    size_t column = 0;
+    // not known for the statements which are not in the source code
+    SourcePosition position;
 
     // executing the statements one by one until
     // one of them does not finish normally
@@ -26,7 +24,7 @@ protected:
         CodeGenerator& generator);
 
 public:
-    void setPosition(const size_t row, const size_t column);
+    void setPosition(const SourcePosition& position);
     virtual StatementResult execute(SemanticCallStack& stack) = 0;
     // writing assembly which does the same
     virtual void compile(CodeGenerator& generator) = 0;

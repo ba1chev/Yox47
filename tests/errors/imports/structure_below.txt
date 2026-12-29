@@ -1,0 +1,7 @@
+import "files/early.yox";
+struct_t A {
+    var int_t x = 1;
+};
+func_t int_t main() {
+    return 0;
+}

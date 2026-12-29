@@ -1,0 +1,7 @@
+import "files/even.yox";
+
+func_t int_t main() {
+    var ostream_t out;
+    out << isEven(10) << ' ' << isOdd(10) << ' ' << isOdd(7) << '\n';
+    return 0;
+}

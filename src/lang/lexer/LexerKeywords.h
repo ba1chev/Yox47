@@ -8,6 +8,7 @@
 
 // every word which is not here is an identifier
 static const std::unordered_map<std::string, TokenType> KEYWORDS = {
+    {"import", TokenType::Import},
     {"var", TokenType::Var},
     {"const", TokenType::Const},
     {"func_t", TokenType::Function},

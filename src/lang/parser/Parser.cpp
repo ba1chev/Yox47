@@ -187,8 +187,7 @@ const Token& Parser::expect(const TokenType tokenType, const std::string& expect
 }
 
 std::runtime_error Parser::createError(const std::string& message, const Token& token) const {
-    return std::runtime_error(message + " at row " + std::to_string(token.getRow()) +
-        ", column " + std::to_string(token.getColumn()));
+    return std::runtime_error(message + token.getPosition().getText());
 }
 
 bool Parser::isTypeNext() const {
@@ -344,8 +343,14 @@ Program Parser::parse() {
         throw std::runtime_error("The parser can be used only once");
     }
 
-    while (this->peek().getTokenType() != TokenType::EndOfFile) {
-        if (this->peek().getTokenType() == TokenType::StructType) {
+    // every file has its own end, the last one is the end of the program
+    while (this->position + 1 < this->tokens.size()) {
+        if (this->peek().getTokenType() == TokenType::EndOfFile) {
+            this->position += 1;
+        } else if (this->peek().getTokenType() == TokenType::Import) {
+            // the ones at the top are already replaced with the files
+            throw this->createError("An import must be at the top of the file", this->peek());
+        } else if (this->peek().getTokenType() == TokenType::StructType) {
             this->parseStruct();
         } else {
             this->parseFunctionHeader();
@@ -454,7 +459,7 @@ void Parser::parseFunctionHeader() {
 
     const std::vector<SemanticSymbol> parameters = this->parseParameters();
     StatementBase* function = this->createFunction(returnType, parameters);
-    function->setPosition(nameToken.getRow(), nameToken.getColumn());
+    function->setPosition(nameToken.getPosition());
     if (name == "main") {
         if (returnType != ParsedExpressionType::Int || !parameters.empty()) {
             throw this->createError("main must return int_t and have no parameters", nameToken);
@@ -612,7 +617,7 @@ void Parser::placeHiddenStatements(HeterogeneousVector<StatementBase>& statement
 StatementBase* Parser::parseStatement() {
     const Token& token = this->peek();
     StatementBase* statement = this->parseStatementByToken();
-    statement->setPosition(token.getRow(), token.getColumn());
+    statement->setPosition(token.getPosition());
     return statement;
 }
 
@@ -892,7 +897,7 @@ ParsedExpression Parser::parseStructValues(const ParsedStruct& structure) {
                 field.getStructure());
             this->getArraySize(field.getArraySize(), values.size(),
                 Token(TokenType::Identifier, field.getName(),
-                    valueToken.getRow(), valueToken.getColumn()));
+                    valueToken.getPosition()));
         } else {
             values.push_back(this->parseValue(field.getType(), field.getStructure()));
         }
@@ -949,7 +954,7 @@ StatementBase* Parser::parseAssignment(const TokenType endType, const std::strin
     if (binaryType != TokenType::Assign) {
         // a += 1 is the same as a = a + 1
         const Token binaryToken(binaryType, operatorToken.getTokenValue(),
-            operatorToken.getRow(), operatorToken.getColumn());
+            operatorToken.getPosition());
         expression = this->createBinary(binaryToken,
             this->createVariable(symbol), expression);
     }
@@ -1019,7 +1024,7 @@ StatementBase* Parser::parseArrayAssignment(const SemanticSymbol symbol,
     ParsedExpression expression = this->parseAssignedValue(operatorToken);
     this->checkConversion(expression, elementType, valueToken);
     const Token binaryToken(binaryType, operatorToken.getTokenValue(),
-        operatorToken.getRow(), operatorToken.getColumn());
+        operatorToken.getPosition());
     expression = this->createBinary(binaryToken,
         this->createElement(symbol, hiddenIndex), expression);
     this->expect(endType, end);
@@ -1074,7 +1079,7 @@ StatementBase* Parser::parsePlaceAssignment(const SemanticSymbol& symbol,
     ParsedExpression expression = this->parseAssignedValue(operatorToken);
     this->checkConversion(expression, place.type, valueToken);
     const Token binaryToken(binaryType, operatorToken.getTokenValue(),
-        operatorToken.getRow(), operatorToken.getColumn());
+        operatorToken.getPosition());
     expression = this->createBinary(binaryToken,
         this->createPlaceValue(hiddenPlace), expression);
     this->expect(endType, end);
@@ -1170,7 +1175,7 @@ StatementBase* Parser::parseFor() {
     }
     const Token& iterativeToken = this->peek();
     StatementBase* iterativeStatement = this->parseAssignment(TokenType::RightParen, "')'");
-    iterativeStatement->setPosition(iterativeToken.getRow(), iterativeToken.getColumn());
+    iterativeStatement->setPosition(iterativeToken.getPosition());
     HeterogeneousVector<StatementBase> iterativeStatements;
     iterativeStatements.pushBack(iterativeStatement);
 
@@ -1845,7 +1850,7 @@ StatementBase* Parser::createHiddenArgument(const ParsedFunction& function,
         function.getReturnStructure());
     StatementBase* declaration = new StructDeclaration(
         function.getReturnStructure()->getSize(), HeterogeneousVector<StatementBase>());
-    declaration->setPosition(nameToken.getRow(), nameToken.getColumn());
+    declaration->setPosition(nameToken.getPosition());
     this->hiddenStatements.pushBack(declaration);
 
     VariableBase<StructAddress>* variable =

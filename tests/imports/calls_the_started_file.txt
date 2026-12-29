@@ -1,0 +1,11 @@
+import "files/callback.yox";
+
+func_t int_t getNumber() {
+    return 47;
+}
+
+func_t int_t main() {
+    var ostream_t out;
+    out << getNextNumber() << '\n';
+    return 0;
+}

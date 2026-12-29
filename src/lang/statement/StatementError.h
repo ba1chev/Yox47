@@ -1,8 +1,9 @@
 #pragma once
 
 #include <string>
-#include <cstddef>
 #include <stdexcept>
+
+#include "src/lang/utils/source_position/SourcePosition.h"
 
 
 // an error from the running program which
@@ -10,5 +11,5 @@
 class StatementError: public std::runtime_error {
 public:
     StatementError(const std::string& message,
-        const size_t row, const size_t column);
+        const SourcePosition& position);
 };

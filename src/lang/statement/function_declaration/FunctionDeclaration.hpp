@@ -77,8 +77,7 @@ T FunctionDeclaration<T>::call(SemanticCallStack& stack) {
         // making a place for the result right after the arguments
         stack.pushVariable(SemanticVariable<T>(T{}));
         if (this->executeStatements(this->functionBody, stack) != StatementResult::Return) {
-            throw StatementError("The function has ended without a return",
-                this->row, this->column);
+            throw StatementError("The function has ended without a return", this->position);
         }
         // reading the result before its place is removed
         const T result = this->returnVariable->evaluate(stack);
@@ -106,7 +105,7 @@ StatementType FunctionDeclaration<T>::getStatementType() const {
 
 template <class T>
 void FunctionDeclaration<T>::compile(CodeGenerator& generator) {
-    generator.setPosition(this->row, this->column);
+    generator.setPosition(this->position);
     generator.enterFunction(this, this->parameters.getSize(), std::is_void<T>::value);
     this->compileStatements(this->functionBody, generator);
     generator.leaveFunction(std::is_void<T>::value);

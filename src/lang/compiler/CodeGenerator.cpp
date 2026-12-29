@@ -134,41 +134,45 @@ void CodeGenerator::writeVariable(const std::string& instruction,
     this->write(instruction + " " + registerName + ", [x9]");
 }
 
-void CodeGenerator::setPosition(const size_t row, const size_t column) {
-    this->row = row;
-    this->column = column;
+void CodeGenerator::setPosition(const SourcePosition& position) {
+    this->position = position;
 }
 
-size_t CodeGenerator::getRow() const {
-    return this->row;
-}
-
-size_t CodeGenerator::getColumn() const {
-    return this->column;
+const SourcePosition& CodeGenerator::getPosition() const {
+    return this->position;
 }
 
 std::runtime_error CodeGenerator::createError(const std::string& message) const {
-    return StatementError(message, this->row, this->column);
+    return StatementError(message, this->position);
 }
 
-std::string CodeGenerator::getErrorLabel(const std::string& message) {
-    const std::string key = StatementError(message, this->row, this->column).what();
-    if (this->errorLabels.count(key) != 0) {
-        return this->errorLabels[key];
-    }
+std::string CodeGenerator::getMessageLabel(const std::string& message) {
     if (this->messageLabels.count(message) == 0) {
         this->messageLabels[message] = this->createLabel();
     }
+    return this->messageLabels[message];
+}
 
+void CodeGenerator::writePosition() {
+    this->writeNumber("x1", this->position.getRow());
+    this->writeNumber("x2", this->position.getColumn());
+    this->writeAddress("x3", this->getMessageLabel(this->position.getFileName()));
+}
+
+std::string CodeGenerator::getErrorLabel(const std::string& message) {
+    const std::string key = StatementError(message, this->position).what();
+    if (this->errorLabels.count(key) != 0) {
+        return this->errorLabels[key];
+    }
+
+    const std::string messageLabel = this->getMessageLabel(message);
     const std::string label = this->createLabel();
-    const std::string& messageLabel = this->messageLabels[message];
     this->errorLabels[key] = label;
     // written after the function so the normal code does not jump over it
     this->code.swap(this->errorsCode);
     this->placeLabel(label);
     this->writeAddress("x0", messageLabel);
-    this->writeNumber("x1", this->row);
-    this->writeNumber("x2", this->column);
+    this->writePosition();
     this->writeCall("yox47_error");
     this->code.swap(this->errorsCode);
     return label;
@@ -176,7 +180,7 @@ std::string CodeGenerator::getErrorLabel(const std::string& message) {
 
 std::string CodeGenerator::getIndexErrorLabel() {
     // the message is made by the runtime because it has the size in it
-    const std::string key = StatementError("index", this->row, this->column).what();
+    const std::string key = StatementError("index", this->position).what();
     if (this->errorLabels.count(key) != 0) {
         return this->errorLabels[key];
     }
@@ -186,8 +190,7 @@ std::string CodeGenerator::getIndexErrorLabel() {
     this->code.swap(this->errorsCode);
     this->placeLabel(label);
     this->write("mov x0, x3");
-    this->writeNumber("x1", this->row);
-    this->writeNumber("x2", this->column);
+    this->writePosition();
     this->writeCall("yox47_index_error");
     this->code.swap(this->errorsCode);
     return label;
@@ -792,8 +795,7 @@ void CodeGenerator::loadConsoleOutput() {
 }
 
 void CodeGenerator::openFile(const bool isInput) {
-    this->writeNumber("x1", this->row);
-    this->writeNumber("x2", this->column);
+    this->writePosition();
     if (isInput) {
         this->writeCall("yox47_open_input");
     } else {

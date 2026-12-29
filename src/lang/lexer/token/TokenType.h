@@ -84,5 +84,8 @@ enum class TokenType {
     Semicolon = 66,
 
     // end of the source code
-    EndOfFile = 67
+    EndOfFile = 67,
+
+    // other files
+    Import = 68
 };

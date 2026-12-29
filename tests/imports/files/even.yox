@@ -1,0 +1,8 @@
+import "odd.yox";
+
+func_t bool_t isEven(const int_t n) {
+    if (n == 0) {
+        return true;
+    }
+    return isOdd(n - 1);
+}

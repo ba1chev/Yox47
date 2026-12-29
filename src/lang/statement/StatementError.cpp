@@ -2,6 +2,5 @@
 
 
 StatementError::StatementError(const std::string& message,
-    const size_t row, const size_t column):
-        std::runtime_error(message + " at row " + std::to_string(row) +
-            ", column " + std::to_string(column)) {}
+    const SourcePosition& position):
+        std::runtime_error(message + position.getText()) {}

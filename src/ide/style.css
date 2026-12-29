@@ -30,10 +30,20 @@ body {
     margin: 0;
     height: 100dvh;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) minmax(140px, 30vh);
+    grid-template:
+        "header header header" auto
+        "activities explorer bar" auto
+        "activities explorer editor" minmax(0, 1fr)
+        "activities explorer footer" minmax(140px, 30vh)
+        / auto auto minmax(0, 1fr);
     background: var(--background);
     color: var(--text);
     font: 14px/1.5 system-ui, sans-serif;
+}
+
+/* stronger than the display of the elements below */
+[hidden] {
+    display: none !important;
 }
 
 :focus-visible {
@@ -42,6 +52,7 @@ body {
 }
 
 header {
+    grid-area: header;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -54,9 +65,315 @@ h1 {
     font: 600 16px/1 var(--code-font);
 }
 
-button, textarea {
+button, input, textarea {
     font: inherit;
     color: inherit;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+/* a button which has only an icon */
+.small {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 3px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.small:hover {
+    background: var(--line);
+    color: var(--text);
+}
+
+#activities {
+    grid-area: activities;
+    width: 48px;
+    padding: 6px;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+}
+
+#toggle-explorer {
+    display: block;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+#toggle-explorer:hover {
+    color: var(--text);
+}
+
+#toggle-explorer[aria-expanded=true] {
+    background: var(--line);
+    color: var(--text);
+}
+
+#explorer {
+    grid-area: explorer;
+    display: flex;
+    flex-direction: column;
+    width: 230px;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+}
+
+#explorer-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 8px 7px 14px;
+}
+
+#explorer-title h2 {
+    flex: 1;
+    padding: 0;
+}
+
+#explorer-error {
+    margin: 0;
+    padding: 0 14px 8px;
+    color: var(--error);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+#files {
+    flex: 1;
+    margin: 0;
+    padding: 0 6px 12px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+/* where the dragged file will go */
+#files.drop, #files .drop {
+    background: #5cc8b526;
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+#files li {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 3px 0 calc(var(--depth) * 14px);
+    border-radius: 6px;
+}
+
+#files li:hover, #files li:has([aria-current]) {
+    background: var(--line);
+}
+
+#files .open {
+    gap: 5px;
+    padding: 0 6px 0 2px;
+}
+
+#files .chosen .name {
+    font-weight: 600;
+}
+
+/* the files have the same empty place, so all icons are in one column */
+.arrow {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+    visibility: hidden;
+}
+
+.directory .arrow {
+    visibility: visible;
+}
+
+[aria-expanded=true] > .arrow {
+    transform: rotate(90deg);
+}
+
+#files .small:hover {
+    background: var(--background);
+}
+
+/* shown only for one row, but always there for the keyboard */
+#files li:not(:hover, :focus-within) .small {
+    width: 0;
+    padding: 0;
+    opacity: 0;
+}
+
+#files img, #tabs img {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+.open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    height: 100%;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.open:focus-visible {
+    border-radius: 6px;
+    outline-offset: -2px;
+}
+
+.open .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#files li > img {
+    margin: 0 5px 0 21px;
+}
+
+#files input {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 5px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    outline: none;
+    background: var(--background);
+}
+
+#bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    background: var(--panel);
+}
+
+#tabs {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 36px;
+    max-width: 220px;
+    padding-right: 6px;
+    border-right: 1px solid var(--line);
+    color: var(--muted);
+}
+
+.tab:has([aria-current]) {
+    background: var(--background);
+    box-shadow: inset 0 2px var(--accent);
+    color: var(--text);
+}
+
+.tab .place {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#problem {
+    flex: 1 0 auto;
+    max-width: 50%;
+    margin: 0;
+    padding: 0 14px;
+    color: var(--error);
+    font-size: 13px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#empty {
+    grid-area: editor;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted);
+}
+
+#empty img {
+    width: 140px;
+    opacity: 0.15;
+}
+
+#empty p {
+    margin: 0;
+}
+
+#first-file, dialog button {
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+}
+
+dialog {
+    max-width: 380px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+}
+
+dialog::backdrop {
+    background: #0008;
+}
+
+dialog form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+dialog p {
+    width: 100%;
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+
+dialog #delete {
+    border-color: var(--error);
+    color: var(--error);
 }
 
 #mode {
@@ -117,6 +434,7 @@ kbd {
 
 /* the numbers and the code move together */
 #editor {
+    grid-area: editor;
     display: grid;
     grid-template-columns: auto 1fr;
     overflow: auto;
@@ -186,6 +504,77 @@ kbd {
     background: var(--error-row);
 }
 
+#suggestions {
+    position: fixed;
+    z-index: 2;
+    min-width: 240px;
+    max-width: min(560px, 90vw);
+    /* eight rows and a half, so it is seen that there are more */
+    max-height: 235px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: 0 8px 24px #0008;
+    font: 13px/26px var(--code-font);
+    list-style: none;
+}
+
+#suggestions li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 0 5px;
+    border-radius: 5px;
+    white-space: pre;
+    cursor: pointer;
+}
+
+#suggestions li:hover {
+    background: #2c323880;
+}
+
+#suggestions li[aria-selected=true] {
+    background: var(--line);
+}
+
+#suggestions b {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+#suggestions .sign {
+    flex: none;
+    width: 18px;
+    border-radius: 4px;
+    background: #ffffff0d;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+}
+
+#suggestions .label {
+    flex: none;
+}
+
+#suggestions .detail {
+    flex: 1;
+    min-width: 0;
+    padding-left: 16px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: right;
+    text-overflow: ellipsis;
+}
+
+.sign-variable, .sign-field { color: var(--declaration); }
+.sign-function { color: var(--function); }
+.sign-structure, .sign-type, .sign-file { color: var(--type); }
+.sign-keyword, .sign-template { color: var(--other); }
+
 .type { color: var(--type); }
 .control { color: var(--control); }
 .declaration { color: var(--declaration); }
@@ -196,6 +585,7 @@ kbd {
 .comment { color: var(--comment); font-style: italic; }
 
 footer {
+    grid-area: footer;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     border-top: 1px solid var(--line);
@@ -277,6 +667,10 @@ h2 {
 @media (max-width: 640px) {
     kbd {
         display: none;
+    }
+
+    #explorer {
+        width: 170px;
     }
 
     footer {

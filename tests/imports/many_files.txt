@@ -1,0 +1,10 @@
+// a comment before the imports
+import "files/geometry.yox";
+import "files/shapes/point.yox"; import "files/numbers.yox";
+
+func_t int_t main() {
+    var ostream_t out;
+    const struct_t Point p = createPoint(3, 4);
+    out << getArea(p) << ' ' << multiply(p.x, 10) << ' ' << sizeof(struct_t Point) << '\n';
+    return 0;
+}

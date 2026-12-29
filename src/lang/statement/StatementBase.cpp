@@ -2,9 +2,8 @@
 #include "src/lang/statement/StatementError.h"
 
 
-void StatementBase::setPosition(const size_t row, const size_t column) {
-    this->row = row;
-    this->column = column;
+void StatementBase::setPosition(const SourcePosition& position) {
+    this->position = position;
 }
 
 StatementResult StatementBase::executeStatements(HeterogeneousVector<StatementBase>& statements,
@@ -19,10 +18,10 @@ StatementResult StatementBase::executeStatements(HeterogeneousVector<StatementBa
             // a statement inside of this one has added its position
             throw;
         } catch (const std::exception& error) {
-            if (statements[i].row == 0) {
+            if (!statements[i].position.isKnown()) {
                 throw;
             }
-            throw StatementError(error.what(), statements[i].row, statements[i].column);
+            throw StatementError(error.what(), statements[i].position);
         }
     }
     stack.popVariablesTo(variablesCount);
@@ -31,15 +30,14 @@ StatementResult StatementBase::executeStatements(HeterogeneousVector<StatementBa
 
 void StatementBase::compileStatements(HeterogeneousVector<StatementBase>& statements,
     CodeGenerator& generator) {
-    const size_t oldRow = generator.getRow();
-    const size_t oldColumn = generator.getColumn();
+    const SourcePosition oldPosition = generator.getPosition();
     generator.enterBlock();
     for (size_t i = 0; i < statements.getSize(); i++) {
-        if (statements[i].row != 0) {
-            generator.setPosition(statements[i].row, statements[i].column);
+        if (statements[i].position.isKnown()) {
+            generator.setPosition(statements[i].position);
         }
         statements[i].compile(generator);
-        generator.setPosition(oldRow, oldColumn);
+        generator.setPosition(oldPosition);
     }
     generator.leaveBlock();
 }
