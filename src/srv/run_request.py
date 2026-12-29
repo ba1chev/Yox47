@@ -1,14 +1,12 @@
 from pydantic import Field, BaseModel
 
 from run_mode import RunMode
-
-
-# in symbols, for the code and for the input
-MAX_TEXT_LENGTH = 100_000
+from file_text import MAX_TEXT_LENGTH
 
 
 # what the page sends
 class RunRequest(BaseModel):
-    code: str = Field(max_length=MAX_TEXT_LENGTH)
+    # the file which has main in it, already saved
+    name: str
     input: str = Field(default="", max_length=MAX_TEXT_LENGTH)
     mode: RunMode = RunMode.INTERPRET
