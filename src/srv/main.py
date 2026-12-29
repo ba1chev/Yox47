@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from file_name import FileName
+from file_list import FileList
 from file_text import FileText
 from run_result import RunResult
 from run_request import RunRequest
@@ -22,8 +23,8 @@ storage = FileStorage(FILES_DIRECTORY)
 
 
 @app.get("/files")
-def get_names() -> list[str]:
-    return storage.get_names()
+def get_list() -> FileList:
+    return storage.get_list()
 
 
 @app.post("/files", status_code=201)
@@ -31,22 +32,28 @@ def create_file(file: FileName) -> None:
     storage.create(file.name)
 
 
-@app.get("/files/{name}")
+@app.post("/directories", status_code=201)
+def create_directory(directory: FileName) -> None:
+    storage.create_directory(directory.name)
+
+
+@app.get("/files/{name:path}")
 def read_file(name: str) -> FileText:
     return FileText(text=storage.read(name))
 
 
-@app.put("/files/{name}")
+@app.put("/files/{name:path}")
 def write_file(name: str, file: FileText) -> None:
     storage.write(name, file.text)
 
 
-@app.patch("/files/{name}")
+# both of them work for directories too
+@app.patch("/files/{name:path}")
 def rename_file(name: str, file: FileName) -> None:
     storage.rename(name, file.name)
 
 
-@app.delete("/files/{name}")
+@app.delete("/files/{name:path}")
 def delete_file(name: str) -> None:
     storage.delete(name)
 
