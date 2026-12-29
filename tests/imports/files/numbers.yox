@@ -1,0 +1,3 @@
+func_t int_t multiply(const int_t a, const int_t b) {
+    return a * b;
+}

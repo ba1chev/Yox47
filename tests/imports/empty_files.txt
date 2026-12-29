@@ -1,0 +1,8 @@
+import "files/empty.yox";
+import "files/only_import.yox";
+
+func_t int_t main() {
+    var ostream_t out;
+    out << multiply(1, 5) << '\n';
+    return 0;
+}

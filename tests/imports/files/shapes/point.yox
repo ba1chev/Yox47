@@ -1,0 +1,11 @@
+// used by two files but read only once
+import "../numbers.yox";
+
+struct_t Point {
+    var int_t x = 1;
+    var int_t y = 2;
+};
+
+func_t struct_t Point createPoint(const int_t x, const int_t y) {
+    return {x, y};
+}

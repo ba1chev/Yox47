@@ -1,0 +1,5 @@
+import "shapes/point.yox";
+
+func_t int_t getArea(const struct_t Point p) {
+    return multiply(p.x, p.y);
+}

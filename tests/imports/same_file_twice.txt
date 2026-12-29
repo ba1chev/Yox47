@@ -1,0 +1,9 @@
+import "files/numbers.yox";
+import "files/../files/./numbers.yox";
+import "same_file_twice.txt";
+
+func_t int_t main() {
+    var ostream_t out;
+    out << multiply(2, 2) << '\n';
+    return 0;
+}
