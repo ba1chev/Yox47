@@ -1,9 +1,8 @@
 #include <string>
-#include <fstream>
 #include <iostream>
 
-#include "src/lang/lexer/Lexer.h"
 #include "src/lang/parser/Parser.h"
+#include "src/lang/importer/Importer.h"
 #include "src/lang/compiler/Compiler.h"
 
 
@@ -22,16 +21,12 @@ int main(int argc, char** argv) {
         if (isCompiled) {
             fileName = argv[2];
         }
-        std::ifstream ifs(fileName);
-        if (!ifs.is_open()) {
-            throw std::runtime_error("File cannot be opened");
-        }
 
-        Lexer lexer(ifs);
-        Parser parser(lexer.tokenize());
+        Importer importer;
+        Parser parser(importer.tokenize(fileName));
         Program program = parser.parse();
         if (isCompiled) {
-            if (fileName == argv[3]) {
+            if (importer.isRead(argv[3])) {
                 throw std::runtime_error("The output must be another file");
             }
             Compiler().compile(program, argv[3]);
