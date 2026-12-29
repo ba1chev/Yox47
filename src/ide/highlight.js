@@ -4,7 +4,7 @@ const KEYWORDS = {
         "istream_t", "ostream_t", "ifstream_t", "ofstream_t"],
     control: ["if", "else", "switch", "case", "default", "for", "while",
         "break", "continue", "return"],
-    declaration: ["var", "const", "func_t"],
+    declaration: ["import", "var", "const", "func_t"],
     other: ["true", "false", "open", "sizeof"]
 };
 
